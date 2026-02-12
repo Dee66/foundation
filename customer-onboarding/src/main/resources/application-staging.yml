@@ -1,0 +1,36 @@
+# =============================================================================
+# Customer Onboarding — Staging Profile
+# =============================================================================
+# Pre-production environment: real AWS RDS, real services, moderate logging.
+# Database credentials via AWS Secrets Manager (env vars injected by ECS/EKS).
+# =============================================================================
+
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    hikari:
+      maximum-pool-size: 50       # Smaller than prod for cost savings
+      minimum-idle: 5
+      connection-timeout: 30000   # 30s
+      idle-timeout: 600000        # 10 min
+      max-lifetime: 1800000       # 30 min
+      # Prepared statement caching at JDBC driver level
+      data-source-properties:
+        preparedStatementCacheQueries: 256
+        prepareThreshold: 5
+
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        generate_statistics: false
+
+logging:
+  level:
+    root: INFO
+    com.acmebank.onboarding: INFO

@@ -1,0 +1,47 @@
+# =============================================================================
+# Customer Onboarding — Dev Profile
+# =============================================================================
+# Local development: PostgreSQL on localhost, verbose logging, small pool sizes.
+# Start: mvn spring-boot:run -Dspring-boot.run.profiles=dev
+# =============================================================================
+
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/onboarding_dev}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    hikari:
+      maximum-pool-size: 10       # Adequate for single developer
+      minimum-idle: 2
+      connection-timeout: 30000   # 30s — generous for local dev
+      idle-timeout: 300000        # 5 min
+      max-lifetime: 900000        # 15 min
+
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        # Prepared statement caching (PostgreSQL)
+        jdbc:
+          use_get_generated_keys: true
+        generate_statistics: true   # Enable Hibernate stats for dev tuning
+
+  # Dev tools: automatic restart on classpath change
+  devtools:
+    restart:
+      enabled: true
+    livereload:
+      enabled: true
+
+logging:
+  level:
+    root: DEBUG
+    com.acmebank.onboarding: DEBUG
+    org.springframework.web: DEBUG
+    org.hibernate: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE

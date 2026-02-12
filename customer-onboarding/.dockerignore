@@ -1,0 +1,12 @@
+# Add a .dockerignore to speed up builds by excluding unnecessary files
+target/
+.git/
+.gitignore
+.idea/
+.vscode/
+*.md
+docs/
+scripts/
+*.iml
+*.log
+.mvn/wrapper/maven-wrapper.jar

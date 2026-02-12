@@ -1,0 +1,42 @@
+# =============================================================================
+# Customer Onboarding — Production Profile
+# =============================================================================
+# Production environment: AWS RDS Multi-AZ, minimal logging (WARN only).
+# Security: SSL/TLS required, credentials from AWS Secrets Manager.
+# Region: af-south-1 (Cape Town) for POPIA compliance.
+# =============================================================================
+
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    hikari:
+      maximum-pool-size: 100      # Tune based on production load testing
+      minimum-idle: 10            # Keep warm connections for low-latency
+      connection-timeout: 30000   # 30s — fail fast if pool exhausted
+      idle-timeout: 600000        # 10 min — return idle connections to DB
+      max-lifetime: 1800000       # 30 min — rotate connections for RDS failover
+      # Prepared statement caching at JDBC driver level
+      data-source-properties:
+        preparedStatementCacheQueries: 256
+        prepareThreshold: 5
+
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        generate_statistics: false
+
+  # Disable devtools in production
+  devtools:
+    restart:
+      enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.acmebank.onboarding: WARN

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+  <!-- Exclude Spring Boot main application class (no business logic) -->
+  <Match>
+    <Class name="com.acmebank.onboarding.CustomerOnboardingApplication" />
+  </Match>
+
+  <!-- Exclude generated code (when added later) -->
+  <Match>
+    <Package name="~.*\.generated\..*" />
+  </Match>
+
+  <!-- Add more exclusions as needed based on false positives -->
+</FindBugsFilter>
