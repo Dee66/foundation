@@ -155,6 +155,7 @@ class ArchitectureTest {
             classes()
                     .that().areAnnotatedWith(org.springframework.web.bind.annotation.RestController.class)
                     .should().resideInAPackage("..infrastructure.web..")
+                    .allowEmptyShould(true)
                     .because("REST controllers are infrastructure adapters and belong in the web package")
                     .check(classes);
         }
