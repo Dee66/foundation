@@ -3,7 +3,7 @@ package com.capitec.onboarding.domain.model;
 import java.time.Instant;
 
 /**
- * Test-only entity for verifying BaseEntity, AggregateRoot, and SoftDeletable behaviour.
+ * Test-only entity for verifying BaseEntity and SoftDeletable behaviour.
  *
  * <p>Lives in the test source tree, not deployed to production.
  */
