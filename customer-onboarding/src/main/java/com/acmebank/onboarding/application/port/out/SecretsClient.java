@@ -21,7 +21,7 @@ public interface SecretsClient {
   /** Retrieves a secret, throwing if not found. */
   default String getSecretOrThrow(String secretName) {
     return getSecret(secretName)
-        .orElseThrow(() -> new IllegalArgumentException("Secret not found: " + secretName));
+        .orElseThrow(() -> new IllegalStateException("Required secret not available"));
   }
 
   /** Checks whether a secret exists without retrieving its value. */

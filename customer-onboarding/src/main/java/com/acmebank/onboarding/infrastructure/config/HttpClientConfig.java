@@ -1,18 +1,21 @@
 package com.acmebank.onboarding.infrastructure.config;
 
 import com.acmebank.onboarding.infrastructure.web.CorrelationIdFilter;
+import java.net.http.HttpClient;
+import java.time.Duration;
 import org.slf4j.MDC;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
  * Configures the outbound {@link RestClient} with timeouts from {@link HttpClientProperties},
- * correlation ID propagation, and a User-Agent header. Adapters inject the {@code
- * RestClient.Builder} and can customise it (e.g., set base URL) before building.
+ * correlation ID propagation, and a User-Agent header. Uses the JDK 11+ HttpClient for connection
+ * pooling. Adapters inject the {@code RestClient.Builder} and can customise it (e.g., set base URL)
+ * before building.
  */
 @Configuration
 @EnableConfigurationProperties(HttpClientProperties.class)
@@ -29,9 +32,13 @@ public class HttpClientConfig {
    */
   @Bean
   RestClient.Builder restClientBuilder(final HttpClientProperties properties) {
-    var factory = new SimpleClientHttpRequestFactory();
-    factory.setConnectTimeout(properties.connectTimeoutMs());
-    factory.setReadTimeout(properties.readTimeoutMs());
+    HttpClient httpClient =
+        HttpClient.newBuilder()
+            .connectTimeout(Duration.ofMillis(properties.connectTimeoutMs()))
+            .build();
+
+    var factory = new JdkClientHttpRequestFactory(httpClient);
+    factory.setReadTimeout(Duration.ofMillis(properties.readTimeoutMs()));
 
     return RestClient.builder()
         .requestFactory(factory)

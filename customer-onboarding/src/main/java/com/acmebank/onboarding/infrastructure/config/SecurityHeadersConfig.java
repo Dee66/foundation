@@ -8,7 +8,7 @@ import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
@@ -25,6 +25,7 @@ import org.springframework.web.filter.CorsFilter;
  * Spring Security's SecurityFilterChain.
  */
 @Configuration
+@EnableConfigurationProperties(CorsProperties.class)
 public class SecurityHeadersConfig {
 
   @Bean
@@ -53,17 +54,14 @@ public class SecurityHeadersConfig {
   /**
    * CORS configuration. Origins configurable via {@code cors.allowed-origins}.
    *
-   * @param allowedOrigins comma-separated list of allowed origins from config
+   * @param corsProperties CORS configuration properties
    */
   @Bean
-  CorsFilter corsFilter(
-      @Value(
-              "${cors.allowed-origins:http://localhost:3000,http://localhost:4200,http://localhost:5173}")
-          final List<String> allowedOrigins) {
+  CorsFilter corsFilter(final CorsProperties corsProperties) {
 
     CorsConfiguration config = new CorsConfiguration();
 
-    config.setAllowedOrigins(allowedOrigins);
+    config.setAllowedOrigins(corsProperties.allowedOrigins());
 
     config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
 

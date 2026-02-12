@@ -107,13 +107,12 @@ public class IdempotencyFilter extends OncePerRequestFilter {
       return;
     }
 
-    // Store new idempotency record
+    // Store new idempotency record (hash is empty initially; computed after body is read)
     ContentCachingRequestWrapper wrappedRequest = wrapRequest(request);
-    String requestHash = hashRequestBody(wrappedRequest);
 
     IdempotencyRecord record =
         IdempotencyRecord.inProgress(
-            idempotencyKey, request.getRequestURI(), request.getMethod(), requestHash);
+            idempotencyKey, request.getRequestURI(), request.getMethod(), "");
 
     boolean stored = idempotencyStore.tryStore(record);
     if (!stored) {
@@ -132,6 +131,12 @@ public class IdempotencyFilter extends OncePerRequestFilter {
     ContentCachingResponseWrapper wrappedResponse = new ContentCachingResponseWrapper(response);
     try {
       filterChain.doFilter(wrappedRequest, wrappedResponse);
+
+      // Compute request body hash after chain execution (body is now cached)
+      String requestHash = hashRequestBody(wrappedRequest);
+      if (!requestHash.isEmpty()) {
+        log.debug("Idempotency request hash: key={}, hash={}", idempotencyKey, requestHash);
+      }
 
       // Cache the response
       String responseBody =

@@ -6,7 +6,8 @@ import jakarta.validation.ConstraintValidatorContext;
 /** Validates SA phone number format. Currently basic format check only. */
 public class SaPhoneNumberValidator implements ConstraintValidator<SaPhoneNumber, String> {
 
-  private static final String PHONE_NUMBER_PATTERN = "^(\\+27|0)[0-9]{9,12}$";
+  private static final java.util.regex.Pattern PHONE_NUMBER_PATTERN =
+      java.util.regex.Pattern.compile("^(\\+27|0)[0-9]{9,12}$");
 
   @Override
   public void initialize(SaPhoneNumber constraintAnnotation) {}
@@ -17,6 +18,6 @@ public class SaPhoneNumberValidator implements ConstraintValidator<SaPhoneNumber
       return true;
     }
     String normalized = value.replaceAll("\\s", "");
-    return normalized.matches(PHONE_NUMBER_PATTERN);
+    return PHONE_NUMBER_PATTERN.matcher(normalized).matches();
   }
 }

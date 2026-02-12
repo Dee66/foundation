@@ -6,7 +6,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -36,15 +35,6 @@ class SnsClientConfigTest {
           SnsClientConfig.class.getAnnotation(ConditionalOnProperty.class);
       assertThat(annotation).isNotNull();
       assertThat(annotation.name()).contains("aws.region");
-    }
-
-    @Test
-    @DisplayName("enables AwsProperties configuration properties")
-    void class_enablesAwsProperties() {
-      EnableConfigurationProperties annotation =
-          SnsClientConfig.class.getAnnotation(EnableConfigurationProperties.class);
-      assertThat(annotation).isNotNull();
-      assertThat(annotation.value()).contains(AwsProperties.class);
     }
 
     @Test

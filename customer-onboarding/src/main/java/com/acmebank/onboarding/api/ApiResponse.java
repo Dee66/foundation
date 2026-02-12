@@ -27,6 +27,13 @@ import java.time.Instant;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ApiResponse<T>(Instant timestamp, int status, T data, String message) {
 
+  /** Compact constructor: validates status code range. */
+  public ApiResponse {
+    if (status < 100 || status > 599) {
+      throw new IllegalArgumentException("HTTP status must be between 100 and 599, got: " + status);
+    }
+  }
+
   /**
    * @see #ok(Object, String)
    */
