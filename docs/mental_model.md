@@ -45,6 +45,15 @@ Removed 26 files (18 production, 8 test) of premature abstractions:
 - IdempotencyFilter: Added @ConditionalOnBean(IdempotencyStore.class) so staging/prod won't crash without an IdempotencyStore implementation
 - Removed TODOs from ValidationMessages.properties (coding standards compliance)
 
+### Round 6 (2026-02-12): DX polish
+- Simplified docker-compose.yml: removed app service (run locally via Maven/VS Code), hardcoded dev credentials (no .env required), pinned postgres:16-alpine and localstack:3
+- Updated launch.json with dev profile and database env vars (F5 just works)
+- Bumped JaCoCo coverage threshold from 50% to 80% (passes)
+- Added DATABASE_USERNAME/PASSWORD defaults to application-dev.yml
+- Deleted 6 stale build_output*.txt files (-8,944 lines)
+- Updated .env.example to match simplified docker-compose
+- Added build output patterns to .gitignore
+
 ## Package Structure
 ```
 com.capitec.onboarding
@@ -134,6 +143,9 @@ V001 (baseline), V002 (test_entities - dropped by V005), V003 (audit_log), V004 
 - JPA: ddl-auto=validate, OSIV disabled
 - Flyway migrations
 - Actuator: health, info, metrics, prometheus
+- JaCoCo coverage threshold: 80% line coverage
+- Docker Compose: PostgreSQL 16 + LocalStack 3 (zero-config, no .env needed)
+- launch.json: F5 starts app with dev profile + database credentials
 
 ## What Does NOT Exist
 - No domain entities, REST endpoints, application services
@@ -143,7 +155,6 @@ V001 (baseline), V002 (test_entities - dropped by V005), V003 (audit_log), V004 
 - Spring Security chain is permissive (pending ADR-005)
 
 ## Known Issues
-- JaCoCo threshold at 50% (target 80%)
 - ArchUnit restController_onlyInWeb uses allowEmptyShould(true) -- remove when first controller added
 - SnsClientConfig and SqsClientConfig assume event-driven architecture (may not survive ADR-004)
 - Flyway V002/V005 and V004/V006 cancel out (create then drop tables) -- valid history but dead weight
@@ -164,6 +175,8 @@ V001 (baseline), V002 (test_entities - dropped by V005), V003 (audit_log), V004 
 | e504f27 | Close testing gaps: add 7 missing test classes (56 new tests) |
 | 3ec5ba2 | Mental model update |
 | 051d663 | Fix IdempotencyFilter non-dev startup, remove TODOs |
+| 011d81e | Mental model update |
+| d19db00 | DX polish: docker-compose, JaCoCo 80%, clean stale artifacts |
 
 ## Zero-Cost Guarantee
 All AWS configs use @ConditionalOnProperty(name = "aws.region") -- not set in any profile. Mock adapters (@Profile("dev")) handle all external calls. No Terraform, no real AWS.
