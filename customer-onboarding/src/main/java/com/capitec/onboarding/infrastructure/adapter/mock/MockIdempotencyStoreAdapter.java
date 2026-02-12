@@ -57,19 +57,19 @@ public class MockIdempotencyStoreAdapter implements IdempotencyStore {
 
   @Override
   public int deleteExpired(Instant olderThan) {
-    int[] count = {0};
+    var count = new java.util.concurrent.atomic.AtomicInteger(0);
     store
         .entrySet()
         .removeIf(
             entry -> {
               boolean expired = entry.getValue().createdAt().isBefore(olderThan);
               if (expired) {
-                count[0]++;
+                count.incrementAndGet();
               }
               return expired;
             });
-    log.debug("Deleted {} expired idempotency records older than {}", count[0], olderThan);
-    return count[0];
+    log.debug("Deleted {} expired idempotency records older than {}", count.get(), olderThan);
+    return count.get();
   }
 
   /** Returns the current store size for test assertions. */

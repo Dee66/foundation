@@ -66,7 +66,7 @@ public record AuthenticationContext(
    * @return true if the user has the role
    */
   public boolean hasRole(String role) {
-    return roles != null && roles.contains(role);
+    return roles.contains(role);
   }
 
   /**
@@ -76,7 +76,7 @@ public record AuthenticationContext(
    * @return true if the user has the permission
    */
   public boolean hasPermission(String permission) {
-    return permissions != null && permissions.contains(permission);
+    return permissions.contains(permission);
   }
 
   /**

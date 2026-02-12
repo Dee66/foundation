@@ -47,7 +47,7 @@ public class ApiExceptionHandler {
 
     ErrorResponse error =
         new ErrorResponse(
-            Instant.now().toString(),
+            Instant.now(),
             HttpStatus.BAD_REQUEST.value(),
             "Validation Failed",
             "One or more fields failed validation",
@@ -71,7 +71,7 @@ public class ApiExceptionHandler {
 
     ErrorResponse error =
         new ErrorResponse(
-            Instant.now().toString(),
+            Instant.now(),
             HttpStatus.BAD_REQUEST.value(),
             "Validation Failed",
             "One or more fields failed validation",
@@ -90,7 +90,7 @@ public class ApiExceptionHandler {
 
     ErrorResponse error =
         new ErrorResponse(
-            Instant.now().toString(),
+            Instant.now(),
             HttpStatus.BAD_REQUEST.value(),
             "Malformed Request",
             "Request body is missing or malformed",
@@ -109,7 +109,7 @@ public class ApiExceptionHandler {
 
     ErrorResponse error =
         new ErrorResponse(
-            Instant.now().toString(),
+            Instant.now(),
             HttpStatus.METHOD_NOT_ALLOWED.value(),
             "Method Not Allowed",
             "HTTP method " + ex.getMethod() + " is not supported for this endpoint",
@@ -128,7 +128,7 @@ public class ApiExceptionHandler {
 
     ErrorResponse error =
         new ErrorResponse(
-            Instant.now().toString(),
+            Instant.now(),
             HttpStatus.BAD_REQUEST.value(),
             "Missing Parameter",
             "Required parameter '" + ex.getParameterName() + "' is missing",
@@ -151,7 +151,7 @@ public class ApiExceptionHandler {
 
     ErrorResponse error =
         new ErrorResponse(
-            Instant.now().toString(),
+            Instant.now(),
             HttpStatus.BAD_REQUEST.value(),
             "Type Mismatch",
             "Parameter '" + ex.getName() + "' has invalid type",
@@ -170,7 +170,7 @@ public class ApiExceptionHandler {
 
     ErrorResponse error =
         new ErrorResponse(
-            Instant.now().toString(),
+            Instant.now(),
             HttpStatus.NOT_FOUND.value(),
             "Not Found",
             ex.getMessage(),
@@ -189,7 +189,7 @@ public class ApiExceptionHandler {
 
     ErrorResponse error =
         new ErrorResponse(
-            Instant.now().toString(),
+            Instant.now(),
             HttpStatus.FORBIDDEN.value(),
             "Forbidden",
             "You do not have permission to access this resource",
@@ -208,7 +208,7 @@ public class ApiExceptionHandler {
 
     ErrorResponse error =
         new ErrorResponse(
-            Instant.now().toString(),
+            Instant.now(),
             HttpStatus.UNAUTHORIZED.value(),
             "Unauthorized",
             "Authentication is required to access this resource",
@@ -232,7 +232,7 @@ public class ApiExceptionHandler {
 
     ErrorResponse error =
         new ErrorResponse(
-            Instant.now().toString(),
+            Instant.now(),
             HttpStatus.BAD_REQUEST.value(),
             ex.getErrorCode(),
             ex.getMessage(),
@@ -251,7 +251,7 @@ public class ApiExceptionHandler {
 
     ErrorResponse error =
         new ErrorResponse(
-            Instant.now().toString(),
+            Instant.now(),
             HttpStatus.INTERNAL_SERVER_ERROR.value(),
             "Internal Server Error",
             "An unexpected error occurred. Please contact support with correlation ID.",
@@ -276,7 +276,7 @@ public class ApiExceptionHandler {
   }
 
   public record ErrorResponse(
-      String timestamp,
+      Instant timestamp,
       int status,
       String error,
       String message,

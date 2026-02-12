@@ -60,7 +60,7 @@ public record PagedResponse<T>(
    */
   public static <T> PagedResponse<T> from(org.springframework.data.domain.Page<T> springPage) {
     return new PagedResponse<>(
-        springPage.getContent(),
+        List.copyOf(springPage.getContent()),
         springPage.getNumber(),
         springPage.getSize(),
         springPage.getTotalElements(),

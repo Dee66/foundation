@@ -46,8 +46,8 @@ class SecretsClientTest {
   @DisplayName("getSecretOrThrow_nonExistentSecret_throwsException")
   void getSecretOrThrow_nonExistentSecret_throwsException() {
     assertThatThrownBy(() -> client.getSecretOrThrow("prod/missing"))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("Secret not found: prod/missing");
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("Required secret not available");
   }
 
   @Test

@@ -1,7 +1,9 @@
 /**
  * Domain model layer - entities, value objects, aggregate roots, and domain events.
  *
- * <p>This package must not depend on infrastructure or framework-specific concerns (Spring, JPA
- * implementations, etc.).
+ * <p>Note: {@link com.capitec.onboarding.domain.model.BaseEntity} uses JPA annotations
+ * ({@code @MappedSuperclass}, {@code @Id}, etc.) for pragmatic persistence mapping. A pure
+ * hexagonal approach would separate the domain model from JPA; this trade-off is intentional to
+ * avoid mapping boilerplate at this stage. Revisit when the domain model is defined (post-ADR-003).
  */
 package com.capitec.onboarding.domain.model;

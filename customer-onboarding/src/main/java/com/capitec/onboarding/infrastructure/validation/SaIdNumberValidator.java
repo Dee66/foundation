@@ -18,7 +18,8 @@ import jakarta.validation.ConstraintValidatorContext;
  */
 public class SaIdNumberValidator implements ConstraintValidator<SaIdNumber, String> {
 
-  private static final String ID_NUMBER_PATTERN = "^[0-9]{13}$";
+  private static final java.util.regex.Pattern ID_NUMBER_PATTERN =
+      java.util.regex.Pattern.compile("^[0-9]{13}$");
 
   @Override
   public void initialize(SaIdNumber constraintAnnotation) {}
@@ -28,7 +29,7 @@ public class SaIdNumberValidator implements ConstraintValidator<SaIdNumber, Stri
     if (value == null || value.isBlank()) {
       return true;
     }
-    return value.matches(ID_NUMBER_PATTERN) && isValidLuhn(value);
+    return ID_NUMBER_PATTERN.matcher(value).matches() && isValidLuhn(value);
   }
 
   private static boolean isValidLuhn(String number) {

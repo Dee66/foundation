@@ -1,5 +1,7 @@
 package com.capitec.onboarding.domain.exception;
 
+import java.util.Objects;
+
 /**
  * Base class for domain-level exceptions.
  *
@@ -15,12 +17,12 @@ public abstract class DomainException extends RuntimeException {
 
   protected DomainException(String errorCode, String message) {
     super(message);
-    this.errorCode = errorCode;
+    this.errorCode = Objects.requireNonNull(errorCode, "errorCode must not be null");
   }
 
   protected DomainException(String errorCode, String message, Throwable cause) {
     super(message, cause);
-    this.errorCode = errorCode;
+    this.errorCode = Objects.requireNonNull(errorCode, "errorCode must not be null");
   }
 
   /**

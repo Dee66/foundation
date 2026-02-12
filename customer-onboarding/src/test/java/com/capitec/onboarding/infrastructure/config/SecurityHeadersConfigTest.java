@@ -127,8 +127,9 @@ class SecurityHeadersConfigTest {
     void setUp() {
       corsFilter =
           config.corsFilter(
-              java.util.List.of(
-                  "http://localhost:3000", "http://localhost:4200", "http://localhost:5173"));
+              new com.capitec.onboarding.infrastructure.config.CorsProperties(
+                  java.util.List.of(
+                      "http://localhost:3000", "http://localhost:4200", "http://localhost:5173")));
     }
 
     @Test
