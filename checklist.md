@@ -4,11 +4,11 @@
 
 <table>
 <tr><td colspan="3">
-<h3>🏗️ Overall Progress: <b>560 / 1965</b> tasks &nbsp;&nbsp; <b>28.5%</b> &nbsp; <small>(18 items removed in simplification audit)</small></h3>
+<h3>🏗️ Overall Progress: <b>570 / 1964</b> tasks &nbsp;&nbsp; <b>29.0%</b> &nbsp; <small>(19 items removed in simplification/DX audits)</small></h3>
 </td></tr>
 <tr><td colspan="3">
 <div style="background:#1e293b;border-radius:12px;padding:3px;margin:8px 0;">
-<div style="background:linear-gradient(90deg,#0ea5e9,#38bdf8);width:28.5%;height:28px;border-radius:10px;text-align:center;color:#fff;font-weight:bold;font-size:13px;line-height:28px;min-width:48px;">28.5%</div>
+<div style="background:linear-gradient(90deg,#0ea5e9,#38bdf8);width:29%;height:28px;border-radius:10px;text-align:center;color:#fff;font-weight:bold;font-size:13px;line-height:28px;min-width:48px;">29.0%</div>
 </div>
 </td></tr>
 <tr>
@@ -47,22 +47,22 @@
 
 | Metric | Value | Status |
 |--------|-------|--------|
-| **Total Active Tasks** | 1965 | 📋 Roadmap (18 removed in simplification) |
-| **Completed** | 560 | ✅ Foundation Built |
-| **Remaining** | 1405 | 🔄 Infrastructure & Domain Work |
-| **Removed (simplification)** | 18 | 🗑️ Speculative patterns cleaned |
+| **Total Active Tasks** | 1964 | 📋 Roadmap (19 items removed in audits) |
+| **Completed** | 570 | ✅ Foundation Built |
+| **Remaining** | 1394 | 🔄 Infrastructure & Domain Work |
+| **Removed (simplification)** | 19 | 🗑️ Speculative + docker app service |
 | **Phase 0.1 (Essential)** | 43/45 | ✅ ~96% |
 | **Phase 0.2 (Documentation)** | 33/33 | ✅ 100% |
 | **Phase 0.3 (Banking Standards)** | 59/101 | 🟡 58% |
 | **Phase 0.5 (Bounded Contexts)** | 0/45 | 🔴 POST-REQ |
-| **Phases 1–20 (Implementation)** | 338/1813 | 🟡 Infra started |
+| **Phases 1–20 (Implementation)** | 348/1812 | 🟡 Infra started |
 | **TIER 1 (Certainties)** | ~236 | 🎯 Foundation + recognized work |
 | **TIER 2 (ADR Decisions)** | 5 ADRs | 📋 Documented, Waiting Day 1 |
 | **TIER 3 (Post-Req)** | ~1564 | ⏳ After Day 1 Requirements |
 
 </details>
 
-**Last Updated:** 2026-02-11 SAST (Checklist audit — corrected items, added templateability markers, YAGNI warnings)
+**Last Updated:** 2026-02-15 SAST (DX polish round 7 — JaCoCo 0.80, @Validated, file appender, checklist corrections)
 
 ---
 
@@ -230,7 +230,7 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
 - 🔄 Remaining: 1564 tasks
 - 📈 Progress: 23.2%
 
-**Last Updated:** 2026-02-11 SAST (Checklist audit — corrected 65 items that were done but not recognized)
+**Last Updated:** 2026-02-15 SAST (DX polish round 7)
 
 **Progress Scripts:**
 - Windows PowerShell: `./update-progress.ps1`
@@ -272,7 +272,7 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
   - ✅ maven-compiler-plugin (Java 21, -parameters flag)
   - ✅ maven-surefire-plugin (unit tests)
   - ✅ maven-failsafe-plugin (integration tests)
-  - ✅ jacoco-maven-plugin (code coverage, **0.50 threshold** — stepping stone to 0.80 target)
+  - ✅ jacoco-maven-plugin (code coverage, **0.80 threshold** — target achieved)
   - ✅ maven-enforcer-plugin (Java [21,22), Maven 3.8+, ban duplicates, release deps)
   - ✅ spotless-maven-plugin (import cleanup, whitespace formatting)
   - ✅ spotbugs-maven-plugin (static analysis, Max effort, Low threshold)
@@ -599,7 +599,7 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
 - ~~❌ Create bootstrap.yml for config loading order~~ → **N/A** (only needed for Spring Cloud Config, not in use)
 - ✅ Set up profile activation via environment variable (SPRING_PROFILES_ACTIVE)
 - ✅ Create @ConfigurationProperties class for application settings (AwsProperties record exists — add more as needed)
-- ❌ Add @Validated to configuration classes
+- ✅ Add @Validated to configuration classes (AwsProperties, HttpClientProperties, CorsProperties)
 - ❌ Create ConfigLoader utility for programmatic config access
 - ✅ Document configuration properties in application.yml comments
 
@@ -879,9 +879,9 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
 ### Spring Security Configuration
 - ✅ Create SecurityConfig class
 - ✅ Configure security filter chain
-- ❌ Disable CSRF for stateless APIs (enable for session-based if needed)
+- ✅ Disable CSRF for stateless APIs (in WebSecurityConfig)
 - ✅ Configure CORS (allow frontend origins, credentials, headers)
-- ❌ Configure session management (STATELESS for JWT)
+- ✅ Configure session management (STATELESS in WebSecurityConfig)
 - ✅ Configure security headers:
   - ✅ X-Content-Type-Options: nosniff
   - ✅ X-Frame-Options: DENY
@@ -1689,7 +1689,7 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
   - ✅ prod: WARN for application code, ERROR for libraries
 - ✅ Configure log appenders:
   - ✅ Console appender (all environments)
-  - ❌ File appender (rolling, 7-day retention) for dev
+  - ✅ File appender (rolling, 7-day retention, 100MB cap) for dev
   - ❌ CloudWatch Logs appender for staging/prod
 
 ### Correlation ID Filter
@@ -1699,7 +1699,7 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
 - ✅ Store in MDC (Mapped Diagnostic Context)
 - ✅ Include in all log statements automatically
 - ✅ Include in response headers
-- ❌ Propagate to external service calls (add to HTTP headers)
+- ✅ Propagate to external service calls (HttpClientConfig correlationIdInterceptor sets X-Correlation-ID)
 - ❌ Propagate to async operations (copy MDC to virtual threads)
 
 ### Request/Response Logging
@@ -1848,11 +1848,11 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
   - ✅ Controllers end with "Controller"
   - ✅ Services end with "Service"
   - ✅ Repositories end with "Repository"
-- ❌ Enforce annotation usage: — 🟢 CAN ADD to ArchitectureTest.java NOW
+- ✅ Enforce annotation usage:
   - ✅ @Repository only in infrastructure module
   - ✅ @Service in application OR infrastructure modules
-  - ❌ @RestController only in infrastructure module
-- ❌ Enforce layering:
+  - ✅ @RestController only in infrastructure module (restController_onlyInWeb ArchUnit test)
+- ✅ Enforce layering:
   - ✅ No cyclic dependencies
   - ✅ Controllers call services, not repositories directly
 - ✅ Enforce no Spring in domain module:
@@ -1940,7 +1940,7 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
 ### Docker Compose (Full Stack)
 - ✅ Create docker-compose.yml
 - ✅ Add postgres service:
-  - ✅ Image: postgres:15-alpine
+  - ✅ Image: postgres:16-alpine
   - ✅ Environment: POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD
   - ✅ Ports: 5432:5432
   - ✅ Volumes: persist data (./data/postgres), init scripts (./scripts/init-db.sql)
@@ -1956,16 +1956,16 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
   - ✅ Environment: DEFAULT_REGION=af-south-1
   - ✅ Ports: 4566:4566
   - ✅ Volumes: init scripts (./scripts/localstack-init.sh)
-- ✅ Add application service:
-  - ✅ Build: Dockerfile
-  - ✅ Depends on: postgres, localstack (Redis removed)
-  - ✅ Environment: SPRING_PROFILES_ACTIVE=dev
-  - ✅ Environment: Database connection (host, port, user, password)
+- ~~✅ Add application service:~~ → **Removed** (run app via `mvn spring-boot:run` instead of Docker for faster iteration)
+  - ~~✅ Build: Dockerfile~~
+  - ~~✅ Depends on: postgres, localstack~~
+  - ~~✅ Environment: SPRING_PROFILES_ACTIVE=dev~~
+  - ~~✅ Environment: Database connection~~
   - ~~✅ Environment: Redis connection~~ → **Removed** (Redis not in use)
-  - ✅ Environment: AWS_ENDPOINT=http://localstack:4566
-  - ✅ Ports: 8080:8080
-  - ❌ Volumes: mount source for hot reload (optional)
-  - ✅ Health check: curl http://localhost:8080/actuator/health
+  - ~~✅ Environment: AWS_ENDPOINT=http://localstack:4566~~
+  - ~~✅ Ports: 8080:8080~~
+  - ~~❌ Volumes: mount source for hot reload~~
+  - ~~✅ Health check: curl http://localhost:8080/actuator/health~~
 - ✅ Add pgAdmin service (optional, for database UI):
   - ✅ Image: dpage/pgadmin4
   - ✅ Ports: 5050:80
@@ -1985,8 +1985,8 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
 
 ### Development Tools
 - ✅ Add spring-boot-devtools dependency
-- ❌ Configure hot reload (automatic restart on code changes)
-- ❌ Configure LiveReload (browser auto-refresh)
+- ✅ Configure hot reload (automatic restart on code changes — devtools.restart.enabled in application-dev.yml)
+- ✅ Configure LiveReload (browser auto-refresh — devtools.livereload.enabled in application-dev.yml)
 - ❌ Exclude certain paths from restart (static resources)
 - ✅ Configure debug port (5005) in docker-compose — port mapping `5005:5005` exists
 

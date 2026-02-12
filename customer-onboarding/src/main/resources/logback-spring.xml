@@ -26,6 +26,25 @@
     <!-- ============================================================
          JSON Appender (Staging/Prod - structured for ELK/CloudWatch)
          ============================================================ -->
+
+    <!-- ============================================================
+         Rolling File Appender (Dev profile - 7-day retention)
+         ============================================================ -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>logs/${APP_NAME}.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>logs/${APP_NAME}.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>7</maxHistory>
+            <totalSizeCap>100MB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{correlationId:-no-correlation}] %-5level %logger{36} - %piiMask%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- ============================================================
+         JSON Appender (Staging/Prod - structured for ELK/CloudWatch)
+         ============================================================ -->
     <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
         <encoder class="net.logstash.logback.encoder.LogstashEncoder">
             <!-- Standard fields -->
@@ -49,10 +68,11 @@
          Profile-specific root logger
          ============================================================ -->
 
-    <!-- Dev: Console, DEBUG level -->
+    <!-- Dev: Console + File, DEBUG level -->
     <springProfile name="dev">
         <root level="DEBUG">
             <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE"/>
         </root>
         <logger name="com.capitec.onboarding" level="DEBUG"/>
         <logger name="org.springframework.web" level="DEBUG"/>
