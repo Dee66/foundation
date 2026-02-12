@@ -1,13 +1,13 @@
 # Mental Model — Acmebank Customer Onboarding Backend
 
-**Last verified against codebase:** 2026-02-13
+**Last verified against codebase:** 2026-02-14
 
 ## What This Is
 Pre-specification scaffolding for a banking customer onboarding system. Infrastructure-only Java code that a 4-dev team can extend when requirements arrive (expected: Monday 2026-02-16).
 
 ## Build Status
-- **348 tests, 0 failures** -- `mvn clean verify` passes clean (BUILD SUCCESS)
-- **54 production classes**, 43 test source files
+- **402 tests, 0 failures** -- `mvn clean verify` passes clean (BUILD SUCCESS)
+- **55 production classes**, 50 test source files
 - Java 21 (Temurin 21.0.10), Maven 3.9.12, Spring Boot 3.4.2
 - Spotless 3.2.1 + google-java-format 1.34.1 (working with JDK 21)
 - Static analysis clean: SpotBugs, PMD, Spotless all pass
@@ -28,6 +28,18 @@ Removed 26 files (18 production, 8 test) of premature abstractions:
 
 ### Round 2.5 (2026-02-13): AI footprint removal
 65 files changed, net -262 lines: em-dashes replaced, boilerplate Javadoc removed, HTML-heavy Javadoc simplified, formulaic comments stripped, port descriptions varied.
+
+### Round 3 (2026-02-14): SME code review hardening
+22 files changed (17 production, 4 test, 1 new), 104 insertions, 85 deletions:
+- **Critical fixes**: IdempotencyFilter hash timing bug, CorrelationIdFilter changed to OncePerRequestFilter, pre-compiled regex patterns (3 validators), SecretsClient no longer leaks secret names, SecurityContextHolder virtual thread limitation documented
+- **API hardening**: ApiResponse compact constructor validates status code range (100-599), PagedResponse defensive copy via List.copyOf(), ErrorResponse.timestamp changed from String to Instant, DomainException enforces non-null errorCode
+- **Config cleanup**: New CorsProperties record replaces @Value in SecurityHeadersConfig, redundant @EnableConfigurationProperties removed from SnsClientConfig/SqsClientConfig, HttpClientConfig upgraded to JdkClientHttpRequestFactory
+- **Code quality**: MockIdempotencyStoreAdapter uses AtomicInteger instead of int[] hack, AuthenticationContext dead null checks removed
+
+### Round 4 (2026-02-14): Testing gap closure
+7 new test files, 56 new tests:
+- EntityNotFoundExceptionTest, BiometricVerificationTest, NotificationServiceTest, VirusScannerTest, IdempotencyStoreTest, HttpClientPropertiesTest, HealthIndicatorConfigTest
+- All production files with testable logic now have dedicated tests
 
 ## Package Structure
 ```
@@ -90,8 +102,8 @@ Note: SecretsClient port exists with AwsSecretsManagerAdapter (production, not m
 | AuthenticationContext | Immutable record: userId, roles, permissions |
 | SecurityContextHolder | ThreadLocal holder, defaults to ANONYMOUS |
 
-### Config (infrastructure/config/) -- 13 files
-AwsConfig, AwsProperties, ExternalServiceHealthIndicator, HealthIndicatorConfig, HttpClientConfig, HttpClientProperties, JpaAuditingConfig, MetricsConfig, OpenApiConfig, ResilienceConfig, SecurityHeadersConfig, SnsClientConfig, SqsClientConfig, WebMvcConfig, WebSecurityConfig
+### Config (infrastructure/config/) -- 14 files
+AwsConfig, AwsProperties, CorsProperties, ExternalServiceHealthIndicator, HealthIndicatorConfig, HttpClientConfig, HttpClientProperties, JpaAuditingConfig, MetricsConfig, OpenApiConfig, ResilienceConfig, SecurityHeadersConfig, SnsClientConfig, SqsClientConfig, WebMvcConfig, WebSecurityConfig
 
 ### Validators (infrastructure/validation/) -- 2 custom + package-info
 | Validator | What It Checks |
@@ -140,6 +152,9 @@ V001 (baseline), V002 (test_entities - dropped by V005), V003 (audit_log), V004 
 | 29d465b | Spotless 3.2.1 + google-java-format 1.34.1 upgrade |
 | 1b1fa55 | AI footprint removal (65 files, -262 lines) |
 | 9c3dfed | Remove event system, speculative exceptions, premature validators |
+| d628568 | Mental model update |
+| 6741154 | SME code review: fix critical bugs, harden APIs, improve patterns |
+| e504f27 | Close testing gaps: add 7 missing test classes (56 new tests) |
 
 ## Zero-Cost Guarantee
 All AWS configs use @ConditionalOnProperty(name = "aws.region") -- not set in any profile. Mock adapters (@Profile("dev")) handle all external calls. No Terraform, no real AWS.
