@@ -3,7 +3,6 @@ package com.acmebank.onboarding.infrastructure.config;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
-import jakarta.validation.constraints.Positive;
 
 /**
  * Configuration properties for the outbound HTTP client.

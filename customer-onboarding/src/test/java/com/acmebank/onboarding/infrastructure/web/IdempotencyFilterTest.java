@@ -12,7 +12,6 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.web.util.ContentCachingRequestWrapper;
 
-import com.acmebank.onboarding.application.port.out.IdempotencyStore;
 import com.acmebank.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
 import com.acmebank.onboarding.infrastructure.adapter.mock.MockIdempotencyStoreAdapter;
 
