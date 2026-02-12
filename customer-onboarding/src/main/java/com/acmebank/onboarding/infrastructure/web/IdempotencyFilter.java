@@ -14,6 +14,7 @@ import java.util.HexFormat;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -32,6 +33,7 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
  * not need key tracking.
  */
 @Component
+@ConditionalOnBean(IdempotencyStore.class)
 @Order(Ordered.HIGHEST_PRECEDENCE + 5)
 public class IdempotencyFilter extends OncePerRequestFilter {
 
