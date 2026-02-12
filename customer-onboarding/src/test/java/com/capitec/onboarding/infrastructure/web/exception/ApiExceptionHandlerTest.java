@@ -1,9 +1,14 @@
 package com.capitec.onboarding.infrastructure.web.exception;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.capitec.onboarding.domain.exception.DatabaseException;
+import com.capitec.onboarding.domain.exception.DuplicateEntityException;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
 import java.util.Objects;
 import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -27,13 +32,6 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-
-import com.capitec.onboarding.domain.exception.DatabaseException;
-import com.capitec.onboarding.domain.exception.DuplicateEntityException;
-
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Path;
 
 class ApiExceptionHandlerTest {
 
@@ -60,7 +58,8 @@ class ApiExceptionHandlerTest {
     @DisplayName("returns 400 with empty field errors for empty violations")
     void handleConstraintViolation_emptyViolations_returns400() {
       Set<ConstraintViolation<?>> violations = Set.of();
-      ConstraintViolationException ex = new ConstraintViolationException("Validation failed", violations);
+      ConstraintViolationException ex =
+          new ConstraintViolationException("Validation failed", violations);
 
       ResponseEntity<ApiExceptionHandler.ErrorResponse> response =
           handler.handleConstraintViolation(ex, webRequest);
@@ -107,14 +106,11 @@ class ApiExceptionHandlerTest {
     void handleMethodArgumentNotValid_withFieldErrors_returns400WithFieldDetails() {
       BeanPropertyBindingResult bindingResult =
           new BeanPropertyBindingResult(new Object(), "request");
-      bindingResult.addError(
-          new FieldError("request", "name", "must not be blank"));
-      bindingResult.addError(
-          new FieldError("request", "email", "must be a valid email"));
+      bindingResult.addError(new FieldError("request", "name", "must not be blank"));
+      bindingResult.addError(new FieldError("request", "email", "must be a valid email"));
 
       MethodArgumentNotValidException ex =
-          new MethodArgumentNotValidException(
-              (MethodParameter) null, bindingResult);
+          new MethodArgumentNotValidException((MethodParameter) null, bindingResult);
 
       ResponseEntity<ApiExceptionHandler.ErrorResponse> response =
           handler.handleMethodArgumentNotValid(ex, webRequest);
@@ -140,8 +136,7 @@ class ApiExceptionHandlerTest {
           new BeanPropertyBindingResult(new Object(), "request");
 
       MethodArgumentNotValidException ex =
-          new MethodArgumentNotValidException(
-              (MethodParameter) null, bindingResult);
+          new MethodArgumentNotValidException((MethodParameter) null, bindingResult);
 
       ResponseEntity<ApiExceptionHandler.ErrorResponse> response =
           handler.handleMethodArgumentNotValid(ex, webRequest);
@@ -161,7 +156,11 @@ class ApiExceptionHandlerTest {
     void handleTypeMismatch_integerExpected_returns400() {
       MethodArgumentTypeMismatchException ex =
           new MethodArgumentTypeMismatchException(
-              "abc", Integer.class, "page", null, new NumberFormatException("For input string: abc"));
+              "abc",
+              Integer.class,
+              "page",
+              null,
+              new NumberFormatException("For input string: abc"));
 
       ResponseEntity<ApiExceptionHandler.ErrorResponse> response =
           handler.handleTypeMismatch(ex, webRequest);
@@ -239,8 +238,7 @@ class ApiExceptionHandlerTest {
     @DisplayName("returns 400 for malformed JSON body")
     void handleHttpMessageNotReadable_returns400() {
       HttpMessageNotReadableException ex =
-          new HttpMessageNotReadableException("Bad JSON",
-              new MockHttpInputMessage(new byte[0]));
+          new HttpMessageNotReadableException("Bad JSON", new MockHttpInputMessage(new byte[0]));
 
       ResponseEntity<ApiExceptionHandler.ErrorResponse> response =
           handler.handleHttpMessageNotReadable(ex, webRequest);
@@ -255,10 +253,11 @@ class ApiExceptionHandlerTest {
     @Test
     @DisplayName("does not leak raw exception details in response")
     void handleHttpMessageNotReadable_doesNotLeakExceptionDetails() {
-      String sensitiveDetail = "Unrecognized token 'password': expected JSON value at [Source:; line: 1]";
+      String sensitiveDetail =
+          "Unrecognized token 'password': expected JSON value at [Source:; line: 1]";
       HttpMessageNotReadableException ex =
-          new HttpMessageNotReadableException(sensitiveDetail,
-              new MockHttpInputMessage(new byte[0]));
+          new HttpMessageNotReadableException(
+              sensitiveDetail, new MockHttpInputMessage(new byte[0]));
 
       ResponseEntity<ApiExceptionHandler.ErrorResponse> response =
           handler.handleHttpMessageNotReadable(ex, webRequest);

@@ -13,46 +13,45 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Tests for {@link SqsClientConfig} annotation presence and structure.
  *
- * <p>The actual bean creation requires AWS SDK connectivity, so we verify
- * configuration annotations and conditional activation rather than
- * creating real SQS clients.</p>
+ * <p>The actual bean creation requires AWS SDK connectivity, so we verify configuration annotations
+ * and conditional activation rather than creating real SQS clients.
  */
 @DisplayName("SqsClientConfig")
 class SqsClientConfigTest {
 
-    @Nested
-    @DisplayName("annotations")
-    class AnnotationTests {
+  @Nested
+  @DisplayName("annotations")
+  class AnnotationTests {
 
-        @Test
-        @DisplayName("is annotated with @Configuration")
-        void class_hasConfigurationAnnotation() {
-            assertThat(SqsClientConfig.class.isAnnotationPresent(Configuration.class)).isTrue();
-        }
-
-        @Test
-        @DisplayName("is conditional on aws.region property")
-        void class_isConditionalOnAwsRegion() {
-            ConditionalOnProperty annotation = SqsClientConfig.class
-                    .getAnnotation(ConditionalOnProperty.class);
-            assertThat(annotation).isNotNull();
-            assertThat(annotation.name()).contains("aws.region");
-        }
-
-        @Test
-        @DisplayName("enables AwsProperties configuration properties")
-        void class_enablesAwsProperties() {
-            EnableConfigurationProperties annotation = SqsClientConfig.class
-                    .getAnnotation(EnableConfigurationProperties.class);
-            assertThat(annotation).isNotNull();
-            assertThat(annotation.value()).contains(AwsProperties.class);
-        }
-
-        @Test
-        @DisplayName("declares sqsClient bean method")
-        void class_declaresSqsClientBeanMethod() throws NoSuchMethodException {
-            var method = SqsClientConfig.class.getDeclaredMethod("sqsClient", AwsProperties.class);
-            assertThat(method.isAnnotationPresent(Bean.class)).isTrue();
-        }
+    @Test
+    @DisplayName("is annotated with @Configuration")
+    void class_hasConfigurationAnnotation() {
+      assertThat(SqsClientConfig.class.isAnnotationPresent(Configuration.class)).isTrue();
     }
+
+    @Test
+    @DisplayName("is conditional on aws.region property")
+    void class_isConditionalOnAwsRegion() {
+      ConditionalOnProperty annotation =
+          SqsClientConfig.class.getAnnotation(ConditionalOnProperty.class);
+      assertThat(annotation).isNotNull();
+      assertThat(annotation.name()).contains("aws.region");
+    }
+
+    @Test
+    @DisplayName("enables AwsProperties configuration properties")
+    void class_enablesAwsProperties() {
+      EnableConfigurationProperties annotation =
+          SqsClientConfig.class.getAnnotation(EnableConfigurationProperties.class);
+      assertThat(annotation).isNotNull();
+      assertThat(annotation.value()).contains(AwsProperties.class);
+    }
+
+    @Test
+    @DisplayName("declares sqsClient bean method")
+    void class_declaresSqsClientBeanMethod() throws NoSuchMethodException {
+      var method = SqsClientConfig.class.getDeclaredMethod("sqsClient", AwsProperties.class);
+      assertThat(method.isAnnotationPresent(Bean.class)).isTrue();
+    }
+  }
 }

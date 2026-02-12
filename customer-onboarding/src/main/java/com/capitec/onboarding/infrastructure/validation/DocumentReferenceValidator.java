@@ -5,8 +5,7 @@ import jakarta.validation.ConstraintValidatorContext;
 import java.util.UUID;
 
 /** Validates document reference format. Currently UUID check only. */
-public class DocumentReferenceValidator
-    implements ConstraintValidator<DocumentReference, String> {
+public class DocumentReferenceValidator implements ConstraintValidator<DocumentReference, String> {
 
   @Override
   public void initialize(DocumentReference constraintAnnotation) {}

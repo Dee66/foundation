@@ -10,23 +10,23 @@ import org.springframework.data.domain.AuditorAware;
 @DisplayName("JpaAuditingConfig")
 class JpaAuditingConfigTest {
 
-    private final JpaAuditingConfig config = new JpaAuditingConfig();
+  private final JpaAuditingConfig config = new JpaAuditingConfig();
 
-    @Test
-    @DisplayName("auditorProvider returns 'system' as current auditor")
-    void auditorProvider_returnsSystem() {
-        AuditorAware<String> auditor = config.auditorProvider();
+  @Test
+  @DisplayName("auditorProvider returns 'system' as current auditor")
+  void auditorProvider_returnsSystem() {
+    AuditorAware<String> auditor = config.auditorProvider();
 
-        Optional<String> currentAuditor = auditor.getCurrentAuditor();
+    Optional<String> currentAuditor = auditor.getCurrentAuditor();
 
-        assertThat(currentAuditor).isPresent().contains("system");
-    }
+    assertThat(currentAuditor).isPresent().contains("system");
+  }
 
-    @Test
-    @DisplayName("auditorProvider never returns empty")
-    void auditorProvider_neverEmpty() {
-        AuditorAware<String> auditor = config.auditorProvider();
+  @Test
+  @DisplayName("auditorProvider never returns empty")
+  void auditorProvider_neverEmpty() {
+    AuditorAware<String> auditor = config.auditorProvider();
 
-        assertThat(auditor.getCurrentAuditor()).isNotEmpty();
-    }
+    assertThat(auditor.getCurrentAuditor()).isNotEmpty();
+  }
 }
