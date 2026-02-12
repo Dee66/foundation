@@ -12,7 +12,6 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.web.util.ContentCachingRequestWrapper;
 
-import com.capitec.onboarding.application.port.out.IdempotencyStore;
 import com.capitec.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
 import com.capitec.onboarding.infrastructure.adapter.mock.MockIdempotencyStoreAdapter;
 
