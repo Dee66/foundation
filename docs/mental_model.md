@@ -1,6 +1,6 @@
 # Mental Model — Capitec Customer Onboarding Backend
 
-**Last verified against codebase:** 2026-02-14
+**Last verified against codebase:** 2026-02-12
 
 ## What This Is
 Pre-specification scaffolding for a banking customer onboarding system. Infrastructure-only Java code that a 4-dev team can extend when requirements arrive (expected: Monday 2026-02-16).
@@ -36,10 +36,14 @@ Removed 26 files (18 production, 8 test) of premature abstractions:
 - **Config cleanup**: New CorsProperties record replaces @Value in SecurityHeadersConfig, redundant @EnableConfigurationProperties removed from SnsClientConfig/SqsClientConfig, HttpClientConfig upgraded to JdkClientHttpRequestFactory
 - **Code quality**: MockIdempotencyStoreAdapter uses AtomicInteger instead of int[] hack, AuthenticationContext dead null checks removed
 
-### Round 4 (2026-02-14): Testing gap closure
+### Round 4 (2026-02-12): Testing gap closure
 7 new test files, 56 new tests:
 - EntityNotFoundExceptionTest, BiometricVerificationTest, NotificationServiceTest, VirusScannerTest, IdempotencyStoreTest, HttpClientPropertiesTest, HealthIndicatorConfigTest
 - All production files with testable logic now have dedicated tests
+
+### Round 5 (2026-02-12): Audit fixes
+- IdempotencyFilter: Added @ConditionalOnBean(IdempotencyStore.class) so staging/prod won't crash without an IdempotencyStore implementation
+- Removed TODOs from ValidationMessages.properties (coding standards compliance)
 
 ## Package Structure
 ```
@@ -53,7 +57,7 @@ com.capitec.onboarding
 ├── security/                     # AuthenticationContext, SecurityContextHolder
 └── infrastructure/
     ├── adapter/mock/             # 7 dev-profile mock adapters
-    ├── config/                   # 13 Spring config classes
+    ├── config/                   # 14 Spring config classes
     ├── logging/                  # PII masking
     ├── security/                 # AWS Secrets adapter
     ├── validation/               # 2 SA-specific validators (@SaIdNumber, @SaPhoneNumber)
@@ -102,7 +106,7 @@ Note: SecretsClient port exists with AwsSecretsManagerAdapter (production, not m
 | AuthenticationContext | Immutable record: userId, roles, permissions |
 | SecurityContextHolder | ThreadLocal holder, defaults to ANONYMOUS |
 
-### Config (infrastructure/config/) -- 14 files
+### Config (infrastructure/config/) -- 16 files
 AwsConfig, AwsProperties, CorsProperties, ExternalServiceHealthIndicator, HealthIndicatorConfig, HttpClientConfig, HttpClientProperties, JpaAuditingConfig, MetricsConfig, OpenApiConfig, ResilienceConfig, SecurityHeadersConfig, SnsClientConfig, SqsClientConfig, WebMvcConfig, WebSecurityConfig
 
 ### Validators (infrastructure/validation/) -- 2 custom + package-info
@@ -142,6 +146,9 @@ V001 (baseline), V002 (test_entities - dropped by V005), V003 (audit_log), V004 
 - JaCoCo threshold at 50% (target 80%)
 - ArchUnit restController_onlyInWeb uses allowEmptyShould(true) -- remove when first controller added
 - SnsClientConfig and SqsClientConfig assume event-driven architecture (may not survive ADR-004)
+- Flyway V002/V005 and V004/V006 cancel out (create then drop tables) -- valid history but dead weight
+- 5 unused test dependencies pre-positioned for Day 1 (testcontainers, rest-assured, awaitility, spring-security-test)
+- 1 unused prod dependency (spring-cloud-aws-starter-sqs) -- no @SqsListener exists yet
 
 ## Git History
 | Commit | Description |
@@ -155,6 +162,8 @@ V001 (baseline), V002 (test_entities - dropped by V005), V003 (audit_log), V004 
 | d628568 | Mental model update |
 | 6741154 | SME code review: fix critical bugs, harden APIs, improve patterns |
 | e504f27 | Close testing gaps: add 7 missing test classes (56 new tests) |
+| 3ec5ba2 | Mental model update |
+| 051d663 | Fix IdempotencyFilter non-dev startup, remove TODOs |
 
 ## Zero-Cost Guarantee
 All AWS configs use @ConditionalOnProperty(name = "aws.region") -- not set in any profile. Mock adapters (@Profile("dev")) handle all external calls. No Terraform, no real AWS.
