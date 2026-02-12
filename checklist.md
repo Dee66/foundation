@@ -241,7 +241,6 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
 **Goal: Working Spring Boot application**
 
 ### Maven Project Initialization
-**Estimated time: 10 minutes**
 
 **Note**: Maven recommended for banking - enterprise standard, audit-friendly, team onboarding easier
 

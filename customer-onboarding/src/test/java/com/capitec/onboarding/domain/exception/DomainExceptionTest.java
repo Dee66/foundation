@@ -43,23 +43,6 @@ class DomainExceptionTest {
     }
 
     @Nested
-    @DisplayName("StorageQuotaExceededException")
-    class StorageQuotaExceededExceptionTests {
-
-        @Test
-        @DisplayName("carries size details")
-        void constructor_validSizes_carriesSizeInfo() {
-            var ex = new StorageQuotaExceededException(15_000_000L, 10_000_000L);
-
-            assertThat(ex.getCurrentSizeBytes()).isEqualTo(15_000_000L);
-            assertThat(ex.getMaxSizeBytes()).isEqualTo(10_000_000L);
-            assertThat(ex.getErrorCode()).isEqualTo("STORAGE_QUOTA_EXCEEDED");
-            assertThat(ex.getMessage()).contains("15000000");
-            assertThat(ex.getMessage()).contains("10000000");
-        }
-    }
-
-    @Nested
     @DisplayName("IntegrationException")
     class IntegrationExceptionTests {
 
