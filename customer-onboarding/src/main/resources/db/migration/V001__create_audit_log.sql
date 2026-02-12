@@ -1,5 +1,5 @@
 -- =============================================================================
--- V003: Create audit_log table (COMPLIANCE INFRASTRUCTURE)
+-- V001: Create audit_log table (COMPLIANCE INFRASTRUCTURE)
 -- =============================================================================
 -- Captures all data change events for regulatory compliance (FICA/POPIA).
 -- This table persists REGARDLESS of domain model - it is universal infrastructure.

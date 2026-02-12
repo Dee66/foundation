@@ -1,16 +1,17 @@
 # Mental Model — Acmebank Customer Onboarding Backend
 
-**Last verified against codebase:** 2026-02-15
+**Last verified against codebase:** 2026-02-16
 
 ## What This Is
 Pre-specification scaffolding for a banking customer onboarding system. Infrastructure-only Java code that a 4-dev team can extend when requirements arrive (expected: Monday 2026-02-16).
 
 ## Build Status
-- **402 tests, 0 failures** -- `mvn clean verify` passes clean (BUILD SUCCESS)
-- **55 production classes**, 50 test source files
+- **406 tests, 0 failures, 2 skipped** -- `mvn clean test` passes clean (BUILD SUCCESS)
+- **48 production classes**, 48 test source files
 - Java 21 (Temurin 21.0.10), Maven 3.9.12, Spring Boot 3.4.2
 - Spotless 3.2.1 + google-java-format 1.34.1 (working with JDK 21)
 - Static analysis clean: SpotBugs, PMD, Spotless all pass
+- 2 skipped tests: FlywayMigrationTest (requires Docker for Testcontainers)
 
 ## Simplification History
 
@@ -57,8 +58,15 @@ Removed 26 files (18 production, 8 test) of premature abstractions:
 ### Round 7 (2026-02-15): Checklist audit + config hardening
 - Added @Validated + @NotEmpty to CorsProperties (all 3 config records now validated)
 - Added rolling file appender to logback-spring.xml (dev profile, 7-day retention, 100MB cap)
-- Corrected 12 checklist items that were done in code but marked ❌
+- Corrected 12 checklist items that were done in code but marked as incomplete
 - Updated checklist progress: 570/1964 (29.0%)
+
+### Round 8 (2026-02-16): Simplification + testing + presentation docs
+- **Dead weight removed** (8 production files): AggregateRoot, MetricsConfig, HealthIndicatorConfig, ExternalServiceHealthIndicator + 4 tests
+- **Migrations squashed**: 6 Flyway migrations consolidated to 1 (V001__create_audit_log.sql)
+- **ValidationMessages.properties**: trimmed from 116 to 28 lines (removed speculative business messages)
+- **3 new test files**: CorsPropertiesTest (10 tests), SecurityIntegrationTest (12 tests, OWASP headers), FlywayMigrationTest (8 tests, Testcontainers PostgreSQL)
+- **2 presentation docs**: docs/PITCH.md (elevator pitch for boss), docs/TECHNICAL-OVERVIEW.md (technical deep dive for team)
 
 ## Package Structure
 ```
@@ -102,10 +110,9 @@ com.acmebank.onboarding
 
 Note: SecretsClient port exists with AwsSecretsManagerAdapter (production, not mock).
 
-### Domain Model (domain/model/) -- 3 + package-info
+### Domain Model (domain/model/) -- 2 + package-info
 | Class | Purpose |
 |-------|---------|
-| AggregateRoot | Abstract marker extending BaseEntity |
 | BaseEntity | UUID PK, @Version, audit fields |
 | SoftDeletable | Interface for soft delete pattern |
 
@@ -121,8 +128,8 @@ Note: SecretsClient port exists with AwsSecretsManagerAdapter (production, not m
 | AuthenticationContext | Immutable record: userId, roles, permissions |
 | SecurityContextHolder | ThreadLocal holder, defaults to ANONYMOUS |
 
-### Config (infrastructure/config/) -- 16 files
-AwsConfig, AwsProperties, CorsProperties, ExternalServiceHealthIndicator, HealthIndicatorConfig, HttpClientConfig, HttpClientProperties, JpaAuditingConfig, MetricsConfig, OpenApiConfig, ResilienceConfig, SecurityHeadersConfig, SnsClientConfig, SqsClientConfig, WebMvcConfig, WebSecurityConfig
+### Config (infrastructure/config/) -- 13 files
+AwsConfig, AwsProperties, CorsProperties, HttpClientConfig, HttpClientProperties, JpaAuditingConfig, OpenApiConfig, ResilienceConfig, SecurityHeadersConfig, SnsClientConfig, SqsClientConfig, WebMvcConfig, WebSecurityConfig
 
 ### Validators (infrastructure/validation/) -- 2 custom + package-info
 | Validator | What It Checks |
@@ -139,8 +146,8 @@ Layer dependencies, Spring isolation, naming conventions, annotation enforcement
 ### Test-Only Files
 TestEntity.java -- concrete entity for BaseEntity/SoftDeletable tests.
 
-## Database Migrations -- 6
-V001 (baseline), V002 (test_entities - dropped by V005), V003 (audit_log), V004 (outbox - dropped by V006), V005 (drop test_entities), V006 (drop outbox)
+## Database Migrations -- 1
+V001__create_audit_log.sql (audit_log table with UUID PK, JSONB data, check constraints, indexes)
 
 ## Key Configuration
 - Resilience4j circuit breakers, retry, rate limiting
@@ -163,9 +170,9 @@ V001 (baseline), V002 (test_entities - dropped by V005), V003 (audit_log), V004 
 ## Known Issues
 - ArchUnit restController_onlyInWeb uses allowEmptyShould(true) -- remove when first controller added
 - SnsClientConfig and SqsClientConfig assume event-driven architecture (may not survive ADR-004)
-- Flyway V002/V005 and V004/V006 cancel out (create then drop tables) -- valid history but dead weight
-- 5 unused test dependencies pre-positioned for Day 1 (testcontainers, rest-assured, awaitility, spring-security-test)
+- 5 unused test dependencies pre-positioned for Day 1 (rest-assured, awaitility, spring-security-test)
 - 1 unused prod dependency (spring-cloud-aws-starter-sqs) -- no @SqsListener exists yet
+- FlywayMigrationTest requires Docker (skips gracefully via @Testcontainers(disabledWithoutDocker=true))
 
 ## Git History
 | Commit | Description |
@@ -185,6 +192,7 @@ V001 (baseline), V002 (test_entities - dropped by V005), V003 (audit_log), V004 
 | d19db00 | DX polish: docker-compose, JaCoCo 80%, clean stale artifacts |
 | ebcc458 | Mental model update |
 | (pending) | Checklist audit, @Validated, file appender |
+| (pending) | Simplification, testing, presentation docs |
 
 ## Zero-Cost Guarantee
 All AWS configs use @ConditionalOnProperty(name = "aws.region") -- not set in any profile. Mock adapters (@Profile("dev")) handle all external calls. No Terraform, no real AWS.
