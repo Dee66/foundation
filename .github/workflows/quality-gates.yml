@@ -1,0 +1,153 @@
+name: Quality Gates
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+env:
+  JAVA_VERSION: '21'
+  JAVA_DISTRIBUTION: 'temurin'
+
+jobs:
+  # ─── Gate 1: Build ──────────────────────────────────────────────────────────
+  build:
+    name: Build Gate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: customer-onboarding
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          cache: maven
+
+      - name: Compile
+        run: mvn clean compile -q
+
+      - name: Verify formatting (Spotless)
+        run: mvn spotless:check
+
+      - name: Check license compliance
+        run: mvn license:add-third-party
+
+  # ─── Gate 2: Test ───────────────────────────────────────────────────────────
+  test:
+    name: Test Gate
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: customer-onboarding
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          cache: maven
+
+      - name: Unit tests
+        run: mvn test
+
+      - name: Integration tests
+        run: mvn failsafe:integration-test failsafe:verify
+
+      - name: Code coverage check (JaCoCo)
+        run: mvn jacoco:check
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: customer-onboarding/target/site/jacoco/
+          retention-days: 14
+
+  # ─── Gate 3: Quality ────────────────────────────────────────────────────────
+  quality:
+    name: Quality Gate
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: customer-onboarding
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          cache: maven
+
+      - name: SpotBugs analysis
+        run: mvn compile spotbugs:check
+
+      - name: PMD analysis
+        run: mvn compile pmd:check
+
+  # ─── Gate 4: Security ──────────────────────────────────────────────────────
+  security:
+    name: Security Gate
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secret detection (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Dockerfile vulnerability scan (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'config'
+          scan-ref: 'customer-onboarding/Dockerfile'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '1'
+
+      - name: Dependency vulnerability scan (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: 'customer-onboarding'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '0'
+
+  # ─── Summary Gate ──────────────────────────────────────────────────────────
+  gates-passed:
+    name: All Quality Gates
+    needs: [test, quality, security]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Check gate results
+        run: |
+          if [[ "${{ needs.test.result }}" != "success" ]] || \
+             [[ "${{ needs.quality.result }}" != "success" ]] || \
+             [[ "${{ needs.security.result }}" != "success" ]]; then
+            echo "❌ One or more quality gates failed"
+            echo "  Test:     ${{ needs.test.result }}"
+            echo "  Quality:  ${{ needs.quality.result }}"
+            echo "  Security: ${{ needs.security.result }}"
+            exit 1
+          fi
+          echo "✅ All quality gates passed"

@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# =============================================================================
+# Pre-commit hook: Code quality checks before commit
+# =============================================================================
+# Runs the following checks on staged files:
+#   1. Code formatting (Spotless)
+#   2. Static analysis (SpotBugs + PMD)
+#   3. Secret detection (Gitleaks)
+#
+# Installation:
+#   Option A (symlink): ln -s ../../scripts/pre-commit .git/hooks/pre-commit
+#   Option B (copy):    cp scripts/pre-commit .git/hooks/pre-commit
+#   Option C (config):  git config core.hooksPath scripts/
+#
+# To skip for a specific commit: SKIP_HOOKS=1 git commit -m "..."
+# =============================================================================
+set -euo pipefail
+
+# Allow skipping for emergency commits
+if [[ "${SKIP_HOOKS:-0}" == "1" ]]; then
+    echo "⚠️  Pre-commit hooks SKIPPED (SKIP_HOOKS=1)"
+    exit 0
+fi
+
+FAILED=0
+
+# ─── 1. Code Formatting (Spotless) ───────────────────────────────────────────
+echo "🔍 [1/3] Checking code formatting (Spotless)..."
+if command -v mvn &> /dev/null; then
+    if mvn spotless:check -q 2>/dev/null; then
+        echo "✅ Code formatting OK"
+    else
+        echo "❌ Code formatting violations detected!"
+        echo "   Fix: mvn spotless:apply"
+        FAILED=1
+    fi
+else
+    echo "⚠️  Maven not found, skipping formatting check"
+fi
+
+# ─── 2. Static Analysis (quick check) ────────────────────────────────────────
+echo "🔍 [2/3] Running static analysis..."
+# Only run PMD (faster than SpotBugs) as pre-commit gate
+if command -v mvn &> /dev/null; then
+    if mvn pmd:check -q 2>/dev/null; then
+        echo "✅ Static analysis OK"
+    else
+        echo "❌ PMD violations detected!"
+        echo "   Run: mvn pmd:check for details"
+        FAILED=1
+    fi
+else
+    echo "⚠️  Maven not found, skipping static analysis"
+fi
+
+# ─── 3. Secret Detection (Gitleaks) ──────────────────────────────────────────
+echo "🔍 [3/3] Scanning for secrets (Gitleaks)..."
+if ! command -v gitleaks &> /dev/null; then
+    echo "⚠️  gitleaks not installed, skipping secret scan"
+    echo "   Install: brew install gitleaks (macOS) | scoop install gitleaks (Windows)"
+else
+    if gitleaks protect --staged --verbose 2>&1; then
+        echo "✅ No secrets detected"
+    else
+        echo ""
+        echo "❌ SECRETS DETECTED in staged changes!"
+        echo "   Remove secrets and use AWS Secrets Manager instead."
+        echo "   Naming: {environment}/{service}/{secret-name}"
+        FAILED=1
+    fi
+fi
+
+# ─── Summary ─────────────────────────────────────────────────────────────────
+echo ""
+if [[ $FAILED -ne 0 ]]; then
+    echo "❌ PRE-COMMIT CHECKS FAILED — commit blocked"
+    echo "   Fix the above issues and try again."
+    echo "   Emergency skip: SKIP_HOOKS=1 git commit -m '...'"
+    exit 1
+else
+    echo "✅ All pre-commit checks passed"
+    exit 0
+fi

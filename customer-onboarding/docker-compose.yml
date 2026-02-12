@@ -1,0 +1,142 @@
+# ===========================================================================
+# Docker Compose — Capitec Customer Onboarding (Full-Stack Local Dev)
+# ===========================================================================
+# Usage:
+#   docker compose up -d          Start all services
+#   docker compose down            Stop all services
+#   docker compose logs -f app     Follow application logs
+#   docker compose ps              Check service status
+#
+# Services:
+#   postgres    — PostgreSQL 15 (port 5432)
+#   redis       — Redis 7 (port 6379)
+#   localstack  — AWS service mocks (port 4566)
+#   app         — Spring Boot application (port 8080)
+#   pgadmin     — Database UI (port 5050) — optional
+# ===========================================================================
+
+services:
+
+  # -------------------------------------------------------------------------
+  # PostgreSQL 15 — Primary database
+  # -------------------------------------------------------------------------
+  postgres:
+    image: postgres:15-alpine
+    container_name: onboarding-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-onboarding}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env file}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d onboarding"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - onboarding-net
+
+  # -------------------------------------------------------------------------
+  # Localstack — AWS service mocks (S3, SQS, SNS, Secrets Manager, KMS)
+  # -------------------------------------------------------------------------
+  localstack:
+    image: localstack/localstack:latest
+    container_name: onboarding-localstack
+    environment:
+      SERVICES: s3,sns,sqs,secretsmanager,kms
+      DEFAULT_REGION: af-south-1
+      DOCKER_HOST: unix:///var/run/docker.sock
+    ports:
+      - "4566:4566"
+    volumes:
+      - localstack-data:/var/lib/localstack
+      - ./scripts/localstack-init.sh:/etc/localstack/init/ready.d/init.sh:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - onboarding-net
+
+  # -------------------------------------------------------------------------
+  # Spring Boot Application
+  # -------------------------------------------------------------------------
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: onboarding-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DATABASE_URL: ${DATABASE_URL:-jdbc:postgresql://postgres:5432/onboarding}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-postgres}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env file}
+      AWS_ENDPOINT: ${AWS_ENDPOINT:-http://localstack:4566}
+      AWS_REGION: ${AWS_REGION:-af-south-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-test}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-test}
+    ports:
+      - "8080:8080"
+      - "5005:5005"
+    # Security hardening: read-only filesystem, drop all capabilities, no privilege escalation
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health/liveness"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    networks:
+      - onboarding-net
+
+  # -------------------------------------------------------------------------
+  # pgAdmin 4 — Database Administration UI (optional)
+  # -------------------------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: onboarding-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@localhost}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD in .env file}
+      PGADMIN_LISTEN_PORT: 80
+    ports:
+      - "5050:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - tools
+    networks:
+      - onboarding-net
+
+# ---------------------------------------------------------------------------
+# Volumes (persistent data between restarts)
+# ---------------------------------------------------------------------------
+volumes:
+  postgres-data:
+  localstack-data:
+
+# ---------------------------------------------------------------------------
+# Networks
+# ---------------------------------------------------------------------------
+networks:
+  onboarding-net:
+    driver: bridge

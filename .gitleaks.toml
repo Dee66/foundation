@@ -1,0 +1,34 @@
+# =============================================================================
+# Gitleaks Configuration — Capitec Customer Onboarding
+# =============================================================================
+# Custom rules and allowlists for secret detection.
+# See: https://github.com/gitleaks/gitleaks#configuration
+# =============================================================================
+
+title = "Capitec Customer Onboarding - Gitleaks Config"
+
+# Extend the default gitleaks rules
+[extend]
+
+# Allowlist: patterns that are NOT secrets (false positives)
+[allowlist]
+  description = "Global allowlist for known false positives"
+  paths = [
+    # Test resource files may contain example/mock values
+    '''src/test/resources/.*''',
+    # Documentation may reference example secret paths
+    '''docs/.*\.md''',
+    # Generated license files
+    '''target/.*''',
+    # Node modules (if any frontend tooling)
+    '''node_modules/.*''',
+  ]
+  regexTarget = "line"
+  regexes = [
+    # Allow secret naming convention documentation references
+    '''\{environment\}/\{service\}/\{secret-name\}''',
+    # Allow example paths in Javadoc
+    '''prod/customer-onboarding/db-password''',
+    # Allow Spring config placeholders
+    '''\$\{.*\}''',
+  ]

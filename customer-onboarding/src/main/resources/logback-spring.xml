@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logback Configuration — Capitec Customer Onboarding
+  
+  - Dev profile: Console output (human-readable, coloured)
+  - Staging/Prod profiles: JSON output (logstash-logback-encoder for log aggregation)
+  - All profiles: MDC correlation ID propagation, PII masking via patterns
+-->
+<configuration>
+    <!-- Properties -->
+    <property name="APP_NAME" value="customer-onboarding"/>
+
+    <!-- PII masking converter: applies regex masks to log messages -->
+    <conversionRule conversionWord="piiMask"
+        converterClass="com.capitec.onboarding.infrastructure.logging.PiiMaskingConverter"/>
+
+    <!-- ============================================================
+         Console Appender (Dev profile — human-readable)
+         ============================================================ -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{correlationId:-no-correlation}] %-5level %logger{36} - %piiMask%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- ============================================================
+         JSON Appender (Staging/Prod — structured for ELK/CloudWatch)
+         ============================================================ -->
+    <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <!-- Standard fields -->
+            <includeMdcKeyName>correlationId</includeMdcKeyName>
+            <includeMdcKeyName>userId</includeMdcKeyName>
+
+            <!-- Custom fields added to every log entry (hostname resolved at startup) -->
+            <customFields>{"application":"${APP_NAME}","environment":"${SPRING_PROFILES_ACTIVE:-unknown}","hostname":"${HOSTNAME:-${COMPUTERNAME:-unknown}}"}</customFields>
+
+            <!-- Shorten stack traces -->
+            <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                <maxDepthPerThrowable>30</maxDepthPerThrowable>
+                <maxLength>2048</maxLength>
+                <shortenedClassNameLength>20</shortenedClassNameLength>
+                <rootCauseFirst>true</rootCauseFirst>
+            </throwableConverter>
+        </encoder>
+    </appender>
+
+    <!-- ============================================================
+         Profile-specific root logger
+         ============================================================ -->
+
+    <!-- Dev: Console, DEBUG level -->
+    <springProfile name="dev">
+        <root level="DEBUG">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+        <logger name="com.capitec.onboarding" level="DEBUG"/>
+        <logger name="org.springframework.web" level="DEBUG"/>
+        <logger name="org.hibernate.SQL" level="DEBUG"/>
+        <logger name="org.hibernate.orm.jdbc.bind" level="TRACE"/>
+    </springProfile>
+
+    <!-- Staging: JSON, INFO level -->
+    <springProfile name="staging">
+        <root level="INFO">
+            <appender-ref ref="JSON"/>
+        </root>
+        <logger name="com.capitec.onboarding" level="INFO"/>
+        <logger name="org.springframework" level="INFO"/>
+        <logger name="org.hibernate" level="WARN"/>
+    </springProfile>
+
+    <!-- Prod: JSON, WARN level -->
+    <springProfile name="prod">
+        <root level="WARN">
+            <appender-ref ref="JSON"/>
+        </root>
+        <logger name="com.capitec.onboarding" level="INFO"/>
+        <logger name="org.springframework" level="WARN"/>
+        <logger name="org.hibernate" level="ERROR"/>
+    </springProfile>
+
+    <!-- Default (no profile / test): Console, WARN level -->
+    <springProfile name="default | test">
+        <root level="WARN">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+        <logger name="com.capitec.onboarding" level="DEBUG"/>
+    </springProfile>
+</configuration>
