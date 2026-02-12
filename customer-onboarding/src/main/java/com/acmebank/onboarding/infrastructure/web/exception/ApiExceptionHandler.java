@@ -39,7 +39,6 @@ public class ApiExceptionHandler {
   private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
   private static final String CORRELATION_ID_KEY = "correlationId";
 
-  /** Handles Jakarta Bean Validation constraint violations. */
   @ExceptionHandler(ConstraintViolationException.class)
   public ResponseEntity<ErrorResponse> handleConstraintViolation(
       ConstraintViolationException ex, WebRequest request) {
@@ -64,7 +63,6 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
   }
 
-  /** Handles @Valid request body validation failures. */
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<ErrorResponse> handleMethodArgumentNotValid(
       MethodArgumentNotValidException ex, WebRequest request) {
@@ -89,7 +87,6 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
   }
 
-  /** Handles malformed JSON request bodies. */
   @ExceptionHandler(HttpMessageNotReadableException.class)
   public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(
       HttpMessageNotReadableException ex, WebRequest request) {
@@ -109,7 +106,6 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
   }
 
-  /** Handles unsupported HTTP methods (405). */
   @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
   public ResponseEntity<ErrorResponse> handleMethodNotSupported(
       HttpRequestMethodNotSupportedException ex, WebRequest request) {
@@ -129,7 +125,6 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(error);
   }
 
-  /** Handles missing required request parameters. */
   @ExceptionHandler(MissingServletRequestParameterException.class)
   public ResponseEntity<ErrorResponse> handleMissingParameter(
       MissingServletRequestParameterException ex, WebRequest request) {
@@ -149,7 +144,6 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
   }
 
-  /** Handles type mismatch on request parameters. */
   @ExceptionHandler(MethodArgumentTypeMismatchException.class)
   public ResponseEntity<ErrorResponse> handleTypeMismatch(
       MethodArgumentTypeMismatchException ex, WebRequest request) {
@@ -173,7 +167,6 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
   }
 
-  /** Handles entity not found (domain exception). */
   @ExceptionHandler(EntityNotFoundException.class)
   public ResponseEntity<ErrorResponse> handleEntityNotFound(
       EntityNotFoundException ex, WebRequest request) {
@@ -193,7 +186,6 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
   }
 
-  /** Handles storage not found (document missing). */
   @ExceptionHandler(StorageNotFoundException.class)
   public ResponseEntity<ErrorResponse> handleStorageNotFound(
       StorageNotFoundException ex, WebRequest request) {
@@ -213,7 +205,6 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
   }
 
-  /** Handles business rule violations. */
   @ExceptionHandler(BusinessRuleViolationException.class)
   public ResponseEntity<ErrorResponse> handleBusinessRuleViolation(
       BusinessRuleViolationException ex, WebRequest request) {
@@ -237,7 +228,6 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(error);
   }
 
-  /** Handles integration failures (external service errors). */
   @ExceptionHandler(IntegrationException.class)
   public ResponseEntity<ErrorResponse> handleIntegrationException(
       IntegrationException ex, WebRequest request) {
@@ -262,7 +252,6 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(error);
   }
 
-  /** Handles duplicate entity (uniqueness constraint violation). */
   @ExceptionHandler(DuplicateEntityException.class)
   public ResponseEntity<ErrorResponse> handleDuplicateEntity(
       DuplicateEntityException ex, WebRequest request) {
@@ -286,7 +275,7 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
   }
 
-  /** Handles database failures (persistence errors). */
+  // Returns 503 for transient failures, 500 otherwise.
   @ExceptionHandler(DatabaseException.class)
   public ResponseEntity<ErrorResponse> handleDatabaseException(
       DatabaseException ex, WebRequest request) {
@@ -317,7 +306,6 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(status).body(error);
   }
 
-  /** Handles Spring Security access denied (authenticated but not authorized). */
   @ExceptionHandler(AccessDeniedException.class)
   public ResponseEntity<ErrorResponse> handleAccessDenied(
       AccessDeniedException ex, WebRequest request) {
@@ -337,7 +325,6 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
   }
 
-  /** Handles authentication failures (missing or invalid credentials). */
   @ExceptionHandler(AuthenticationException.class)
   public ResponseEntity<ErrorResponse> handleAuthenticationException(
       AuthenticationException ex, WebRequest request) {
@@ -357,7 +344,7 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
   }
 
-  /** Handles any other domain exception not specifically caught above. */
+  // Catch-all for domain exceptions without a specific handler.
   @ExceptionHandler(DomainException.class)
   public ResponseEntity<ErrorResponse> handleDomainException(
       DomainException ex, WebRequest request) {
@@ -381,7 +368,7 @@ public class ApiExceptionHandler {
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
   }
 
-  /** Catch-all for unexpected exceptions. Logs stack trace, returns generic message. */
+  // Last resort — logs full stack trace, returns 500.
   @ExceptionHandler(Exception.class)
   public ResponseEntity<ErrorResponse> handleGenericException(Exception ex, WebRequest request) {
 
@@ -413,7 +400,6 @@ public class ApiExceptionHandler {
     return correlationId;
   }
 
-  /** Standardized API error response. */
   public record ErrorResponse(
       String timestamp,
       int status,

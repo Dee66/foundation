@@ -19,8 +19,6 @@ import org.springframework.stereotype.Component;
  *
  * <p>Duplicate handler registrations for the same event type are detected at startup and logged as
  * warnings.
- *
- * @see EventHandler
  */
 @Component
 public class EventHandlerRegistry {
@@ -50,7 +48,7 @@ public class EventHandlerRegistry {
         EventHandler existing = handlers.putIfAbsent(eventType, handler);
         if (existing != null) {
           log.warn(
-              "Duplicate EventHandler for type '{}': {} vs {} — keeping first",
+              "Duplicate EventHandler for type '{}': {} vs {} - keeping first",
               eventType,
               existing.getClass().getSimpleName(),
               handler.getClass().getSimpleName());

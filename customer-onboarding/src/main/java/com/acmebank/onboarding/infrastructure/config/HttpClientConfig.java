@@ -10,21 +10,9 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
- * Configures the outbound {@link RestClient} used for calling external services (DHA, CIF, and any
- * future integrations).
- *
- * <p>Features:
- *
- * <ul>
- *   <li>Connection and read timeouts from {@link HttpClientProperties}
- *   <li>Automatic propagation of correlation IDs (X-Correlation-ID) from the inbound request MDC to
- *       outbound HTTP calls
- *   <li>User-Agent header identifying this service
- * </ul>
- *
- * <p>Adapters should inject {@code RestClient.Builder} and call {@code .build()} to get a client
- * pre-configured with timeouts and interceptors. Each adapter can further customise the builder
- * (e.g., set base URL) before building.
+ * Configures the outbound {@link RestClient} with timeouts from {@link HttpClientProperties},
+ * correlation ID propagation, and a User-Agent header. Adapters inject the {@code
+ * RestClient.Builder} and can customise it (e.g., set base URL) before building.
  */
 @Configuration
 @EnableConfigurationProperties(HttpClientProperties.class)

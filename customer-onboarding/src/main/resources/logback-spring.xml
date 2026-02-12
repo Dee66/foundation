@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Logback Configuration — Acmebank Customer Onboarding
+  Logback Configuration - Acmebank Customer Onboarding
   
   - Dev profile: Console output (human-readable, coloured)
   - Staging/Prod profiles: JSON output (logstash-logback-encoder for log aggregation)
@@ -15,7 +15,7 @@
         converterClass="com.acmebank.onboarding.infrastructure.logging.PiiMaskingConverter"/>
 
     <!-- ============================================================
-         Console Appender (Dev profile — human-readable)
+         Console Appender (Dev profile - human-readable)
          ============================================================ -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
@@ -24,7 +24,7 @@
     </appender>
 
     <!-- ============================================================
-         JSON Appender (Staging/Prod — structured for ELK/CloudWatch)
+         JSON Appender (Staging/Prod - structured for ELK/CloudWatch)
          ============================================================ -->
     <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
         <encoder class="net.logstash.logback.encoder.LogstashEncoder">

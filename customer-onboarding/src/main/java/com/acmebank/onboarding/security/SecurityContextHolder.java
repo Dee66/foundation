@@ -1,17 +1,8 @@
 package com.acmebank.onboarding.security;
 
 /**
- * Thread-local holder for the current user's authentication context.
- *
- * <p>Similar to Spring Security's SecurityContextHolder but decoupled from the Spring Security
- * framework. When Spring Security is added (ADR-005), this can be backed by SecurityContextHolder
- * or replaced entirely.
- *
- * <p>The authentication filter (to be built) sets the context at the start of each request and
- * clears it in a finally block. Application services can then call {@link #get()} to access the
- * current user without depending on Spring Security directly.
- *
- * <p>In dev mode, the context defaults to {@link AuthenticationContext#ANONYMOUS}.
+ * Thread-local holder for the current user's authentication context, decoupled from Spring
+ * Security. Defaults to {@link AuthenticationContext#ANONYMOUS}; may be replaced after ADR-005.
  */
 public final class SecurityContextHolder {
 
@@ -25,7 +16,7 @@ public final class SecurityContextHolder {
   /**
    * Returns the current authentication context for the thread.
    *
-   * @return current authentication context (never null — returns ANONYMOUS if unset)
+   * @return current authentication context (never null, returns ANONYMOUS if unset)
    */
   public static AuthenticationContext get() {
     return CONTEXT.get();

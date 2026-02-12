@@ -11,17 +11,8 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
 
 /**
- * AWS Secrets Manager configuration.
- *
- * <p>Activated only when {@code aws.region} is set (via property or environment variable). Creates:
- *
- * <ul>
- *   <li>{@link SecretsManagerClient} — AWS SDK client (supports LocalStack via endpoint override)
- *   <li>{@link SecretsClient} — application port backed by {@link AwsSecretsManagerAdapter}
- * </ul>
- *
- * <p>In local development (docker-compose), the endpoint is overridden to LocalStack. In
- * staging/production, the endpoint uses the default AWS service endpoint.
+ * AWS Secrets Manager configuration, active when {@code aws.region} is set. Creates the SDK client
+ * (with optional LocalStack endpoint override) and the {@link SecretsClient} port.
  */
 @Configuration
 @ConditionalOnProperty(name = "aws.region")

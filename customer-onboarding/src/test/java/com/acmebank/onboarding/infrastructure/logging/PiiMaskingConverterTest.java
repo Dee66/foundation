@@ -9,12 +9,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/** Tests for PiiMaskingConverter. */
 @DisplayName("PiiMaskingConverter")
 class PiiMaskingConverterTest {
 
   @Nested
-  @DisplayName("convert() — Logback integration")
+  @DisplayName("convert()")
   class ConvertTests {
 
     @Test

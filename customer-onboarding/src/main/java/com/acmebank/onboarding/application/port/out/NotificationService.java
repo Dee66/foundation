@@ -3,14 +3,10 @@ package com.acmebank.onboarding.application.port.out;
 import java.util.Map;
 
 /**
- * Outbound port for sending notifications to customers.
+ * Customer notification channel (email and SMS).
  *
- * <p>Supports email and SMS channels. Uses a template-based approach so that notification content
- * is decoupled from sending logic. Template rendering is the caller's responsibility (or a template
- * engine injected separately).
- *
- * <p>Implementations may use AWS SES, SNS, or third-party providers. The mock adapter logs and
- * stores sent notifications for testing.
+ * <p>Template-based: callers pass a template name and variables; rendering is handled separately.
+ * The mock adapter logs sent notifications for testing.
  */
 public interface NotificationService {
 

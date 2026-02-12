@@ -1,5 +1,5 @@
 # =============================================================================
-# Customer Onboarding — Base Configuration
+# Customer Onboarding - Base Configuration
 # =============================================================================
 # Profile activation: Set SPRING_PROFILES_ACTIVE=dev|staging|prod
 # Profile-specific overrides in application-{profile}.yml
@@ -7,59 +7,45 @@
 
 server:
   port: 8080
-  # Graceful shutdown: finish in-flight requests before stopping
   shutdown: graceful
 
 spring:
   application:
     name: customer-onboarding
 
-  # Virtual threads (Java 21+): platform threads replaced by lightweight
-  # virtual threads for I/O-bound operations. Improves throughput without
-  # manual thread pool tuning.
   threads:
     virtual:
       enabled: true
 
-  # Default lifecycle timeout for graceful shutdown
   lifecycle:
     timeout-per-shutdown-phase: 30s
 
-  # --- Database (PostgreSQL) ---
-  # Overridden per-profile. Env vars: DATABASE_URL, DATABASE_USERNAME, DATABASE_PASSWORD
-  # No defaults for credentials — env vars MUST be set. See docker-compose.yml or .env.example.
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/onboarding}
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
-  # --- JPA / Hibernate ---
   jpa:
     hibernate:
-      ddl-auto: validate  # Schema managed by Flyway, Hibernate only validates
+      ddl-auto: validate
     show-sql: false
-    open-in-view: false  # Disable OSIV to prevent lazy loading in views
+    open-in-view: false
     properties:
       hibernate:
         format_sql: false
         dialect: org.hibernate.dialect.PostgreSQLDialect
-        # Batch inserts/updates for bulk operations
         jdbc:
           batch_size: 50
           batch_versioned_data: true
         order_inserts: true
         order_updates: true
 
-  # --- Flyway Database Migrations ---
-  # Naming: V###__description.sql (e.g., V001__initial_schema.sql)
-  # DDL only — no DML in versioned migrations
   flyway:
     enabled: true
     baseline-on-migrate: true
     locations: classpath:db/migration
 
-# --- Actuator (Health, Metrics, Info, Prometheus) ---
 management:
   endpoints:
     web:
@@ -68,7 +54,6 @@ management:
   endpoint:
     health:
       show-details: when-authorized
-      # Kubernetes-style probes (also usable by load balancers)
       probes:
         enabled: true
       group:
@@ -81,7 +66,6 @@ management:
       enabled: true
     livenessstate:
       enabled: true
-  # Prometheus metrics endpoint
   prometheus:
     metrics:
       export:
@@ -91,7 +75,7 @@ management:
       application: ${spring.application.name}
 
 # =============================================================================
-# HTTP Client — Outbound call timeouts
+# HTTP Client - Outbound call timeouts
 # =============================================================================
 http:
   client:
@@ -99,7 +83,7 @@ http:
     read-timeout-ms: 10000
 
 # =============================================================================
-# Resilience4j — Circuit Breaker, Retry, Time Limiter
+# Resilience4j - Circuit Breaker, Retry, Time Limiter
 # =============================================================================
 # Named configs are referenced by @CircuitBreaker(name = "configName")
 # "default" applies to any instance not explicitly mapped.
@@ -162,7 +146,7 @@ resilience4j:
         timeout-duration: 5s
 
 # =============================================================================
-# SpringDoc OpenAPI — API Documentation
+# SpringDoc OpenAPI - API Documentation
 # =============================================================================
 springdoc:
   api-docs:

@@ -12,8 +12,6 @@ public class DatabaseException extends DomainException {
   private final boolean transientFailure;
 
   /**
-   * Constructs a database exception.
-   *
    * @param message description of the failure
    * @param cause the underlying database exception
    * @param transientFailure true if the error is likely temporary (e.g., connection timeout)
@@ -24,8 +22,6 @@ public class DatabaseException extends DomainException {
   }
 
   /**
-   * Constructs a non-transient database exception.
-   *
    * @param message description of the failure
    * @param cause the underlying database exception
    */
@@ -34,8 +30,6 @@ public class DatabaseException extends DomainException {
   }
 
   /**
-   * Returns whether this failure is likely transient and retryable.
-   *
    * @return true if the operation may succeed on retry
    */
   public boolean isTransientFailure() {

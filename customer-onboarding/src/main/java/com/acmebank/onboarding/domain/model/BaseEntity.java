@@ -92,7 +92,7 @@ public abstract class BaseEntity {
     return id != null && Objects.equals(id, that.id);
   }
 
-  /** Constant per-class hash — safe for JPA entities in Sets/Maps across entity states. */
+  /** Constant per-class hash - safe for JPA entities in Sets/Maps across entity states. */
   @Override
   public int hashCode() {
     return getClass().hashCode();

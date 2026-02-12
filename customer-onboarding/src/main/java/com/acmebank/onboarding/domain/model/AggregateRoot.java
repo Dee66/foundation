@@ -17,8 +17,6 @@ import jakarta.persistence.MappedSuperclass;
  *     // domain invariants and behaviour
  * }
  * }</pre>
- *
- * @see BaseEntity
  */
 @MappedSuperclass
 public abstract class AggregateRoot extends BaseEntity {

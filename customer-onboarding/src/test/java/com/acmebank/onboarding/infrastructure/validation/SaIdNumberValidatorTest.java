@@ -104,7 +104,7 @@ class SaIdNumberValidatorTest {
 
   @Test
   void isValid_invalidLuhnCheckDigit_fails() {
-    // 8001015009086 — same as valid ID but last digit changed (6 instead of 7)
+    // 8001015009086 - same as valid ID but last digit changed (6 instead of 7)
     TestRecord record = new TestRecord("8001015009086");
 
     Set<ConstraintViolation<TestRecord>> violations = validator.validate(record);

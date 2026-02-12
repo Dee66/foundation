@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * Publishes domain events via Spring's {@link ApplicationEventPublisher}.
  *
  * <p>Listeners annotated with {@code @TransactionalEventListener} can react to these events after
- * the transaction commits — ideal for sending notifications, updating read models, or publishing to
+ * the transaction commits. Ideal for sending notifications, updating read models, or publishing to
  * SNS/SQS.
  *
  * <p>Active outside the "dev" profile where {@code MockEventPublisherAdapter} takes precedence.

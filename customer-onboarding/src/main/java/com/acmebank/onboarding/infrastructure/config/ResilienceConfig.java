@@ -9,23 +9,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Resilience4j observability configuration.
- *
- * <p>The circuit breaker, retry, and time limiter instances are auto-configured from {@code
- * application.yml} by the {@code resilience4j-spring-boot3} starter. This class adds cross-cutting
- * concerns:
- *
- * <ul>
- *   <li>Logs circuit breaker state transitions (CLOSED → OPEN → HALF_OPEN)
- *   <li>Logs slow call and failure events for operational awareness
- * </ul>
- *
- * <p>Named configs in YAML:
- *
- * <ul>
- *   <li>{@code default} — general-purpose resilience for internal services
- *   <li>{@code unreliable-provider} — tuned for DHA and other flaky external APIs
- * </ul>
+ * Logs Resilience4j circuit breaker state transitions and failure/slow-call events. Instances are
+ * auto-configured from {@code application.yml}; this class adds observability.
  */
 @Configuration
 public class ResilienceConfig {

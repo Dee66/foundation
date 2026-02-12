@@ -59,7 +59,7 @@ public class OpenApiConfig {
   }
 
   /**
-   * Security scheme placeholder — Bearer JWT.
+   * Security scheme placeholder - Bearer JWT.
    *
    * <p>After ADR-005 (Authentication Strategy) is resolved, this may change to OAuth2 with specific
    * flows, or remain as simple Bearer depending on the identity provider integration chosen.

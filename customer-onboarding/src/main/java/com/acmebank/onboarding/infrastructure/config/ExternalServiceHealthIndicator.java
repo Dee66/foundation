@@ -6,24 +6,8 @@ import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.actuate.health.HealthIndicator;
 
 /**
- * Generic health indicator that reports circuit breaker state for an external service.
- *
- * <p>Maps circuit breaker states to health statuses:
- *
- * <ul>
- *   <li>CLOSED → UP (service is healthy)
- *   <li>HALF_OPEN → UP with warning details
- *   <li>OPEN → DOWN (service is unreachable)
- * </ul>
- *
- * <p>Usage: Register one per external service in a config class:
- *
- * <pre>{@code
- * @Bean
- * public HealthIndicator dhaHealthIndicator(CircuitBreakerRegistry registry) {
- *     return new ExternalServiceHealthIndicator(registry, "dha-identity");
- * }
- * }</pre>
+ * Health indicator that maps a named circuit breaker's state to Spring Boot health status (CLOSED →
+ * UP, HALF_OPEN → UP with warning, OPEN → DOWN). Register one per external service.
  */
 public class ExternalServiceHealthIndicator implements HealthIndicator {
 
@@ -76,7 +60,7 @@ public class ExternalServiceHealthIndicator implements HealthIndicator {
               .withDetail("circuitBreaker", circuitBreakerName)
               .withDetail("state", "HALF_OPEN")
               .withDetail("failureRate", metrics.getFailureRate())
-              .withDetail("warning", "Service recovering — permitting test calls")
+              .withDetail("warning", "Service recovering - permitting test calls")
               .build();
 
       case OPEN ->

@@ -3,15 +3,10 @@ package com.acmebank.onboarding.application.port.in;
 import com.acmebank.onboarding.domain.model.DomainEvent;
 
 /**
- * Inbound port for handling domain events.
+ * Processes a specific type of domain event routed by the event consumer framework.
  *
- * <p>Implementations process specific types of domain events. The event consumer framework routes
- * incoming events to the appropriate handler based on the event type.
- *
- * <p>Handlers must be idempotent: the same event may be delivered more than once (at-least-once
- * delivery guarantee from SQS).
- *
- * @see DomainEvent
+ * <p>Handlers must be idempotent — SQS provides at-least-once delivery, so the same event may
+ * arrive more than once.
  */
 public interface EventHandler {
 

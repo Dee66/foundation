@@ -7,7 +7,7 @@ import java.util.List;
  * Generic paginated response wrapper for list endpoints.
  *
  * <p>Provides a consistent pagination structure that React frontends can consume with a single
- * paginated list component. Compatible with Spring Data's {@code Page<T>} but decoupled from it —
+ * paginated list component. Compatible with Spring Data's {@code Page<T>} but decoupled from it;
  * the controller or application service maps {@code Page<T>} to this record.
  *
  * <h3>JSON shape:</h3>
@@ -54,14 +54,9 @@ public record PagedResponse<T>(
     boolean last) {
 
   /**
-   * Creates a PagedResponse from Spring Data's Page.
-   *
-   * <p>This is the recommended way to convert. Controllers call this after the service returns a
-   * Page from the repository.
+   * Converts a Spring Data {@code Page<T>} into this response shape.
    *
    * @param springPage the Spring Data page
-   * @param <T> element type
-   * @return paginated response
    */
   public static <T> PagedResponse<T> from(org.springframework.data.domain.Page<T> springPage) {
     return new PagedResponse<>(
@@ -75,14 +70,12 @@ public record PagedResponse<T>(
   }
 
   /**
-   * Creates a PagedResponse manually (for non-JPA sources).
+   * Manual construction for non-JPA data sources.
    *
    * @param content page content
    * @param page zero-based page number
    * @param size page size
    * @param totalElements total elements
-   * @param <T> element type
-   * @return paginated response
    */
   public static <T> PagedResponse<T> of(List<T> content, int page, int size, long totalElements) {
     int totalPages = size > 0 ? (int) Math.ceil((double) totalElements / size) : 0;
@@ -98,13 +91,7 @@ public record PagedResponse<T>(
         isLast);
   }
 
-  /**
-   * Creates an empty page response.
-   *
-   * @param size page size
-   * @param <T> element type
-   * @return empty paginated response
-   */
+  /** Empty page with the given page size. */
   public static <T> PagedResponse<T> empty(int size) {
     return new PagedResponse<>(List.of(), 0, size, 0, 0, true, true);
   }

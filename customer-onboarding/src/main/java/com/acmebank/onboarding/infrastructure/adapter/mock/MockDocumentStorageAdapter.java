@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * Mock implementation of {@link DocumentStorage} for local development.
  *
  * <p>Stores documents in-memory using a {@link ConcurrentHashMap} instead of S3. Activated only
- * under the {@code dev} profile. Data is lost on restart — this is intentional for a dev mock.
+ * under the {@code dev} profile. Data is lost on restart; this is intentional for a dev mock.
  */
 @Component
 @Profile("dev")
@@ -30,7 +30,7 @@ public class MockDocumentStorageAdapter implements DocumentStorage {
     String key = "mock-" + UUID.randomUUID();
     store.put(key, data != null ? data : new byte[0]);
     log.info(
-        "MOCK: upload — key={}, contentType={}, size={} bytes, metadata={}",
+        "MOCK: upload - key={}, contentType={}, size={} bytes, metadata={}",
         key,
         contentType,
         data != null ? data.length : 0,
@@ -40,10 +40,10 @@ public class MockDocumentStorageAdapter implements DocumentStorage {
 
   @Override
   public byte[] download(final String storageKey) {
-    log.info("MOCK: download — key={}", storageKey);
+    log.info("MOCK: download - key={}", storageKey);
     byte[] data = store.get(storageKey);
     if (data == null) {
-      log.warn("MOCK: download — key={} not found, returning empty", storageKey);
+      log.warn("MOCK: download - key={} not found, returning empty", storageKey);
       return new byte[0];
     }
     return data;
@@ -51,13 +51,13 @@ public class MockDocumentStorageAdapter implements DocumentStorage {
 
   @Override
   public void delete(final String storageKey) {
-    log.info("MOCK: delete — key={}", storageKey);
+    log.info("MOCK: delete - key={}", storageKey);
     store.remove(storageKey);
   }
 
   @Override
   public String generatePresignedUrl(final String storageKey, final Duration expiry) {
-    log.info("MOCK: generatePresignedUrl — key={}, expiry={}", storageKey, expiry);
+    log.info("MOCK: generatePresignedUrl - key={}, expiry={}", storageKey, expiry);
     return "https://mock-s3.local/" + storageKey + "?expires=" + expiry.toSeconds();
   }
 
