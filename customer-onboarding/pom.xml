@@ -328,7 +328,7 @@
                     <limit>
                       <counter>LINE</counter>
                       <value>COVEREDRATIO</value>
-                      <minimum>0.50</minimum><!-- Stepping stone to 0.80 target -->
+                      <minimum>0.80</minimum>
                     </limit>
                   </limits>
                 </rule>
