@@ -1,6 +1,6 @@
 # Mental Model — Acmebank Customer Onboarding Backend
 
-**Last verified against codebase:** 2026-02-12
+**Last verified against codebase:** 2026-02-15
 
 ## What This Is
 Pre-specification scaffolding for a banking customer onboarding system. Infrastructure-only Java code that a 4-dev team can extend when requirements arrive (expected: Monday 2026-02-16).
@@ -53,6 +53,12 @@ Removed 26 files (18 production, 8 test) of premature abstractions:
 - Deleted 6 stale build_output*.txt files (-8,944 lines)
 - Updated .env.example to match simplified docker-compose
 - Added build output patterns to .gitignore
+
+### Round 7 (2026-02-15): Checklist audit + config hardening
+- Added @Validated + @NotEmpty to CorsProperties (all 3 config records now validated)
+- Added rolling file appender to logback-spring.xml (dev profile, 7-day retention, 100MB cap)
+- Corrected 12 checklist items that were done in code but marked ❌
+- Updated checklist progress: 570/1964 (29.0%)
 
 ## Package Structure
 ```
@@ -177,6 +183,8 @@ V001 (baseline), V002 (test_entities - dropped by V005), V003 (audit_log), V004 
 | 051d663 | Fix IdempotencyFilter non-dev startup, remove TODOs |
 | 011d81e | Mental model update |
 | d19db00 | DX polish: docker-compose, JaCoCo 80%, clean stale artifacts |
+| ebcc458 | Mental model update |
+| (pending) | Checklist audit, @Validated, file appender |
 
 ## Zero-Cost Guarantee
 All AWS configs use @ConditionalOnProperty(name = "aws.region") -- not set in any profile. Mock adapters (@Profile("dev")) handle all external calls. No Terraform, no real AWS.
