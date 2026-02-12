@@ -1,12 +1,7 @@
 package com.acmebank.onboarding.infrastructure.web.exception;
 
-import com.acmebank.onboarding.domain.exception.BusinessRuleViolationException;
-import com.acmebank.onboarding.domain.exception.DatabaseException;
 import com.acmebank.onboarding.domain.exception.DomainException;
-import com.acmebank.onboarding.domain.exception.DuplicateEntityException;
 import com.acmebank.onboarding.domain.exception.EntityNotFoundException;
-import com.acmebank.onboarding.domain.exception.IntegrationException;
-import com.acmebank.onboarding.domain.exception.StorageNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
 import java.util.List;
@@ -184,126 +179,6 @@ public class ApiExceptionHandler {
             List.of());
 
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-  }
-
-  @ExceptionHandler(StorageNotFoundException.class)
-  public ResponseEntity<ErrorResponse> handleStorageNotFound(
-      StorageNotFoundException ex, WebRequest request) {
-
-    log.warn("Storage not found on {}: {}", extractPath(request), ex.getMessage());
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now().toString(),
-            HttpStatus.NOT_FOUND.value(),
-            "Document Not Found",
-            ex.getMessage(),
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-  }
-
-  @ExceptionHandler(BusinessRuleViolationException.class)
-  public ResponseEntity<ErrorResponse> handleBusinessRuleViolation(
-      BusinessRuleViolationException ex, WebRequest request) {
-
-    log.warn(
-        "Business rule violation on {}: rule={}, message={}",
-        extractPath(request),
-        ex.getRuleName(),
-        ex.getMessage());
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now().toString(),
-            HttpStatus.UNPROCESSABLE_ENTITY.value(),
-            "Business Rule Violation",
-            ex.getMessage(),
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(error);
-  }
-
-  @ExceptionHandler(IntegrationException.class)
-  public ResponseEntity<ErrorResponse> handleIntegrationException(
-      IntegrationException ex, WebRequest request) {
-
-    log.error(
-        "Integration failure on {}: service={}, retryable={}, message={}",
-        extractPath(request),
-        ex.getServiceName(),
-        ex.isRetryable(),
-        ex.getMessage());
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now().toString(),
-            HttpStatus.SERVICE_UNAVAILABLE.value(),
-            "Service Unavailable",
-            "External service temporarily unavailable. Please try again later.",
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(error);
-  }
-
-  @ExceptionHandler(DuplicateEntityException.class)
-  public ResponseEntity<ErrorResponse> handleDuplicateEntity(
-      DuplicateEntityException ex, WebRequest request) {
-
-    log.warn(
-        "Duplicate entity on {}: type={}, identifier={}",
-        extractPath(request),
-        ex.getEntityType(),
-        ex.getIdentifier());
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now().toString(),
-            HttpStatus.CONFLICT.value(),
-            "Conflict",
-            ex.getMessage(),
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
-  }
-
-  // Returns 503 for transient failures, 500 otherwise.
-  @ExceptionHandler(DatabaseException.class)
-  public ResponseEntity<ErrorResponse> handleDatabaseException(
-      DatabaseException ex, WebRequest request) {
-
-    log.error(
-        "Database failure on {}: transient={}, message={}",
-        extractPath(request),
-        ex.isTransientFailure(),
-        ex.getMessage());
-
-    HttpStatus status =
-        ex.isTransientFailure() ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.INTERNAL_SERVER_ERROR;
-    String detail =
-        ex.isTransientFailure()
-            ? "A transient database error occurred. Please retry."
-            : "A database error occurred. Please contact support with correlation ID.";
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now().toString(),
-            status.value(),
-            status.getReasonPhrase(),
-            detail,
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(status).body(error);
   }
 
   @ExceptionHandler(AccessDeniedException.class)

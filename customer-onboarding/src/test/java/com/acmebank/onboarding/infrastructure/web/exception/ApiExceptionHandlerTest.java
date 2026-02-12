@@ -2,8 +2,6 @@ package com.acmebank.onboarding.infrastructure.web.exception;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.acmebank.onboarding.domain.exception.DatabaseException;
-import com.acmebank.onboarding.domain.exception.DuplicateEntityException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
@@ -343,60 +341,6 @@ class ApiExceptionHandlerTest {
           .isNotNull()
           .isNotBlank()
           .matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
-    }
-  }
-
-  @Nested
-  @DisplayName("Duplicate entity handling")
-  class DuplicateEntityTests {
-
-    @Test
-    @DisplayName("returns 409 Conflict for duplicate entity")
-    void handleDuplicateEntity_returns409() {
-      var ex = new DuplicateEntityException("User", "user@example.com");
-
-      ResponseEntity<ApiExceptionHandler.ErrorResponse> response =
-          handler.handleDuplicateEntity(ex, webRequest);
-
-      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-      ApiExceptionHandler.ErrorResponse body = Objects.requireNonNull(response.getBody());
-      assertThat(body.status()).isEqualTo(409);
-      assertThat(body.error()).isEqualTo("Conflict");
-      assertThat(body.correlationId()).isNotNull();
-      assertThat(body.fieldErrors()).isEmpty();
-    }
-  }
-
-  @Nested
-  @DisplayName("Database exception handling")
-  class DatabaseExceptionTests {
-
-    @Test
-    @DisplayName("returns 503 for transient database failure")
-    void handleDatabaseException_transient_returns503() {
-      var ex = new DatabaseException("Connection refused", new RuntimeException(), true);
-
-      ResponseEntity<ApiExceptionHandler.ErrorResponse> response =
-          handler.handleDatabaseException(ex, webRequest);
-
-      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-      ApiExceptionHandler.ErrorResponse body = Objects.requireNonNull(response.getBody());
-      assertThat(body.status()).isEqualTo(503);
-      assertThat(body.message()).contains("retry");
-    }
-
-    @Test
-    @DisplayName("returns 500 for non-transient database failure")
-    void handleDatabaseException_nonTransient_returns500() {
-      var ex = new DatabaseException("Constraint violation", new RuntimeException());
-
-      ResponseEntity<ApiExceptionHandler.ErrorResponse> response =
-          handler.handleDatabaseException(ex, webRequest);
-
-      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-      ApiExceptionHandler.ErrorResponse body = Objects.requireNonNull(response.getBody());
-      assertThat(body.status()).isEqualTo(500);
-      assertThat(body.message()).contains("correlation ID");
     }
   }
 
