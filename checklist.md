@@ -4,11 +4,11 @@
 
 <table>
 <tr><td colspan="3">
-<h3>🏗️ Overall Progress: <b>497 / 2037</b> tasks &nbsp;&nbsp; <b>24.4%</b></h3>
+<h3>🏗️ Overall Progress: <b>560 / 1965</b> tasks &nbsp;&nbsp; <b>28.5%</b> &nbsp; <small>(18 items removed in simplification audit)</small></h3>
 </td></tr>
 <tr><td colspan="3">
 <div style="background:#1e293b;border-radius:12px;padding:3px;margin:8px 0;">
-<div style="background:linear-gradient(90deg,#0ea5e9,#38bdf8);width:24.4%;height:28px;border-radius:10px;text-align:center;color:#fff;font-weight:bold;font-size:13px;line-height:28px;min-width:48px;">24.4%</div>
+<div style="background:linear-gradient(90deg,#0ea5e9,#38bdf8);width:28.5%;height:28px;border-radius:10px;text-align:center;color:#fff;font-weight:bold;font-size:13px;line-height:28px;min-width:48px;">28.5%</div>
 </div>
 </td></tr>
 <tr>
@@ -47,9 +47,10 @@
 
 | Metric | Value | Status |
 |--------|-------|--------|
-| **Total Phase Tasks** | 2037 | 📋 Complete Roadmap |
-| **Completed** | 473 | ✅ Foundation Built |
-| **Remaining** | 1564 | 🔄 Infrastructure & Domain Work |
+| **Total Active Tasks** | 1965 | 📋 Roadmap (18 removed in simplification) |
+| **Completed** | 560 | ✅ Foundation Built |
+| **Remaining** | 1405 | 🔄 Infrastructure & Domain Work |
+| **Removed (simplification)** | 18 | 🗑️ Speculative patterns cleaned |
 | **Phase 0.1 (Essential)** | 43/45 | ✅ ~96% |
 | **Phase 0.2 (Documentation)** | 33/33 | ✅ 100% |
 | **Phase 0.3 (Banking Standards)** | 59/101 | 🟡 58% |
@@ -702,20 +703,14 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
 - ✅ Create base Repository interface in application module (NOT extending CrudRepository)
 - ❌ Define repository method naming conventions
 - ✅ Create RepositoryImpl base class in infrastructure module
-- ✅ **Create TestEntity ONLY for repository infrastructure validation (NOT domain-specific):**
-  - ✅ id (UUID)
-  - ✅ version (Long, for optimistic locking)
-  - ✅ name (String, simple test data)
-  - ✅ All audit fields from BaseEntity (createdAt, updatedAt, createdBy, updatedBy)
-  - ❌ **NOTE**: This is INFRASTRUCTURE TESTING only - delete TestEntity when real domain entities
-  - ❌ **WARNING**: DO NOT create actual domain entities (Application, Customer, Document, etc.)
-- ✅ Create TestEntityRepository interface in application module
-- ✅ Create JpaTestEntityRepository implementation in infrastructure module
-- ✅ Add basic query methods (findById, save, findAll with pagination)
+- 🗑️ ~~Create TestEntity ONLY for repository infrastructure validation~~ — **Removed in simplification audit** (production TestEntity deleted; test-only TestEntity retained in `src/test` for BaseEntity/SoftDeletable verification)
+  - 🗑️ ~~TestEntityRepository, JpaTestEntityRepository~~ — Removed (speculative vertical slice)
+  - ✅ V005__drop_test_entities_table.sql added to clean up
+- ❌ Define repository method naming conventions
 - ❌ Add pagination support for list queries
 
 ### Aggregate Design Pattern (DDD Scaffolding)
-- ✅ Create @Aggregate annotation (marker for aggregate roots) — `@Aggregate` with `boundedContext` attribute
+- 🗑️ ~~Create @Aggregate annotation~~ — **Removed in simplification audit** (business-assumption; wait for ADR-003 domain model decision)
 - ❌ Document 4 rules of aggregate design in `docs/adrs/aggregate-design.md`:
   ```
   1. Protect business invariants inside aggregate boundaries
@@ -723,50 +718,25 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
   3. Reference other aggregates by ID only (no object references)
   4. Update one aggregate per transaction (use domain events for multi-aggregate changes)
   ```
-- ✅ Create AggregateRoot base class or interface:
-  - ✅ Domain event collection (registerEvent, getEvents, clearEvents) — `AggregateRoot` extends `BaseEntity`
-  - ❌ Encapsulation (no public setters, only business methods)
-- ❌ Create example aggregate showing pattern (not business-specific, just structure):
-  ```java
-  @Aggregate
-  public class ExampleAggregate {
-      private ExampleId id;
-      private List<ChildEntity> children = new ArrayList<>();
-      private Status status;
-      // Reference other aggregates by ID only!
-      private OtherAggregateId relatedAggregateId;
-      
-      // Business methods (enforce invariants)
-      public Result<Void> doSomething() {
-          if (/* violates invariant */) {
-              return Result.failure("Invariant violated");
-          }
-          this.status = Status.CHANGED;
-          registerEvent(new SomethingHappenedEvent(this.id));
-          return Result.success();
-      }
-  }
-  ```
-- ❌ Document when to combine vs separate aggregates (see `docs/ddd-enhancements.md`)
-- ❌ Plan ArchUnit tests to enforce aggregate rules (implement in Phase  4)
+- ✅ Create AggregateRoot base class — **Simplified**: empty marker class extending BaseEntity (domain event methods removed in simplification audit; will re-add per ADR-003)
+  - ❌ Encapsulation (no public setters, only business methods) — 🔴 POST-REQ
+- ❌ Create example aggregate showing pattern — 🔴 POST-REQ (needs ADR-003 + domain model)
+- ❌ Document when to combine vs separate aggregates — 🔴 POST-REQ
+- ❌ Plan ArchUnit tests to enforce aggregate rules — 🔴 POST-REQ
 
 ### Database Migration: Initial Schema
 **NOTE**: These are INFRASTRUCTURE TEST migrations only - replace with actual domain schema
-- ✅ Create V002__create_test_entities_table.sql
-  - ✅ All TestEntity fields (id, version, name, audit fields)
-  - ✅ Primary key constraint
-  - ✅ Index on: name, createdAt
+- 🗑️ ~~Create V002__create_test_entities_table.sql~~ — **Removed**: V005__drop_test_entities_table.sql now drops this table
 - ✅ Create V003__create_audit_log_table.sql (for compliance)
   - ✅ id, tableName, recordId, action, changes, userId, timestamp, ipAddress
   - ✅ Index on: tableName + recordId, userId, timestamp
 - ❌ Test migrations run successfully on empty database
 - ❌ Test migrations are idempotent (can rerun without errors)
 - ✅ Document rollback procedures (manual SQL scripts in migration comments)
-- ❌ **WARNING**: Delete V002__create_test_entities_table.sql when creating actual domain schema
 
 ### Verification - Phase 2
 - ❌ Database migrations run automatically on application startup
-- ✅ TestEntity can be persisted and retrieved (infrastructure validation only)
+- ❌ ~~TestEntity can be persisted and retrieved~~ — N/A (production TestEntity removed; test-only entity in src/test covers BaseEntity/SoftDeletable)
 - ✅ Audit fields (createdAt, updatedAt, createdBy) populate automatically
 - ✅ Optimistic locking works (update same entity twice, second fails)
 - ✅ Soft delete works (entity marked deleted, not physically removed)
@@ -840,12 +810,7 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
 - ✅ Configure Jackson to handle error serialization
 
 ### Result Pattern (IF ADR-002 = Result<T>)
-- ✅ Create Result<T> sealed interface in domain/model (Success<T> + Failure<T> records)
-  - ✅ Monadic API: map(), flatMap(), orElseGet(), onSuccess(), onFailure()
-  - ✅ Factory methods: success(T), failure(code, message)
-  - ✅ Java 21 pattern matching compatible (switch expressions)
-  - ✅ Null-safe (rejects null success value, null error code/message)
-  - ✅ 17 unit tests covering all operations
+- 🗑️ ~~Create Result<T> sealed interface in domain/model~~ — **Removed in simplification audit** (premature; ADR-002 not decided yet)
 - ❌ Create DomainError record — 🔴 POST-REQ (wait for ADR-002 decision)
 - ❌ Document Result usage guidelines — 🔴 POST-REQ
 - ❌ Update aggregates to return Result<T> — 🔴 POST-REQ
@@ -861,7 +826,8 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
   - ❌ InsufficientPermissionsException (authorization failures)
 - ✅ Create infrastructure exceptions in infrastructure module:
   - ✅ IntegrationException (third-party API failures) — carries `serviceName` + `retryable` flag, maps to 503
-  - ✅ StorageNotFoundException + StorageQuotaExceededException (S3, file system failures)
+  - ✅ StorageNotFoundException (S3, file system failures)
+  - 🗑️ ~~StorageQuotaExceededException~~ — **Removed in simplification** (business-assumption; re-add when storage limits defined)
   - ✅ DatabaseException (persistence failures) — transient flag for 503 vs 500
 - ❌ Document when to use checked vs unchecked exceptions (ADR)
 
@@ -1034,17 +1000,17 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
   - ✅ download(String storageKey) → byte[]
   - ✅ delete(String storageKey)
   - ✅ generatePresignedUrl(String storageKey, Duration expiry) → String
-- ✅ Create DocumentReference value object (storageKey, bucket, region) — record with `generate()` factory
-- ✅ Create DocumentMetadata value object (filename, contentType, size, checksum) — record with MAX_SIZE_BYTES
-- ✅ Create StorageException hierarchy (StorageNotFoundException, StorageQuotaExceededException) — in `domain.exception`
+- 🗑️ ~~Create DocumentReference value object~~ — **Removed in simplification audit** (domain value object; premature without domain model)
+- 🗑️ ~~Create DocumentMetadata value object~~ — **Removed in simplification audit** (domain value object; premature without domain model)
+- 🗑️ ~~Create StorageException hierarchy (StorageQuotaExceededException)~~ — **Partially removed**: StorageNotFoundException kept, StorageQuotaExceededException removed
 
 ### File Validation Framework 🔴 POST-REQ (size limits and MIME types are business decisions)
-- ✅ Create FileValidator interface — inbound port with `ValidationResult` record
+- 🗑️ ~~Create FileValidator interface~~ — **Removed in simplification audit** (business-assumption; validation rules need business input)
 - ❌ Implement FileSizeValidator (max 10MB for documents, 5MB for photos) — 🔴 size limits need business input
 - ❌ Implement FileTypeValidator (only allow: image/jpeg, image/png, application/pdf) — 🔴 allowed types need business input
 - ❌ Implement MimeTypeValidator (validate actual content, not just extension) — 🔴 depends on allowed types
 - ✅ Implement VirusScanner interface — outbound port with `ScanResult` record + `MockVirusScannerAdapter`
-- ✅ Create FileValidationChain — composite chain-of-responsibility, fail-fast + `FileSizeValidator`, `ContentTypeValidator`, `VirusScanValidator`
+- 🗑️ ~~Create FileValidationChain~~ — **Removed in simplification audit** (FileSizeValidator, ContentTypeValidator, VirusScanValidator all removed; re-implement when business rules known)
 
 ### Image Quality Validation (Critical - Solves Fridge Photo Problem!) 🔴 POST-REQ (thresholds are business decisions)
 - ❌ Create ImageQualityValidator
@@ -1102,8 +1068,8 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
 - ❌ Can store document in dev (local filesystem)
 - ❌ Can store document in staging (S3)
 - ❌ Can retrieve document by reference
-- ✅ File validation rejects oversized files — `FileSizeValidatorTest` verifies
-- ✅ File validation rejects wrong MIME types — `ContentTypeValidatorTest` verifies
+- 🗑️ ~~File validation rejects oversized files~~ — **Removed** (FileSizeValidator deleted in simplification)
+- 🗑️ ~~File validation rejects wrong MIME types~~ — **Removed** (ContentTypeValidator deleted in simplification)
 - ❌ Image quality validation rejects blurry images
 - ❌ Image quality validation rejects images without faces (selfies)
 - ❌ EXIF data stripped from uploaded images
@@ -1339,11 +1305,11 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
 ### API Versioning
 - ✅ Use URL path versioning (/api/v{version}/) — @ApiVersion annotation + ApiVersionRequestMappingHandler wired via WebMvcConfig
 - ❌ Document versioning strategy in API docs
-- ✅ Create V1 controllers initially (TestEntityController uses @ApiVersion(1))
+- ❌ Create V1 controllers when domain entities defined — 🔴 POST-REQ
 - ❌ Plan for V2 when breaking changes needed
 
 ### Request Validation
-- ✅ Enable Jakarta Validation (@Valid in controller methods — used in TestEntityController)
+- ✅ Enable Jakarta Validation (@Valid ready in controller methods)
 - ❌ Create custom validators for:
   - ✅ South African ID number format (13 digits) — @SaIdNumber (no Luhn checksum yet)
   - ✅ South African phone number format (+27 OR 0 prefix) — @SaPhoneNumber
@@ -1441,16 +1407,12 @@ This checklist provides a comprehensive, granular breakdown of tasks to build pr
 - ❌ Create SQS/SNS adapter (async, distributed) — � CAN BUILD NOW (confirmed SNS→SQS for DHA)
 
 ### Transactional Outbox Pattern
-- ✅ Create outbox_events table — V004__create_outbox_events_table.sql with 3 indexes
-  - ✅ id (UUID), aggregateId, eventType, payload (TEXT), publishedAt, createdAt, status, retryCount
-  - ✅ Index on: status+created_at, status+published_at (partial), aggregate_type+aggregate_id
-- ✅ Create OutboxEvent entity — JPA entity with `create()` factory, `markPublished()`, `markFailed()`, `incrementRetry()`
-- ❌ Modify repositories to insert into outbox table in same transaction as aggregate save
-- ✅ Create OutboxPoller scheduled job — polls PENDING every 5s, batch of 50, max 5 retries, marks PUBLISHED/FAILED
-  - ✅ Poll unpublished events every 5 seconds (configurable via `outbox.poll-interval-ms`)
-  - ✅ Mark as published (set publishedAt timestamp) — SNS/SQS publish step is a placeholder for real adapter
-  - ✅ Handle failures (retry with max retries, marks FAILED after 5 attempts)
-- ✅ Create OutboxCleanupJob (delete published events older than 7 days) — @Scheduled cron at 3AM daily, configurable retention
+- 🗑️ ~~Outbox pattern implementation~~ — **Removed in simplification audit** (premature; re-implement when event-driven architecture confirmed by ADR-004)
+  - 🗑️ ~~V004__create_outbox_events_table.sql~~ — Removed (V006__drop_outbox_events_table.sql added)
+  - 🗑️ ~~OutboxEvent entity~~ — Removed
+  - 🗑️ ~~OutboxPoller scheduled job~~ — Removed
+  - 🗑️ ~~OutboxCleanupJob~~ — Removed
+- ❌ Modify repositories to insert into outbox table in same transaction as aggregate save — 🔴 POST-REQ
 
 ### SQS/SNS Integration — 🟢 CAN BUILD NOW (confirmed requirement)
 - ✅ Add AWS SDK SQS dependency (software.amazon.awssdk:sqs) — already in pom.xml via BOM 2.25.70

@@ -6,67 +6,79 @@
 Pre-specification scaffolding for a banking customer onboarding system. Infrastructure-only Java code that a 4-dev team can extend when requirements arrive (expected: Monday 2026-02-16).
 
 ## Build Status
-- **534 tests, 0 failures** — `mvn test` passes clean (BUILD SUCCESS)
-- **93 production classes**, 65 test source files
+- **408 tests, 0 failures** — `mvn clean verify` passes clean (BUILD SUCCESS)
+- **72 production classes**, 51 test source files
 - Java 21 (Temurin 21.0.10), Maven 3.9.12, Spring Boot 3.4.2
+- Static analysis clean: SpotBugs, PMD, Spotless all pass
+
+## Simplification Audit (2026-02-12)
+Removed 36 files (20 production, 16 test) that assumed business requirements before spec:
+- **TestEntity vertical slice**: TestEntity, TestEntityRepository, TestEntityService, TestEntityController, JpaTestEntityRepository + all tests
+- **Transactional outbox**: OutboxEvent, OutboxEventRepository, OutboxPoller, OutboxCleanupJob + tests (deferred to ADR-004)
+- **Result monad**: Result<T> sealed interface + tests (deferred to ADR-002)
+- **Document domain objects**: DocumentMetadata, DocumentReference + tests
+- **File validation chain**: FileValidator, FileSizeValidator, ContentTypeValidator, VirusScanValidator, FileValidationChain + tests
+- **Other**: StorageQuotaExceededException, @Aggregate annotation, SchedulingConfig + tests
+- **Preserved**: `speculative-patterns` git branch (534 tests, 93 production classes)
 
 ## Package Structure
 ```
 com.acmebank.onboarding
 ├── api/                          # API versioning, ApiResponse<T>, PagedResponse<T>
 ├── application/
-│   ├── port/in/                  # Inbound ports (FileValidator, EventHandler)
-│   ├── port/out/                 # Outbound ports (10 interfaces)
-│   └── service/                  # Application services (TestEntityService)
+│   ├── port/in/                  # Inbound ports (EventHandler)
+│   ├── port/out/                 # Outbound ports (9 interfaces)
+│   └── service/                  # (empty — services come Day 1)
 ├── domain/
 │   ├── exception/                # Domain exception hierarchy (7 classes)
-│   └── model/                    # BaseEntity, AggregateRoot, DomainEvent, value objects
-├── security/                     # AuthenticationContext, SecurityContextHolder (framework-independent)
+│   └── model/                    # BaseEntity, AggregateRoot, DomainEvent, SoftDeletable
+├── security/                     # AuthenticationContext, SecurityContextHolder
 └── infrastructure/
     ├── adapter/event/            # Spring ApplicationEvent bridge
     ├── adapter/mock/             # 8 dev-profile mock adapters
     ├── config/                   # 15 Spring config classes
     ├── logging/                  # PII masking
-    ├── persistence/              # JPA repos, OutboxEvent, OutboxPoller, OutboxCleanupJob
+    ├── persistence/              # (empty — JPA repos come Day 1)
     ├── security/                 # AWS Secrets adapter
-    ├── validation/               # 4 custom validators, 3 groups, file validation chain
-    └── web/                      # Filters (Correlation, Idempotency, Logging), controller, exception handler
+    ├── validation/               # 4 custom validators, 3 validation groups
+    └── web/                      # Filters (Correlation, Idempotency, Logging), exception handler
 ```
 
 ## File Inventory
 
-### Outbound Ports (application/port/out/) — 9
-| Port | Methods | Mock Adapter |
-|------|---------|-------------|
-| BiometricVerification | verifyFaceMatch, detectLiveness, detectFaces | MockBiometricVerificationAdapter |
-| CustomerInformationService | findByIdNumber, checkHealth | MockCustomerInformationServiceAdapter |
-| DocumentStorage | upload, download, delete, generatePresignedUrl | MockDocumentStorageAdapter |
-| EventPublisher | publish, publishAll | MockEventPublisherAdapter + SpringEventPublisherAdapter |
-| IdempotencyStore | tryStore, find, updateResponse, deleteExpired | MockIdempotencyStoreAdapter |
-| IdentityVerification | verifyIdentity, checkProviderHealth | MockIdentityVerificationAdapter |
-| NotificationService | sendEmail(Notification), sendSms(Notification) | MockNotificationServiceAdapter |
-| SecretsClient | getSecret, getSecretOrThrow, secretExists | AwsSecretsManagerAdapter |
-| VirusScanner | scan | MockVirusScannerAdapter |
-| TestEntityRepository | CRUD (DELETE ON DAY 1) | JpaTestEntityRepository |
-
-### Inbound Ports (application/port/in/) — 2
-| Port | Methods |
-|------|---------|
-| FileValidator | validate (+ ValidationResult record; impls: FileSizeValidator, ContentTypeValidator, VirusScanValidator, FileValidationChain) |
-| EventHandler | handle(DomainEvent), supportedEventType(), canHandle(String) default method |
-
-### Domain Model (domain/model/) — 9
+### API Layer (api/) — 4
 | Class | Type | Purpose |
-|-------|------|----------|
-| @Aggregate | Annotation | Marker for DDD aggregate roots |
-| AggregateRoot | Abstract class | Extends BaseEntity with domain event registration |
-| BaseEntity | Abstract class | UUID PK, optimistic locking, audit fields |
+|-------|------|---------|
+| ApiVersion | Annotation + Handler | URL-based API versioning (/api/v{n}/) |
+| ApiVersionRequestMappingHandler | Handler | Processes @ApiVersion annotation on controllers |
+| ApiResponse<T> | Record | Standard response envelope (success, error, metadata, correlationId) |
+| PagedResponse<T> | Record | Generic pagination wrapper with from(Page<T>) + of() + empty() |
+
+### Outbound Ports (application/port/out/) — 9
+| Port | Mock Adapter |
+|------|-------------|
+| BiometricVerification | MockBiometricVerificationAdapter |
+| CustomerInformationService | MockCustomerInformationServiceAdapter |
+| DocumentStorage | MockDocumentStorageAdapter |
+| EventPublisher | MockEventPublisherAdapter + SpringEventPublisherAdapter |
+| IdempotencyStore | MockIdempotencyStoreAdapter |
+| IdentityVerification | MockIdentityVerificationAdapter |
+| NotificationService | MockNotificationServiceAdapter |
+| SecretsClient | AwsSecretsManagerAdapter |
+| VirusScanner | MockVirusScannerAdapter |
+
+### Inbound Ports (application/port/in/) — 1
+| Port | Purpose |
+|------|---------|
+| EventHandler | handle(DomainEvent), supportedEventType(), canHandle(String) |
+
+### Domain Model (domain/model/) — 4 + package-info
+| Class | Type | Purpose |
+|-------|------|---------|
+| AggregateRoot | Abstract class | Marker superclass extending BaseEntity (event methods removed — deferred to ADR-004) |
+| BaseEntity | Abstract class | UUID PK, optimistic locking (@Version), audit fields (created/updatedAt/By) |
 | DomainEvent | Interface | eventId, occurredAt, aggregateId contract |
-| DocumentMetadata | Record | File metadata value object |
-| DocumentReference | Record | Storage pointer value object |
-| Result<T> | Sealed interface | Monadic success/failure (ADR-002 candidate). Success<T> + Failure<T> records. map/flatMap/orElseGet. Java 21 pattern matching. |
-| SoftDeletable | Interface | deletedAt soft delete marker |
-| TestEntity | Entity | Test infrastructure (DELETE ON DAY 1) |
+| SoftDeletable | Interface | deletedAt/deletedBy soft delete marker + isDeleted() default |
 
 ### Domain Exceptions (domain/exception/) — 7
 | Exception | Error Code | HTTP Status |
@@ -76,67 +88,55 @@ com.acmebank.onboarding
 | DatabaseException | DATABASE_ERROR | 500/503 (transient=503) |
 | DuplicateEntityException | DUPLICATE_ENTITY | 409 |
 | EntityNotFoundException | ENTITY_NOT_FOUND | 404 |
-| IntegrationException | INTEGRATION_ERROR | 503 |
+| IntegrationException | INTEGRATION_ERROR | 502/503 (retryable=503) |
 | StorageNotFoundException | STORAGE_NOT_FOUND | 404 |
-| StorageQuotaExceededException | STORAGE_QUOTA_EXCEEDED | 400 |
 
 ### Security Package (security/) — 2
 | Class | Type | Purpose |
 |-------|------|---------|
-| AuthenticationContext | Record | Immutable user context: userId, displayName, roles, permissions, authenticatedAt. ANONYMOUS constant. Factory methods: authenticated(), fullyAuthenticated(). Query: hasRole(), hasPermission(), isAuthenticated() |
-| SecurityContextHolder | Utility class | ThreadLocal<AuthenticationContext> holder. get() (never null), set(), clear(). Defaults to ANONYMOUS. Framework-independent (no Spring Security dependency). |
+| AuthenticationContext | Record | Immutable user context: userId, displayName, roles, permissions, authenticatedAt |
+| SecurityContextHolder | Utility | ThreadLocal<AuthenticationContext> holder, defaults to ANONYMOUS |
 
-### Config Classes (infrastructure/config/) — 16
+### Config Classes (infrastructure/config/) — 15
 | Class | Purpose |
 |-------|---------|
 | AwsConfig | SecretsManagerClient + SecretsClient beans (@ConditionalOnProperty aws.region) |
-| AwsProperties | @Validated @ConfigurationProperties record for aws.region/endpoint |
+| AwsProperties | @ConfigurationProperties record for aws.region/endpoint |
+| EventHandlerRegistry | Auto-discovers EventHandler beans, ConcurrentHashMap routing |
 | ExternalServiceHealthIndicator | Generic circuit breaker → health status mapper |
 | HealthIndicatorConfig | Registers health indicators for DHA, CIF, biometric services |
 | HttpClientConfig | RestClient.Builder with timeouts + correlation ID interceptor |
-| HttpClientProperties | @Validated @ConfigurationProperties for http.client.* timeouts |
-| JpaAuditingConfig | @EnableJpaAuditing, "system" auditor |
+| HttpClientProperties | @ConfigurationProperties for http.client.* timeouts |
+| JpaAuditingConfig | @EnableJpaAuditing with "system" auditor |
 | MetricsConfig | TimedAspect bean for @Timed annotation support (Micrometer) |
 | OpenApiConfig | API metadata, 3 server defs, Bearer JWT security scheme placeholder |
 | ResilienceConfig | CircuitBreaker RegistryEventConsumer — logs state transitions |
-| SchedulingConfig | @EnableScheduling for OutboxPoller + OutboxCleanupJob |
-| SecurityHeadersConfig | 8 OWASP headers + CORS filter (configurable origins via cors.allowed-origins, Idempotency-Key in allowed headers) |
-| SnsClientConfig | @ConditionalOnProperty(aws.region), SnsClient bean with LocalStack endpoint override |
-| SqsClientConfig | @ConditionalOnProperty(aws.region), SqsClient bean with LocalStack endpoint override |
-| EventHandlerRegistry | @Component, auto-discovers EventHandler beans, ConcurrentHashMap routing + canHandle() fallback for multi-type handlers, duplicate detection |
+| SecurityHeadersConfig | 8 OWASP headers + CORS filter |
+| SnsClientConfig | @ConditionalOnProperty(aws.region), SnsClient + LocalStack endpoint override |
+| SqsClientConfig | @ConditionalOnProperty(aws.region), SqsClient + LocalStack endpoint override |
 | WebMvcConfig | Registers ApiVersionRequestMappingHandler |
-| WebSecurityConfig | @EnableWebSecurity, permissive SecurityFilterChain (CSRF disabled, stateless sessions, all requests permitted — pending ADR-005) |
+| WebSecurityConfig | @EnableWebSecurity, permissive filter chain (pending ADR-005) |
 
 ### Mock Adapters (infrastructure/adapter/) — 8 + 1 prod
-All mock adapters `@Profile("dev")` — deterministic, logged, no external dependencies.
+| Adapter | Package | Profile |
+|---------|---------|---------|
+| MockBiometricVerificationAdapter | mock/ | dev |
+| MockCustomerInformationServiceAdapter | mock/ | dev |
+| MockDocumentStorageAdapter | mock/ | dev |
+| MockEventPublisherAdapter | mock/ | dev |
+| MockIdempotencyStoreAdapter | mock/ | dev |
+| MockIdentityVerificationAdapter | mock/ | dev |
+| MockNotificationServiceAdapter | mock/ | dev |
+| MockVirusScannerAdapter | mock/ | dev |
+| SpringEventPublisherAdapter | event/ | !dev |
 
-| Adapter | Package | Behaviour |
-|---------|---------|----------|
-| MockBiometricVerificationAdapter | mock/ | Always: matched=true, confidence=0.95 |
-| MockCustomerInformationServiceAdapter | mock/ | ID ending "1111" = existing customer, else = empty |
-| MockDocumentStorageAdapter | mock/ | ConcurrentHashMap in-memory, upload/download/delete |
-| MockEventPublisherAdapter | mock/ | Stores events in list for test assertions |
-| MockIdempotencyStoreAdapter | mock/ | ConcurrentHashMap idempotency key store |
-| MockIdentityVerificationAdapter | mock/ | ID ending "0000" = NOT_FOUND, "9999" = DECEASED, else = VERIFIED |
-| MockNotificationServiceAdapter | mock/ | Logs Notification objects, supports templates + simple messages |
-| MockVirusScannerAdapter | mock/ | Always clean unless filename contains "eicar" |
-| SpringEventPublisherAdapter | event/ | @Profile("!dev") — bridges to Spring ApplicationEventPublisher |
-
-### Web Filters (infrastructure/web/) — 3
-| Filter | Order | Purpose |
-|--------|-------|---------|
-| CorrelationIdFilter | HIGHEST_PRECEDENCE | Extracts/generates X-Correlation-ID, stores in MDC |
-| IdempotencyFilter | HIGHEST_PRECEDENCE + 5 | Caches POST/PUT/PATCH responses by Idempotency-Key header |
-| RequestResponseLoggingFilter | HIGHEST_PRECEDENCE + 10 | Logs request/response at DEBUG, masks PII, skips actuator |
-
-### File Validation Infrastructure
+### Web Layer (infrastructure/web/) — 4
 | Class | Purpose |
 |-------|---------|
-| FileValidator | Port interface — validate(data, filename, contentType) |
-| FileSizeValidator | Rejects files over max size or empty |
-| ContentTypeValidator | Rejects disallowed MIME types |
-| VirusScanValidator | Delegates to VirusScanner port |
-| FileValidationChain | Composite — runs chain, fail-fast |
+| CorrelationIdFilter | Extracts/generates X-Correlation-ID, stores in MDC |
+| IdempotencyFilter | Caches POST/PUT/PATCH responses by Idempotency-Key header |
+| RequestResponseLoggingFilter | Structured access logging, PII masking, skips actuator |
+| ApiExceptionHandler | @ControllerAdvice mapping 15+ exception types to HTTP status |
 
 ### Validators — 4 custom annotations
 | Validator | What It Checks |
@@ -146,94 +146,90 @@ All mock adapters `@Profile("dev")` — deterministic, logged, no external depen
 | @Base64Image | Valid Base64, image magic bytes |
 | @DocumentReference | UUID format |
 
+### Validation Groups — 3
+ConsentGroup, CreateGroup, UpdateGroup
+
 ### ArchUnit Rules — 18 tests
-Layer dependencies (3), Spring isolation (2), naming conventions (3), annotation enforcement (8: @RestController, @Configuration, @Component, domain no-stereotypes, port no-stereotypes, @Repository, @Service, controllers-no-repos), cyclic deps (1), package structure (1).
+Layer dependencies (3), Spring isolation (2), naming conventions (3), annotation enforcement (8), cyclic deps (1), package structure (1). One rule (`restController_onlyInWeb`) uses `allowEmptyShould(true)` since no controllers exist.
+
+### Test-Only Files
+| File | Package | Purpose |
+|------|---------|---------|
+| TestEntity.java | test/.../domain/model/ | Package-private entity for BaseEntity/SoftDeletable tests |
+
+## Database Migrations — 6
+| Migration | Purpose |
+|-----------|---------|
+| V001__initial_schema.sql | Baseline |
+| V002__create_test_entities_table.sql | Test infrastructure (now dropped by V005) |
+| V003__create_audit_log_table.sql | Compliance audit trail |
+| V004__create_outbox_events_table.sql | Transactional outbox (now dropped by V006) |
+| V005__drop_test_entities_table.sql | Drops test_entities table |
+| V006__drop_outbox_events_table.sql | Drops outbox_events table |
 
 ## Key Configuration (application.yml)
-- **Resilience4j**: `default` (window=10, failure=50%, wait=30s) + `unreliable-provider` (window=5, failure=30%, wait=60s, slow-call thresholds)
-- **Retry**: `default` (3 attempts, x2 backoff) + `unreliable-provider` (5 attempts, x3 backoff)
-- **TimeLimiter**: `default` (10s) + `unreliable-provider` (15s)
-- **Bulkhead**: `default` (25 concurrent, no wait) + `unreliable-provider` (10 concurrent, 500ms wait)
-- **RateLimiter**: `default` (50/s) + `file-upload` (10/min, 5s timeout)
-- **HTTP Client**: connect=5s, read=10s (configurable via http.client.*)
+- **Resilience4j**: `default` + `unreliable-provider` configs for CircuitBreaker, Retry, TimeLimiter, Bulkhead, RateLimiter
+- **HTTP Client**: connect=5s, read=10s
 - **SpringDoc**: /v3/api-docs, /swagger-ui.html
 - **Virtual threads**: enabled
 - **JPA**: ddl-auto=validate, batch_size=50, OSIV disabled
 - **Flyway**: baseline-on-migrate, classpath:db/migration
-- **Actuator**: health (show-details=when-authorized, K8s probes), info, metrics, prometheus
-
-## Database Migrations
-- V001__initial_schema.sql (baseline)
-- V002__create_test_entities_table.sql (test infrastructure — DELETE ON DAY 1)
-- V003__create_audit_log_table.sql (compliance audit trail)
-- V004__create_outbox_events_table.sql (transactional outbox pattern)
-
-### Persistence Layer
-| Class | Purpose |
-|-------|---------|
-| OutboxEvent | JPA entity for transactional outbox (PENDING → PUBLISHED → cleanup) |
-| OutboxEventRepository | Spring Data JPA repository with poller + cleanup queries |
-| OutboxPoller | @Scheduled job: polls PENDING events every 5s, batch 50, max 5 retries. No @Transactional (per-event tx deferred to real adapter) |
-| OutboxCleanupJob | @Scheduled cron: deletes PUBLISHED events older than 7 days (3AM daily) |
-| JpaTestEntityRepository | Test infrastructure (DELETE ON DAY 1) |
+- **Actuator**: health (K8s probes), info, metrics, prometheus
 
 ## Dependencies (pom.xml)
-Spring Boot 3.4.2, PostgreSQL, Flyway, Resilience4j 2.2.0, SpringDoc 2.6.0, AWS SDK (SecretsManager + SNS + SQS) via BOM 2.25.70, Spring Cloud AWS SQS 3.2.1, Logstash-logback 8.0, Micrometer Prometheus, **Spring Boot AOP** (for @Timed), **Spring Boot Security** (permissive filter chain — pending ADR-005), **Spring Boot DevTools** (optional, runtime), Testcontainers 1.19.7, ArchUnit 1.3.0, H2 (test), **Spring Security Test**, **REST Assured** (test), **Awaitility** (test), JaCoCo, Spotless, SpotBugs, PMD 7.8.0, License plugin.
+Spring Boot 3.4.2, PostgreSQL, Flyway, Resilience4j 2.2.0, SpringDoc 2.6.0, AWS SDK (SecretsManager + SNS + SQS) via BOM 2.25.70, Spring Cloud AWS SQS 3.2.1, Logstash-logback 8.0, Micrometer Prometheus, Spring Boot AOP, Spring Boot Security, Spring Boot DevTools, Testcontainers 1.19.7, ArchUnit 1.3.0, H2 (test), Spring Security Test, REST Assured (test), Awaitility (test), JaCoCo, Spotless, SpotBugs, PMD 7.8.0, License plugin.
 
 ## What Does NOT Exist Yet
-- No domain entities beyond TestEntity (waiting for spec)
-- No real REST endpoints beyond TestEntityController
-- No database schema beyond test + audit + outbox tables
-- Spring Security on classpath with permissive filter chain (WebSecurityConfig) — no real auth yet
-- No OAuth2/JWT implementation (placeholder security scheme in OpenAPI)
-- No S3 adapter (mock only)
-- No Rekognition adapter (mock only)
-- No DHA/CIF real adapters (mocks only)
-- No SNS/SQS real adapters (outbox poller marks published but doesn't send yet)
+- No domain entities (waiting for spec)
+- No REST endpoints (no controllers)
+- No application services (application/service/ is empty)
+- No JPA repositories (infrastructure/persistence/ is empty)
+- No database schema beyond audit_log table (test_entities + outbox_events dropped)
+- Spring Security permissive filter chain — no real auth (pending ADR-005)
+- No real AWS adapters (mock only, @ConditionalOnProperty guards)
+- No business logic of any kind
 
 ## Known Issues
-- Multiple @RequestMapping warning on TestEntityController (ApiVersion + @RequestMapping stacking)
 - Spotless google-java-format disabled (Java 21 incompatibility)
 - JaCoCo threshold at 50% (stepping stone to 80% target)
-- DocumentReference name collision: domain/model/DocumentReference (value object) vs infrastructure/validation/DocumentReference (Bean Validation annotation) — consider renaming annotation to @ValidDocumentRef
-- Result<T> is speculative — depends on ADR-002 (Error Handling: exceptions vs Result<T>). Remove if team picks exceptions.
-- OutboxPoller @Transactional removed — per-event transaction boundaries deferred until real persistence adapter is wired
-- PiiField + PiiClassification removed (dead code — no fields annotated, PiiMaskingConverter handles masking via regex)
-- RequestLoggingFilter removed (was duplicate of RequestResponseLoggingFilter)
+- @RequestMapping warning in ApiVersionRequestMappingHandler tests (annotation stacking)
+- ArchUnit restController_onlyInWeb uses allowEmptyShould(true) — remove when first controller added
 
-## What To Build Next (PRE-REQ items from checklist)
-1. SqsMessageConsumer (polls SQS, deserializes, routes to EventHandlerRegistry) — deferred until message format known
-2. S3 DocumentStorage adapter scaffolding (behind interface, LocalStack for dev) — deferred until real adapter needed
-3. ~~Spring Security filter chain with JWT placeholder~~ — DONE (WebSecurityConfig, permissive, pending ADR-005)
-4. AbstractIntegrationTest base class (Testcontainers PostgreSQL scaffolding)
-5. MDC propagation for virtual threads (TaskDecorator)
+## What To Build Next (When Spec Arrives)
+1. Resolve ADR-001 through ADR-005 with team
+2. Define bounded contexts and domain model
+3. Create domain entities, value objects, aggregates
+4. Create application services (use cases)
+5. Create REST controllers and DTOs
+6. Create JPA repositories (persistence adapters)
+7. Create real AWS adapters (S3, Rekognition, SNS/SQS)
+8. AbstractIntegrationTest base class (Testcontainers PostgreSQL)
+9. MDC propagation for virtual threads (TaskDecorator)
 
-## What NOT To Build (Strategic Guidance)
-- No more port interfaces — 10+2 is enough
-- No more mock adapters — 8 is enough
-- No more domain exceptions — 7 covers all cases (added DatabaseException + DuplicateEntityException)
-- No more config classes — 16 is enough (added WebSecurityConfig)
-- No Terraform/IaC until real AWS deployment is needed (zero-cost stance)
-- No REST controllers/DTOs until Day 1 spec (POST-REQ)
-- No domain entities until bounded contexts identified (POST-REQ)
+## What NOT To Build (Until Spec)
+- No more port interfaces — 9 outbound + 1 inbound is enough
+- No more mock adapters — 8 covers all ports
+- No more domain exceptions — 7 covers all cases
+- No more config classes — 15 is enough
+- No Terraform/IaC until real AWS deployment needed (zero-cost stance)
+- No business domain classes, API endpoints, or database schema
 
-## API Layer
-| Class | Type | Purpose |
-|-------|------|---------|
-| ApiVersion | Annotation + Handler | URL-based API versioning (/api/v{n}/) |
-| ApiResponse<T> | Record | Standard response envelope (success, error, metadata, correlationId) |
-| PagedResponse<T> | Record | Generic pagination wrapper. from(Page<T>) + of(content,page,size,total) + empty(size). Content immutable via List.copyOf(). |
-
-## Design Patterns in Use (13)
-Hexagonal Architecture, Strategy (FileValidator), Chain of Responsibility (FileValidationChain),
-Observer (DomainEvent/AggregateRoot), Registry (EventHandlerRegistry), Template Method (BaseEntity),
-Factory Method (ApiResponse, Notification, Result), Repository (outbound ports), Adapter (mock + AWS adapters),
-Value Object (DocumentMetadata, DocumentReference, Notification, AuthenticationContext),
-Aggregate Root (AggregateRoot), Transactional Outbox (OutboxEvent/Poller), Composite (FileValidationChain).
+## Design Patterns in Use (8)
+Hexagonal Architecture, Observer (DomainEvent), Registry (EventHandlerRegistry), Template Method (BaseEntity), Factory Method (ApiResponse), Repository (outbound ports), Adapter (mock + AWS adapters), Value Object (AuthenticationContext).
 
 ## Zero-Cost Guarantee
 - All AWS client configs use `@ConditionalOnProperty(name = "aws.region")` — NOT set in any application profile
-- `aws.region` only set in docker-compose.yml for LocalStack (local mock AWS)
 - Mock adapters (`@Profile("dev")`) handle all external service calls locally
 - No Terraform, no real AWS deployment, no cost-incurring operations
-- LocalStack provides S3, SQS, SNS, SecretsManager locally at zero cost
+- LocalStack for local S3/SQS/SNS/SecretsManager at zero cost
+
+## Documentation
+| File | Audience | Content |
+|------|----------|---------|
+| docs/EXECUTIVE_SUMMARY.md | Management | Status, risks, decisions, technology choices |
+| docs/ARCHITECTURE.md | Tech leads | Hexagonal architecture, package map, cross-cutting concerns |
+| docs/DEVELOPER_GUIDE.md | Developers | Quick start, conventions, how-to guides |
+| docs/mental_model.md | AI agents | This file — single source of truth for codebase state |
+| checklist.md | Team | Detailed progress tracking (560/1965 items) |
+| docs/adr/ | Team | 5 pending Architecture Decision Records |
+| AGENTS.md | AI agents | Decision framework, red flags, safe zones |
