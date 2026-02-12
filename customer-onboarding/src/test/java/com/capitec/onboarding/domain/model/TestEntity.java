@@ -5,7 +5,7 @@ import java.time.Instant;
 /**
  * Test-only entity for verifying BaseEntity, AggregateRoot, and SoftDeletable behaviour.
  *
- * <p>Lives in the test source tree — not deployed to production.
+ * <p>Lives in the test source tree, not deployed to production.
  */
 class TestEntity extends BaseEntity implements SoftDeletable {
 

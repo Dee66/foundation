@@ -1,5 +1,5 @@
 # =============================================================================
-# Customer Onboarding — Dev Profile
+# Customer Onboarding - Dev Profile
 # =============================================================================
 # Local development: PostgreSQL on localhost, verbose logging, small pool sizes.
 # Start: mvn spring-boot:run -Dspring-boot.run.profiles=dev
@@ -14,23 +14,21 @@ spring:
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}
     hikari:
-      maximum-pool-size: 10       # Adequate for single developer
+      maximum-pool-size: 10
       minimum-idle: 2
-      connection-timeout: 30000   # 30s — generous for local dev
-      idle-timeout: 300000        # 5 min
-      max-lifetime: 900000        # 15 min
+      connection-timeout: 30000
+      idle-timeout: 300000   # 5 min
+      max-lifetime: 900000   # 15 min
 
   jpa:
     show-sql: true
     properties:
       hibernate:
         format_sql: true
-        # Prepared statement caching (PostgreSQL)
         jdbc:
           use_get_generated_keys: true
-        generate_statistics: true   # Enable Hibernate stats for dev tuning
+        generate_statistics: true
 
-  # Dev tools: automatic restart on classpath change
   devtools:
     restart:
       enabled: true

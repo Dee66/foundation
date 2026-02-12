@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
  * Registers health indicators for external service circuit breakers.
  *
  * <p>Each external integration gets its own health indicator that reports circuit breaker state to
- * the /actuator/health endpoint. This provides Kubernetes readiness probe integration — if a
+ * the /actuator/health endpoint. This provides Kubernetes readiness probe integration; if a
  * critical service circuit breaker is OPEN, the pod can be marked unready.
  *
  * <p>Add new beans here as integrations are implemented.

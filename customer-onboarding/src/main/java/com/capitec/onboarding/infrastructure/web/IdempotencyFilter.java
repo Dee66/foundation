@@ -30,8 +30,6 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
  *
  * <p>Only applies to POST, PUT, and PATCH requests. GET and DELETE are naturally idempotent and do
  * not need key tracking.
- *
- * @see IdempotencyStore
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 5)
@@ -48,8 +46,6 @@ public class IdempotencyFilter extends OncePerRequestFilter {
   private final IdempotencyStore idempotencyStore;
 
   /**
-   * Constructs the filter.
-   *
    * @param idempotencyStore the idempotency store implementation
    */
   public IdempotencyFilter(IdempotencyStore idempotencyStore) {
@@ -66,7 +62,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 
     String idempotencyKey = request.getHeader(IDEMPOTENCY_KEY_HEADER);
 
-    // No key provided — proceed normally
+    // No key provided - proceed normally
     if (idempotencyKey == null || idempotencyKey.isBlank()) {
       filterChain.doFilter(request, response);
       return;
@@ -85,13 +81,11 @@ public class IdempotencyFilter extends OncePerRequestFilter {
       return;
     }
 
-    // Check for existing record
     Optional<IdempotencyRecord> existing = idempotencyStore.find(idempotencyKey);
     if (existing.isPresent()) {
       IdempotencyRecord record = existing.get();
 
       if (record.responseStatus() != null && record.responseBody() != null) {
-        // Return cached response
         log.debug(
             "Idempotency hit: key={}, returning cached response (status={})",
             idempotencyKey,
@@ -183,7 +177,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     String method = request.getMethod();
-    // Only apply to mutating methods — GET and DELETE are naturally idempotent
+    // Only apply to mutating methods - GET and DELETE are naturally idempotent
     return "GET".equalsIgnoreCase(method)
         || "DELETE".equalsIgnoreCase(method)
         || "HEAD".equalsIgnoreCase(method)

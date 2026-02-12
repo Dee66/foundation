@@ -19,8 +19,6 @@ import java.util.UUID;
  *     String idNumber
  * ) implements DomainEvent {}
  * }</pre>
- *
- * @see AggregateRoot#registerEvent(DomainEvent)
  */
 public interface DomainEvent {
 

@@ -24,21 +24,21 @@ public class MockBiometricVerificationAdapter implements BiometricVerification {
   @Override
   public VerificationResult verifyFaceMatch(final byte[] selfie, final byte[] idPhoto) {
     log.info(
-        "MOCK: verifyFaceMatch called — selfie={} bytes, idPhoto={} bytes",
+        "MOCK: verifyFaceMatch called - selfie={} bytes, idPhoto={} bytes",
         selfie != null ? selfie.length : 0,
         idPhoto != null ? idPhoto.length : 0);
-    return new VerificationResult(true, DEFAULT_CONFIDENCE, "Mock face match — always succeeds");
+    return new VerificationResult(true, DEFAULT_CONFIDENCE, "Mock face match - always succeeds");
   }
 
   @Override
   public LivenessResult detectLiveness(final byte[] selfie) {
-    log.info("MOCK: detectLiveness called — selfie={} bytes", selfie != null ? selfie.length : 0);
+    log.info("MOCK: detectLiveness called - selfie={} bytes", selfie != null ? selfie.length : 0);
     return new LivenessResult(true, DEFAULT_CONFIDENCE);
   }
 
   @Override
   public FaceDetectionResult detectFaces(final byte[] image) {
-    log.info("MOCK: detectFaces called — image={} bytes", image != null ? image.length : 0);
-    return new FaceDetectionResult(1, "Mock — single face detected");
+    log.info("MOCK: detectFaces called - image={} bytes", image != null ? image.length : 0);
+    return new FaceDetectionResult(1, "Mock - single face detected");
   }
 }

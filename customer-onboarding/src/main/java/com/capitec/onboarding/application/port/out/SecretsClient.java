@@ -3,10 +3,10 @@ package com.capitec.onboarding.application.port.out;
 import java.util.Optional;
 
 /**
- * Port for retrieving secrets from an external store (AWS Secrets Manager, Vault, etc.).
+ * Reads secrets from AWS Secrets Manager, Vault, or similar vaults.
  *
- * <p>Naming convention: {environment}/{service}/{secret-name} Example:
- * prod/customer-onboarding/db-password
+ * <p>Key naming convention: {@code {environment}/{service}/{secret-name}}, e.g. {@code
+ * prod/customer-onboarding/db-password}.
  */
 public interface SecretsClient {
 

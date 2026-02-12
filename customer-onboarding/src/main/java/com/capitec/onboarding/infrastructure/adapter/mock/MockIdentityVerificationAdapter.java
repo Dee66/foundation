@@ -30,7 +30,7 @@ public class MockIdentityVerificationAdapter implements IdentityVerification {
 
   @Override
   public VerificationResult verifyIdentity(final String idNumber) {
-    log.info("MOCK: verifyIdentity — idNumber={}...{}", maskedPrefix(idNumber), lastFour(idNumber));
+    log.info("MOCK: verifyIdentity - idNumber={}...{}", maskedPrefix(idNumber), lastFour(idNumber));
 
     if (idNumber != null && idNumber.endsWith("0000")) {
       return new VerificationResult(false, VerificationStatus.NOT_FOUND, "MOCK-NF-" + idNumber);
@@ -44,7 +44,7 @@ public class MockIdentityVerificationAdapter implements IdentityVerification {
 
   @Override
   public HealthStatus checkProviderHealth() {
-    log.debug("MOCK: checkProviderHealth — always available");
+    log.debug("MOCK: checkProviderHealth - always available");
     return new HealthStatus(true, "DHA-MOCK", Instant.now());
   }
 

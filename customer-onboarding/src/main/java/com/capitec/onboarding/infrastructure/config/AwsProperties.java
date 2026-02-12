@@ -6,17 +6,11 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * AWS configuration properties bound from the {@code aws.*} prefix.
+ * AWS configuration properties bound from the {@code aws.*} prefix. Supports standard Spring Boot
+ * relaxed binding (e.g., AWS_REGION env var).
  *
- * <p>Environment variable mapping (Spring Boot relaxed binding):
- *
- * <ul>
- *   <li>{@code AWS_REGION} maps to {@code aws.region}
- *   <li>{@code AWS_ENDPOINT} maps to {@code aws.endpoint}
- * </ul>
- *
- * @param region AWS region (e.g., "af-south-1" for Cape Town / POPIA compliance)
- * @param endpoint optional endpoint override for LocalStack (e.g., "http://localstack:4566")
+ * @param region AWS region (e.g., "af-south-1" for POPIA compliance)
+ * @param endpoint optional endpoint override for LocalStack
  */
 @Validated
 @ConfigurationProperties(prefix = "aws")

@@ -4,20 +4,8 @@ import com.capitec.onboarding.domain.model.DomainEvent;
 import java.util.List;
 
 /**
- * Outbound port for publishing domain events.
- *
- * <p>Decouples aggregate roots from the event publishing mechanism. Implementations may use
- * Spring's {@code ApplicationEventPublisher}, an outbox table, SNS/SQS, or any message broker.
- *
- * <p>The application service calls this after persisting an aggregate:
- *
- * <pre>{@code
- * repository.save(aggregate);
- * eventPublisher.publishAll(aggregate.domainEvents());
- * aggregate.clearDomainEvents();
- * }</pre>
- *
- * @see DomainEvent
+ * Outbound port for publishing domain events, decoupling aggregates from the messaging mechanism.
+ * Implementations may use Spring events, an outbox table, SNS/SQS, or any message broker.
  */
 public interface EventPublisher {
 

@@ -19,8 +19,6 @@ import software.amazon.awssdk.services.sqs.SqsClient;
  *
  * <p>In local dev, connects to LocalStack via the endpoint override in {@link AwsProperties}. In
  * staging/prod, uses the default AWS endpoint with IAM role-based authentication.
- *
- * @see AwsProperties
  */
 @Configuration
 @ConditionalOnProperty(name = "aws.region")

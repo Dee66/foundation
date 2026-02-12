@@ -2,7 +2,7 @@
 -- V003: Create audit_log table (COMPLIANCE INFRASTRUCTURE)
 -- =============================================================================
 -- Captures all data change events for regulatory compliance (FICA/POPIA).
--- This table persists REGARDLESS of domain model — it is universal infrastructure.
+-- This table persists REGARDLESS of domain model - it is universal infrastructure.
 -- =============================================================================
 
 CREATE TABLE IF NOT EXISTS audit_log (
@@ -46,6 +46,6 @@ CREATE INDEX IF NOT EXISTS idx_audit_log_action
     ON audit_log (action);
 
 -- Comment on table purpose
-COMMENT ON TABLE audit_log IS 'Compliance audit trail — captures all data change events for FICA/POPIA';
+COMMENT ON TABLE audit_log IS 'Compliance audit trail - captures all data change events for FICA/POPIA';
 COMMENT ON COLUMN audit_log.changes IS 'JSON diff of changed fields: {"field": {"before": "old", "after": "new"}}';
 COMMENT ON COLUMN audit_log.action IS 'Change type: INSERT, UPDATE, DELETE, or SOFT_DELETE';

@@ -29,7 +29,7 @@ public class MockCustomerInformationServiceAdapter implements CustomerInformatio
   @Override
   public Optional<CustomerReference> findByIdNumber(final String idNumber) {
     log.info(
-        "MOCK: findByIdNumber — checking CIF for ID ending in ...{}",
+        "MOCK: findByIdNumber - checking CIF for ID ending in ...{}",
         idNumber != null && idNumber.length() >= 4
             ? idNumber.substring(idNumber.length() - 4)
             : idNumber);
@@ -42,7 +42,7 @@ public class MockCustomerInformationServiceAdapter implements CustomerInformatio
 
   @Override
   public HealthStatus checkHealth() {
-    log.debug("MOCK: checkHealth — CIF always available");
+    log.debug("MOCK: checkHealth - CIF always available");
     return new HealthStatus(true, Instant.now());
   }
 }

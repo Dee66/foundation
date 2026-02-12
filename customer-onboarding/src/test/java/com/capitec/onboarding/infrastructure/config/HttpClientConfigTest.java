@@ -16,7 +16,6 @@ import org.springframework.mock.http.client.MockClientHttpRequest;
 import org.springframework.mock.http.client.MockClientHttpResponse;
 import org.springframework.web.client.RestClient;
 
-/** Tests for {@link HttpClientConfig}. */
 @DisplayName("HttpClientConfig")
 class HttpClientConfigTest {
 

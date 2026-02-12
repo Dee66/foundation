@@ -4,25 +4,9 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * Port for interacting with the Customer Information File (CIF) — the core banking master customer
- * record system.
- *
- * <p>The CIF is the single source of truth for customer identity, accounts, products, and
- * relationships across all business units. During onboarding, this port is used to:
- *
- * <ul>
- *   <li>Check whether a customer record already exists (prevent duplicates)
- *   <li>Retrieve basic customer reference data for cross-referencing
- * </ul>
- *
- * <p><strong>Implementation considerations:</strong>
- *
- * <ul>
- *   <li>Internal API — expected to be more reliable than external providers (DHA)
- *   <li>Multiple business units may consume the same CIF (business banking, personal banking)
- *   <li>Read operations should be idempotent and safe to retry
- *   <li>Write operations (creating/updating CIF records) deferred until domain model is defined
- * </ul>
+ * Port for querying the Customer Information File (CIF) — the master customer record system. Used
+ * during onboarding to check for existing customers and retrieve reference data. Read-only for now;
+ * write operations deferred until the domain model is defined.
  */
 public interface CustomerInformationService {
 
@@ -44,7 +28,7 @@ public interface CustomerInformationService {
   /**
    * Reference to an existing CIF customer record.
    *
-   * <p>Intentionally minimal — full customer data retrieval requires domain model decisions
+   * <p>Intentionally minimal. Full customer data retrieval requires domain model decisions
    * (POST-REQ).
    *
    * @param cifNumber the unique CIF identifier

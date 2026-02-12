@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
  * Logback converter that masks PII in log messages.
  *
  * <p>Detects and masks SA ID numbers (13 digits), email addresses, and SA phone numbers before they
- * reach log output. Defence-in-depth — developers should still avoid logging PII.
+ * reach log output. Defence-in-depth; developers should still avoid logging PII.
  */
 public class PiiMaskingConverter extends ClassicConverter {
 

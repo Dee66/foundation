@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS test_entities (
     -- Optimistic locking version
     version         BIGINT          NOT NULL DEFAULT 0,
 
-    -- Business fields (minimal — just for testing)
+    -- Business fields (minimal - just for testing)
     name            VARCHAR(255)    NOT NULL,
 
     -- Audit fields (populated by Spring Data JPA Auditing)

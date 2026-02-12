@@ -1,7 +1,7 @@
 package com.capitec.onboarding.domain.exception;
 
 /**
- * Thrown when a requested entity cannot be found. Generic version — will be subclassed per
+ * Thrown when a requested entity cannot be found. Generic version that will be subclassed per
  * aggregate type once the domain model is defined.
  */
 public class EntityNotFoundException extends DomainException {

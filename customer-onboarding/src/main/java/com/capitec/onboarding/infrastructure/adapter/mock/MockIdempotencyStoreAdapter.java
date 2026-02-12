@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * In-memory idempotency store for development and testing.
  *
  * <p>Uses a ConcurrentHashMap for thread safety. Not suitable for multi-instance production
- * deployments — use a database or Redis-backed implementation instead.
+ * deployments. Use a database or Redis-backed implementation instead.
  */
 @Component
 @Profile("dev")

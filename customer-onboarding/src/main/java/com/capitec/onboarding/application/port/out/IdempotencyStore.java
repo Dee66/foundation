@@ -4,13 +4,10 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * Outbound port for storing and checking idempotency keys.
+ * Duplicate-request guard backed by a key-value store (database, Redis, etc.).
  *
- * <p>Prevents duplicate processing of the same request. Clients include an idempotency key in the
- * request header; the backend checks if the key has been seen before and returns the cached
- * response if so.
- *
- * <p>Implementations may use a database table, Redis, or any key-value store.
+ * <p>Clients supply an idempotency key in the request header; if the key has been seen before, the
+ * cached response is returned instead of reprocessing.
  */
 public interface IdempotencyStore {
 

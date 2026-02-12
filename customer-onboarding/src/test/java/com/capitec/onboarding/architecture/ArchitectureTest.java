@@ -262,7 +262,7 @@ class ArchitectureTest {
           .beAnnotatedWith(org.springframework.stereotype.Component.class)
           .orShould()
           .beAnnotatedWith(org.springframework.stereotype.Service.class)
-          .because("Port interfaces are plain Java — Spring wiring happens in infrastructure")
+          .because("Port interfaces are plain Java - Spring wiring happens in infrastructure")
           .allowEmptyShould(true)
           .check(classes);
     }

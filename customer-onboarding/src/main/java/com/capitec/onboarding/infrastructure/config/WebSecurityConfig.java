@@ -10,20 +10,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Spring Security configuration — scaffolding for future authentication.
- *
- * <p>Currently permits all requests. Will be locked down after ADR-005 (Authentication Strategy) is
- * decided. The configuration establishes:
- *
- * <ul>
- *   <li>Stateless session management (no HTTP sessions)
- *   <li>CSRF disabled (stateless API, CSRF token not applicable)
- *   <li>All endpoints accessible (placeholder until auth is implemented)
- * </ul>
- *
- * <p>Security headers are handled separately by {@link SecurityHeadersConfig}.
- *
- * @see SecurityHeadersConfig
+ * Spring Security scaffolding — permits all requests until ADR-005 decides the auth strategy. Uses
+ * stateless sessions, disables CSRF. Headers handled by {@link SecurityHeadersConfig}.
  */
 @Configuration
 @EnableWebSecurity
@@ -43,7 +31,7 @@ public class WebSecurityConfig {
    */
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-    log.info("Configuring security filter chain (permissive — pending ADR-005)");
+    log.info("Configuring security filter chain (permissive - pending ADR-005)");
 
     http.csrf(csrf -> csrf.disable())
         .sessionManagement(

@@ -11,7 +11,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** Tests for {@link ResilienceConfig}. */
 @DisplayName("ResilienceConfig")
 class ResilienceConfigTest {
 
@@ -34,7 +33,7 @@ class ResilienceConfigTest {
   void circuitBreakerEventConsumer_invokedOnRegistration() {
     RegistryEventConsumer<CircuitBreaker> consumer = config.circuitBreakerEventConsumer();
 
-    // Build a registry that uses our consumer — the registry fires EntryAddedEvent internally
+    // Build a registry that uses our consumer - the registry fires EntryAddedEvent internally
     CircuitBreakerRegistry registry =
         CircuitBreakerRegistry.custom()
             .withCircuitBreakerConfig(
@@ -58,7 +57,7 @@ class ResilienceConfigTest {
 
     CircuitBreaker breaker = registry.circuitBreaker("transition-test");
 
-    // Force state transitions — our consumer should log them
+    // Force state transitions - our consumer should log them
     assertThatCode(
             () -> {
               breaker.transitionToOpenState();

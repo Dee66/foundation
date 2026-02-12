@@ -3,23 +3,10 @@ package com.capitec.onboarding.application.port.out;
 import java.time.Instant;
 
 /**
- * Port for verifying customer identity against national identity providers.
+ * Identity verification via the DHA national population register.
  *
- * <p>The primary implementation will integrate with the Department of Home Affairs (DHA) API. Due
- * to known reliability issues with the DHA API, implementations should be designed for asynchronous
- * processing with appropriate retry and circuit breaker patterns.
- *
- * <p><strong>Implementation considerations:</strong>
- *
- * <ul>
- *   <li>DHA API is known for intermittent availability — use circuit breaker (Resilience4j)
- *   <li>Consider SNS→SQS pattern for reliable processing when provider is degraded
- *   <li>Requests must be idempotent (same ID number → same result if unchanged)
- *   <li>Successful verifications may be cached with a TTL appropriate for FICA compliance
- *   <li>All verification attempts must be audit-logged with correlation IDs
- * </ul>
- *
- * @see BiometricVerification
+ * <p>Expect intermittent DHA downtime — implementations need circuit breakers and retries. Every
+ * verification attempt must be audit-logged with a correlation ID.
  */
 public interface IdentityVerification {
 

@@ -11,7 +11,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** Tests for {@link Base64ImageValidator}. */
 @DisplayName("Base64ImageValidator")
 class Base64ImageValidatorTest {
 

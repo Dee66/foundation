@@ -26,7 +26,7 @@ public class MockNotificationServiceAdapter implements NotificationService {
   @Override
   public void sendEmail(final Notification notification) {
     log.info(
-        "MOCK: sendEmail — to={}, subject={}, template={}",
+        "MOCK: sendEmail - to={}, subject={}, template={}",
         notification.recipient(),
         notification.subject(),
         notification.templateName());
@@ -42,7 +42,7 @@ public class MockNotificationServiceAdapter implements NotificationService {
   public void sendSms(final Notification notification) {
     String body = notification.body();
     log.info(
-        "MOCK: sendSms — to={}, template={}, body length={}",
+        "MOCK: sendSms - to={}, template={}, body length={}",
         notification.recipient(),
         notification.templateName(),
         body != null ? body.length() : 0);

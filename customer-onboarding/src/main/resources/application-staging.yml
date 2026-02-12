@@ -1,5 +1,5 @@
 # =============================================================================
-# Customer Onboarding — Staging Profile
+# Customer Onboarding - Staging Profile
 # =============================================================================
 # Pre-production environment: real AWS RDS, real services, moderate logging.
 # Database credentials via AWS Secrets Manager (env vars injected by ECS/EKS).
@@ -14,12 +14,11 @@ spring:
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}
     hikari:
-      maximum-pool-size: 50       # Smaller than prod for cost savings
+      maximum-pool-size: 50
       minimum-idle: 5
-      connection-timeout: 30000   # 30s
-      idle-timeout: 600000        # 10 min
-      max-lifetime: 1800000       # 30 min
-      # Prepared statement caching at JDBC driver level
+      connection-timeout: 30000
+      idle-timeout: 600000   # 10 min
+      max-lifetime: 1800000  # 30 min
       data-source-properties:
         preparedStatementCacheQueries: 256
         prepareThreshold: 5

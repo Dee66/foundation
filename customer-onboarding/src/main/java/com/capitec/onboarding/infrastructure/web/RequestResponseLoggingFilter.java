@@ -24,9 +24,6 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
  *
  * <p>Runs after the {@link CorrelationIdFilter} so that correlation IDs are already available in
  * MDC for log correlation.
- *
- * @see PiiMaskingConverter
- * @see CorrelationIdFilter
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)

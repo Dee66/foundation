@@ -1,10 +1,9 @@
 package com.capitec.onboarding.application.port.out;
 
 /**
- * Outbound port for virus/malware scanning of uploaded files.
+ * Virus and malware scanning for uploaded files (ClamAV, GuardDuty, etc.).
  *
- * <p>Implementations should integrate with ClamAV, AWS GuardDuty, or similar scanning services. The
- * mock adapter always returns clean for development purposes.
+ * <p>The mock adapter always returns clean during development.
  */
 public interface VirusScanner {
 

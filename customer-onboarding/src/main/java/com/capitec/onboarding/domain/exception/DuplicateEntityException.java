@@ -11,8 +11,6 @@ public class DuplicateEntityException extends DomainException {
   private final String identifier;
 
   /**
-   * Constructs a duplicate entity exception.
-   *
    * @param entityType the type of entity (e.g., "Application", "Customer")
    * @param identifier the duplicate identifier value
    */
@@ -23,8 +21,6 @@ public class DuplicateEntityException extends DomainException {
   }
 
   /**
-   * Returns the entity type that has a duplicate.
-   *
    * @return the entity type name
    */
   public String getEntityType() {
@@ -32,8 +28,6 @@ public class DuplicateEntityException extends DomainException {
   }
 
   /**
-   * Returns the identifier that caused the conflict.
-   *
    * @return the duplicate identifier
    */
   public String getIdentifier() {

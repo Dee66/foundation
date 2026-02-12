@@ -187,7 +187,7 @@ class AwsSecretsManagerAdapterTest {
       Thread.currentThread().interrupt();
     }
 
-    // Second call fails — should return stale cached value
+    // Second call fails - should return stale cached value
     when(secretsManagerClient.getSecretValue(any(GetSecretValueRequest.class)))
         .thenThrow(SdkClientException.create("AWS is down"));
 
@@ -239,7 +239,7 @@ class AwsSecretsManagerAdapterTest {
               return GetSecretValueResponse.builder().secretString("value").build();
             });
 
-    // Should not throw — failures are logged, not propagated
+    // Should not throw - failures are logged, not propagated
     bootstrapAdapter.loadBootstrapSecrets();
 
     // The two good secrets should be cached; the failing one should not be

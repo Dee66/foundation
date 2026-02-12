@@ -132,7 +132,7 @@ public class AwsSecretsManagerAdapter implements SecretsClient {
     return Optional.ofNullable(cache.get(secretName));
   }
 
-  /** Masks secret name for logging — shows only last path segment. */
+  /** Masks secret name for logging. Shows only last path segment. */
   private static String maskSecretName(final String secretName) {
     if (secretName == null) {
       return "null";

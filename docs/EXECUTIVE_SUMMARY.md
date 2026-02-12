@@ -9,8 +9,6 @@
 
 A production-grade backend scaffold for Capitec's customer onboarding system, built on Spring Boot 3.4 and Java 21. It provides the **infrastructure skeleton** that the team will fill in once business requirements are known.
 
-Think of it as a house with the foundation, plumbing, electrical wiring, and security system installed — but no interior walls or furniture yet. Those come from the product specification.
-
 ## What It Can Do Today
 
 | Capability | Status | Detail |
