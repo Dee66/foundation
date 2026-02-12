@@ -6,17 +6,17 @@ import jakarta.validation.ConstraintValidatorContext;
 /**
  * Validates SA ID number format and Luhn check digit.
  *
- * <p>SA ID numbers are 13 digits (YYMMDDSSSSCA) where the last digit is a
- * Luhn mod-10 check digit. This validator checks:
+ * <p>SA ID numbers are 13 digits (YYMMDDSSSSCA) where the last digit is a Luhn mod-10 check digit.
+ * This validator checks:
+ *
  * <ul>
- *   <li>Exactly 13 digits</li>
- *   <li>Valid Luhn check digit</li>
+ *   <li>Exactly 13 digits
+ *   <li>Valid Luhn check digit
  * </ul>
  *
  * <p>Date range and citizenship validation are deferred to Day 1 (business rules).
  */
-public class SaIdNumberValidator
-    implements ConstraintValidator<SaIdNumber, String> {
+public class SaIdNumberValidator implements ConstraintValidator<SaIdNumber, String> {
 
   private static final String ID_NUMBER_PATTERN = "^[0-9]{13}$";
 

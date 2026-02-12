@@ -1,10 +1,5 @@
 package com.acmebank.onboarding.infrastructure.web.exception;
 
-import jakarta.validation.ConstraintViolationException;
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
-
 import com.acmebank.onboarding.domain.exception.BusinessRuleViolationException;
 import com.acmebank.onboarding.domain.exception.DatabaseException;
 import com.acmebank.onboarding.domain.exception.DomainException;
@@ -12,15 +7,18 @@ import com.acmebank.onboarding.domain.exception.DuplicateEntityException;
 import com.acmebank.onboarding.domain.exception.EntityNotFoundException;
 import com.acmebank.onboarding.domain.exception.IntegrationException;
 import com.acmebank.onboarding.domain.exception.StorageNotFoundException;
-
+import jakarta.validation.ConstraintViolationException;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -32,8 +30,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 /**
  * Translates exceptions into standardized ErrorResponse payloads.
  *
- * All responses include a correlation ID. Stack traces are never exposed to clients.
- * May evolve after ADR-002 (Error Handling) is decided.
+ * <p>All responses include a correlation ID. Stack traces are never exposed to clients. May evolve
+ * after ADR-002 (Error Handling) is decided.
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -48,9 +46,7 @@ public class ApiExceptionHandler {
 
     List<FieldError> fieldErrors =
         ex.getConstraintViolations().stream()
-            .map(v -> new FieldError(
-                v.getPropertyPath().toString(),
-                v.getMessage()))
+            .map(v -> new FieldError(v.getPropertyPath().toString(), v.getMessage()))
             .toList();
 
     log.warn("Constraint violation on {}: {}", extractPath(request), fieldErrors);
@@ -158,8 +154,10 @@ public class ApiExceptionHandler {
   public ResponseEntity<ErrorResponse> handleTypeMismatch(
       MethodArgumentTypeMismatchException ex, WebRequest request) {
 
-    log.warn("Type mismatch on {}: parameter '{}' expected type '{}'",
-        extractPath(request), ex.getName(),
+    log.warn(
+        "Type mismatch on {}: parameter '{}' expected type '{}'",
+        extractPath(request),
+        ex.getName(),
         ex.getRequiredType() != null ? ex.getRequiredType().getSimpleName() : "unknown");
 
     ErrorResponse error =
@@ -220,8 +218,11 @@ public class ApiExceptionHandler {
   public ResponseEntity<ErrorResponse> handleBusinessRuleViolation(
       BusinessRuleViolationException ex, WebRequest request) {
 
-    log.warn("Business rule violation on {}: rule={}, message={}",
-        extractPath(request), ex.getRuleName(), ex.getMessage());
+    log.warn(
+        "Business rule violation on {}: rule={}, message={}",
+        extractPath(request),
+        ex.getRuleName(),
+        ex.getMessage());
 
     ErrorResponse error =
         new ErrorResponse(
@@ -241,8 +242,12 @@ public class ApiExceptionHandler {
   public ResponseEntity<ErrorResponse> handleIntegrationException(
       IntegrationException ex, WebRequest request) {
 
-    log.error("Integration failure on {}: service={}, retryable={}, message={}",
-        extractPath(request), ex.getServiceName(), ex.isRetryable(), ex.getMessage());
+    log.error(
+        "Integration failure on {}: service={}, retryable={}, message={}",
+        extractPath(request),
+        ex.getServiceName(),
+        ex.isRetryable(),
+        ex.getMessage());
 
     ErrorResponse error =
         new ErrorResponse(
@@ -262,8 +267,11 @@ public class ApiExceptionHandler {
   public ResponseEntity<ErrorResponse> handleDuplicateEntity(
       DuplicateEntityException ex, WebRequest request) {
 
-    log.warn("Duplicate entity on {}: type={}, identifier={}",
-        extractPath(request), ex.getEntityType(), ex.getIdentifier());
+    log.warn(
+        "Duplicate entity on {}: type={}, identifier={}",
+        extractPath(request),
+        ex.getEntityType(),
+        ex.getIdentifier());
 
     ErrorResponse error =
         new ErrorResponse(
@@ -283,15 +291,18 @@ public class ApiExceptionHandler {
   public ResponseEntity<ErrorResponse> handleDatabaseException(
       DatabaseException ex, WebRequest request) {
 
-    log.error("Database failure on {}: transient={}, message={}",
-        extractPath(request), ex.isTransientFailure(), ex.getMessage());
+    log.error(
+        "Database failure on {}: transient={}, message={}",
+        extractPath(request),
+        ex.isTransientFailure(),
+        ex.getMessage());
 
-    HttpStatus status = ex.isTransientFailure()
-        ? HttpStatus.SERVICE_UNAVAILABLE
-        : HttpStatus.INTERNAL_SERVER_ERROR;
-    String detail = ex.isTransientFailure()
-        ? "A transient database error occurred. Please retry."
-        : "A database error occurred. Please contact support with correlation ID.";
+    HttpStatus status =
+        ex.isTransientFailure() ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.INTERNAL_SERVER_ERROR;
+    String detail =
+        ex.isTransientFailure()
+            ? "A transient database error occurred. Please retry."
+            : "A database error occurred. Please contact support with correlation ID.";
 
     ErrorResponse error =
         new ErrorResponse(
@@ -351,8 +362,11 @@ public class ApiExceptionHandler {
   public ResponseEntity<ErrorResponse> handleDomainException(
       DomainException ex, WebRequest request) {
 
-    log.warn("Domain exception on {}: code={}, message={}",
-        extractPath(request), ex.getErrorCode(), ex.getMessage());
+    log.warn(
+        "Domain exception on {}: code={}, message={}",
+        extractPath(request),
+        ex.getErrorCode(),
+        ex.getMessage());
 
     ErrorResponse error =
         new ErrorResponse(
@@ -369,8 +383,7 @@ public class ApiExceptionHandler {
 
   /** Catch-all for unexpected exceptions. Logs stack trace, returns generic message. */
   @ExceptionHandler(Exception.class)
-  public ResponseEntity<ErrorResponse> handleGenericException(
-      Exception ex, WebRequest request) {
+  public ResponseEntity<ErrorResponse> handleGenericException(Exception ex, WebRequest request) {
 
     log.error("Unhandled exception on {}: {}", extractPath(request), ex.getMessage(), ex);
 
@@ -410,7 +423,5 @@ public class ApiExceptionHandler {
       String correlationId,
       List<FieldError> fieldErrors) {}
 
-  public record FieldError(
-      String field,
-      String message) {}
+  public record FieldError(String field, String message) {}
 }

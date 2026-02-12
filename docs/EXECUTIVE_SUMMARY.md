@@ -1,14 +1,13 @@
 # Customer Onboarding Backend — Executive Summary
 
 **Date**: 2026-02-12  
-**Status**: Phase 0 (Infrastructure Scaffolding) — Pre-Requirements  
 **Build**: Passing (408 tests, 0 failures, all static analysis green)
 
 ---
 
 ## What This Is
 
-A production-grade backend scaffold for Acmebank's customer onboarding system, built on Spring Boot 3.4 and Java 21. It provides the **infrastructure skeleton** that the team will fill in once business requirements arrive on Day 1.
+A production-grade backend scaffold for Acmebank's customer onboarding system, built on Spring Boot 3.4 and Java 21. It provides the **infrastructure skeleton** that the team will fill in once business requirements are known.
 
 Think of it as a house with the foundation, plumbing, electrical wiring, and security system installed — but no interior walls or furniture yet. Those come from the product specification.
 
@@ -24,7 +23,7 @@ Think of it as a house with the foundation, plumbing, electrical wiring, and sec
 | **Logging & monitoring** | Ready | Structured JSON logs, PII masking, Prometheus metrics |
 | **Resilience** | Ready | Circuit breakers, retries, rate limiting (Resilience4j) |
 | **External service integration** | Interfaces only | AWS S3, Rekognition, SNS/SQS, DHA — ports defined, no business implementation |
-| **Business logic** | Blocked | Waiting for Day 1 requirements specification |
+| **Business logic** | Blocked | Waiting on requirements specification |
 
 ## What Is NOT Here (By Design)
 

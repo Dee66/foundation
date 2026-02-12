@@ -63,8 +63,7 @@ class DocumentReferenceValidatorTest {
     Set<ConstraintViolation<TestRecord>> violations = validator.validate(record);
 
     assertThat(violations).hasSize(1);
-    assertThat(violations.iterator().next().getMessage())
-        .contains("Invalid document reference");
+    assertThat(violations.iterator().next().getMessage()).contains("Invalid document reference");
   }
 
   @Test

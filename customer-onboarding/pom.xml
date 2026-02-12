@@ -342,18 +342,14 @@
       <plugin>
         <groupId>com.diffplug.spotless</groupId>
         <artifactId>spotless-maven-plugin</artifactId>
-        <version>2.43.0</version>
+        <version>3.2.1</version>
         <configuration>
           <lineEndings>UNIX</lineEndings>
           <java>
-            <!-- googleJavaFormat disabled due to Java 21 incompatibility-->
-            <!-- Will be re-enabled after spotless/google-java-format resolves Java 21 support -->
-            <!--
             <googleJavaFormat>
-              <version>1.22.0</version>
+              <version>1.34.1</version>
               <style>GOOGLE</style>
             </googleJavaFormat>
-            -->
             <removeUnusedImports />
             <trimTrailingWhitespace />
             <endWithNewline />

@@ -10,24 +10,25 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 @DisplayName("WebSecurityConfig")
 class WebSecurityConfigTest {
 
-    @Test
-    @DisplayName("has required Spring Security annotations")
-    void class_hasRequiredAnnotations() {
-        assertThat(WebSecurityConfig.class.isAnnotationPresent(Configuration.class))
-            .as("@Configuration annotation")
-            .isTrue();
-        assertThat(WebSecurityConfig.class.isAnnotationPresent(EnableWebSecurity.class))
-            .as("@EnableWebSecurity annotation")
-            .isTrue();
-    }
+  @Test
+  @DisplayName("has required Spring Security annotations")
+  void class_hasRequiredAnnotations() {
+    assertThat(WebSecurityConfig.class.isAnnotationPresent(Configuration.class))
+        .as("@Configuration annotation")
+        .isTrue();
+    assertThat(WebSecurityConfig.class.isAnnotationPresent(EnableWebSecurity.class))
+        .as("@EnableWebSecurity annotation")
+        .isTrue();
+  }
 
-    @Test
-    @DisplayName("declares securityFilterChain bean method")
-    void class_declaresFilterChainMethod() throws NoSuchMethodException {
-        var method = WebSecurityConfig.class.getDeclaredMethod(
+  @Test
+  @DisplayName("declares securityFilterChain bean method")
+  void class_declaresFilterChainMethod() throws NoSuchMethodException {
+    var method =
+        WebSecurityConfig.class.getDeclaredMethod(
             "securityFilterChain",
             org.springframework.security.config.annotation.web.builders.HttpSecurity.class);
-        assertThat(method).isNotNull();
-        assertThat(method.getReturnType().getSimpleName()).isEqualTo("SecurityFilterChain");
-    }
+    assertThat(method).isNotNull();
+    assertThat(method.getReturnType().getSimpleName()).isEqualTo("SecurityFilterChain");
+  }
 }

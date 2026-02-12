@@ -6,11 +6,11 @@ import java.util.UUID;
 /**
  * Marker interface for domain events raised by aggregate roots.
  *
- * <p>Domain events capture something important that happened in the domain.
- * They are immutable facts produced by aggregates and consumed by event
- * handlers (within or across bounded contexts).</p>
+ * <p>Domain events capture something important that happened in the domain. They are immutable
+ * facts produced by aggregates and consumed by event handlers (within or across bounded contexts).
  *
- * <p>Implementations should be records for immutability and conciseness:</p>
+ * <p>Implementations should be records for immutability and conciseness:
+ *
  * <pre>{@code
  * public record CustomerCreated(
  *     UUID eventId,
@@ -24,12 +24,12 @@ import java.util.UUID;
  */
 public interface DomainEvent {
 
-    /** Unique identifier for this event instance. */
-    UUID eventId();
+  /** Unique identifier for this event instance. */
+  UUID eventId();
 
-    /** Timestamp when the event occurred. */
-    Instant occurredAt();
+  /** Timestamp when the event occurred. */
+  Instant occurredAt();
 
-    /** Identifier of the aggregate that produced this event. */
-    UUID aggregateId();
+  /** Identifier of the aggregate that produced this event. */
+  UUID aggregateId();
 }
