@@ -12,10 +12,8 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
- * Configures the outbound {@link RestClient} with timeouts from {@link HttpClientProperties},
- * correlation ID propagation, and a User-Agent header. Uses the JDK 11+ HttpClient for connection
- * pooling. Adapters inject the {@code RestClient.Builder} and can customise it (e.g., set base URL)
- * before building.
+ * Configures the outbound {@link RestClient} with timeouts, correlation ID propagation, and a
+ * User-Agent header. Adapters inject the {@code RestClient.Builder} and set their own base URL.
  */
 @Configuration
 @EnableConfigurationProperties(HttpClientProperties.class)
@@ -46,15 +44,7 @@ public class HttpClientConfig {
         .defaultHeader("User-Agent", USER_AGENT);
   }
 
-  /**
-   * Interceptor that copies the correlation ID from SLF4J MDC to the outbound request's {@code
-   * X-Correlation-ID} header.
-   *
-   * <p>This ensures end-to-end traceability: inbound request → MDC → outbound call → downstream
-   * service logs.
-   *
-   * @return the interceptor
-   */
+  /** Forwards the correlation ID from MDC to the outbound {@code X-Correlation-ID} header. */
   ClientHttpRequestInterceptor correlationIdInterceptor() {
     return (request, body, execution) -> {
       String correlationId = MDC.get(CorrelationIdFilter.CORRELATION_ID_MDC_KEY);

@@ -7,6 +7,14 @@
 
 server:
   port: 8080
+  error:
+    include-stacktrace: never
+    include-message: never
+
+# Actuator on separate port — not exposed to public load balancer
+management:
+  server:
+    port: 9090
 
 spring:
   datasource:
@@ -19,6 +27,7 @@ spring:
       connection-timeout: 30000
       idle-timeout: 600000   # 10 min
       max-lifetime: 1800000  # 30 min
+      leak-detection-threshold: 60000   # 60s - catch leaks before prod
       data-source-properties:
         preparedStatementCacheQueries: 256
         prepareThreshold: 5
@@ -28,6 +37,11 @@ spring:
     properties:
       hibernate:
         generate_statistics: false
+
+# CORS - staging origins (replace with actual staging frontend URL)
+cors:
+  allowed-origins:
+    - https://staging.onboarding.acmebankbank.co.za
 
 logging:
   level:

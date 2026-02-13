@@ -7,8 +7,10 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("SaPhoneNumberValidator")
 class SaPhoneNumberValidatorTest {
 
   private Validator validator;
@@ -123,6 +125,16 @@ class SaPhoneNumberValidatorTest {
   void isValid_localPrefixOnly_fails() {
     // "0" alone is too short
     TestRecord record = new TestRecord("0");
+
+    Set<ConstraintViolation<TestRecord>> violations = validator.validate(record);
+
+    assertThat(violations).hasSize(1);
+  }
+
+  @Test
+  void isValid_tooLong_fails() {
+    // 10 digits after prefix (should be exactly 9)
+    TestRecord record = new TestRecord("08212345678");
 
     Set<ConstraintViolation<TestRecord>> violations = validator.validate(record);
 

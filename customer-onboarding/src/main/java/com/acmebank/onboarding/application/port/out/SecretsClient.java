@@ -18,13 +18,24 @@ public interface SecretsClient {
    */
   Optional<String> getSecret(String secretName);
 
-  /** Retrieves a secret, throwing if not found. */
+  /**
+   * Retrieves a secret, throwing if not found.
+   *
+   * @param secretName fully qualified secret name
+   * @return the secret value
+   * @throws IllegalStateException if the secret does not exist
+   */
   default String getSecretOrThrow(String secretName) {
     return getSecret(secretName)
         .orElseThrow(() -> new IllegalStateException("Required secret not available"));
   }
 
-  /** Checks whether a secret exists without retrieving its value. */
+  /**
+   * Checks whether a secret exists without retrieving its value.
+   *
+   * @param secretName fully qualified secret name
+   * @return {@code true} if the secret exists
+   */
   default boolean secretExists(String secretName) {
     return getSecret(secretName).isPresent();
   }

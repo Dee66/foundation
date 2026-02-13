@@ -2,6 +2,7 @@ package com.acmebank.onboarding.infrastructure.web;
 
 import com.acmebank.onboarding.application.port.out.IdempotencyStore;
 import com.acmebank.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,27 +11,30 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingRequestWrapper;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 
 /**
- * HTTP filter that enforces request idempotency for mutating operations.
+ * Enforces request idempotency for mutating operations (POST, PUT, PATCH).
  *
- * <p>Clients include an {@code Idempotency-Key} header with a unique key. If the same key has been
- * seen before, the cached response is returned without re-executing the operation. This prevents
- * duplicate processing from retries, network issues, or user double-clicks.
- *
- * <p>Only applies to POST, PUT, and PATCH requests. GET and DELETE are naturally idempotent and do
- * not need key tracking.
+ * <p>Clients include an {@code Idempotency-Key} header. If the same key has been seen before, the
+ * cached response is returned without re-executing the operation.
  */
 @Component
 @ConditionalOnBean(IdempotencyStore.class)
@@ -45,16 +49,22 @@ public class IdempotencyFilter extends OncePerRequestFilter {
   /** Maximum length for idempotency keys. */
   static final int MAX_KEY_LENGTH = 128;
 
+  /** Allowed characters in idempotency keys: alphanumeric, hyphens, underscores, dots. */
+  private static final Pattern KEY_PATTERN = Pattern.compile("^[a-zA-Z0-9\\-_.]{1,128}$");
+
+  private static final Set<String> SAFE_METHODS = Set.of("GET", "DELETE", "HEAD", "OPTIONS");
+
   private final IdempotencyStore idempotencyStore;
+  private final ObjectMapper objectMapper;
 
   /**
    * @param idempotencyStore the idempotency store implementation
+   * @param objectMapper Jackson ObjectMapper for consistent JSON serialization
    */
-  public IdempotencyFilter(IdempotencyStore idempotencyStore) {
-    if (idempotencyStore == null) {
-      throw new IllegalArgumentException("IdempotencyStore must not be null");
-    }
-    this.idempotencyStore = idempotencyStore;
+  public IdempotencyFilter(IdempotencyStore idempotencyStore, ObjectMapper objectMapper) {
+    this.idempotencyStore =
+        Objects.requireNonNull(idempotencyStore, "IdempotencyStore must not be null");
+    this.objectMapper = Objects.requireNonNull(objectMapper, "ObjectMapper must not be null");
   }
 
   @Override
@@ -70,16 +80,15 @@ public class IdempotencyFilter extends OncePerRequestFilter {
       return;
     }
 
-    // Validate key format
-    if (idempotencyKey.length() > MAX_KEY_LENGTH) {
-      response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-      response.setContentType("application/json");
-      response
-          .getWriter()
-          .write(
-              "{\"message\":\"Idempotency-Key header exceeds maximum length of "
-                  + MAX_KEY_LENGTH
-                  + "\"}");
+    // Validate key format (alphanumeric, hyphens, underscores, dots; max 128 chars)
+    if (!KEY_PATTERN.matcher(idempotencyKey).matches()) {
+      writeJsonError(
+          request,
+          response,
+          HttpServletResponse.SC_BAD_REQUEST,
+          "Idempotency-Key must be 1-"
+              + MAX_KEY_LENGTH
+              + " alphanumeric, hyphen, underscore, or dot characters");
       return;
     }
 
@@ -100,12 +109,11 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 
       // Request is still being processed (concurrent duplicate)
       log.warn("Idempotency conflict: key={} is still being processed", idempotencyKey);
-      response.setStatus(HttpServletResponse.SC_CONFLICT);
-      response.setContentType("application/json");
-      response
-          .getWriter()
-          .write(
-              "{\"message\":\"A request with this idempotency key is already being processed\"}");
+      writeJsonError(
+          request,
+          response,
+          HttpServletResponse.SC_CONFLICT,
+          "A request with this idempotency key is already being processed");
       return;
     }
 
@@ -120,12 +128,11 @@ public class IdempotencyFilter extends OncePerRequestFilter {
     if (!stored) {
       // Race condition: another thread stored the key between our check and store
       log.debug("Idempotency race: key={} was stored by another thread", idempotencyKey);
-      response.setStatus(HttpServletResponse.SC_CONFLICT);
-      response.setContentType("application/json");
-      response
-          .getWriter()
-          .write(
-              "{\"message\":\"A request with this idempotency key is already being processed\"}");
+      writeJsonError(
+          request,
+          response,
+          HttpServletResponse.SC_CONFLICT,
+          "A request with this idempotency key is already being processed");
       return;
     }
 
@@ -140,10 +147,11 @@ public class IdempotencyFilter extends OncePerRequestFilter {
         log.debug("Idempotency request hash: key={}, hash={}", idempotencyKey, requestHash);
       }
 
-      // Cache the response
+      // Cache the response with the computed request hash
       String responseBody =
           new String(wrappedResponse.getContentAsByteArray(), StandardCharsets.UTF_8);
-      idempotencyStore.updateResponse(idempotencyKey, wrappedResponse.getStatus(), responseBody);
+      idempotencyStore.updateResponse(
+          idempotencyKey, wrappedResponse.getStatus(), responseBody, requestHash);
 
       log.debug(
           "Idempotency stored: key={}, status={}", idempotencyKey, wrappedResponse.getStatus());
@@ -183,11 +191,25 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
-    String method = request.getMethod();
-    // Only apply to mutating methods - GET and DELETE are naturally idempotent
-    return "GET".equalsIgnoreCase(method)
-        || "DELETE".equalsIgnoreCase(method)
-        || "HEAD".equalsIgnoreCase(method)
-        || "OPTIONS".equalsIgnoreCase(method);
+    return SAFE_METHODS.contains(request.getMethod().toUpperCase());
+  }
+
+  /** Writes a JSON error response matching the {@link ErrorResponse} shape exactly. */
+  private void writeJsonError(
+      HttpServletRequest request, HttpServletResponse response, int status, String message)
+      throws IOException {
+    response.setStatus(status);
+    response.setContentType("application/json");
+    String correlationId = MDC.get(CorrelationIdFilter.CORRELATION_ID_MDC_KEY);
+    ErrorResponse errorResponse =
+        new ErrorResponse(
+            Instant.now(),
+            status,
+            HttpStatus.valueOf(status).getReasonPhrase(),
+            message,
+            request.getRequestURI(),
+            correlationId,
+            List.of());
+    objectMapper.writeValue(response.getWriter(), errorResponse);
   }
 }

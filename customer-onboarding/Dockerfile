@@ -12,7 +12,7 @@
 # ---------------------------------------------------------------------------
 # Stage 1: Build
 # ---------------------------------------------------------------------------
-FROM eclipse-temurin:21-jdk AS build
+FROM maven:3.9-eclipse-temurin-21 AS build
 
 WORKDIR /build
 
@@ -57,16 +57,19 @@ FROM alpine:3.21 AS runtime
 RUN addgroup --system appgroup && \
     adduser --system --ingroup appgroup appuser
 
-# Install wget for health check (Alpine base has no HTTP tools)
+# Install wget for health check, then remove apk cache
 RUN apk add --no-cache wget
+
+# Create tmp directory for JVM (Spring Boot needs writable /tmp)
+RUN mkdir -p /tmp && chown appuser:appgroup /tmp
 
 WORKDIR /app
 
 # Copy custom JRE from jlink stage
-COPY --from=jre-build /custom-jre /opt/java
+COPY --from=jre-build --chown=appuser:appgroup /custom-jre /opt/java
 
 # Copy only the built JAR from build stage
-COPY --from=build /build/target/app.jar app.jar
+COPY --from=build --chown=appuser:appgroup /build/target/app.jar app.jar
 
 # Put custom JRE on PATH
 ENV PATH="/opt/java/bin:$PATH"

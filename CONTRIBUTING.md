@@ -60,7 +60,7 @@ chore(deps): upgrade Spring Boot to 3.2.4
 
 ### PR Review Checklist
 - [ ] Code follows coding standards
-- [ ] Tests added/updated (80% coverage maintained)
+- [ ] Tests added/updated (90% coverage maintained)
 - [ ] Documentation updated (README, ADRs, Javadoc)
 - [ ] No sensitive data (secrets, PII) in code
 - [ ] Security considerations addressed
@@ -74,7 +74,7 @@ chore(deps): upgrade Spring Boot to 3.2.4
 
 ## Architecture Decision Records (ADRs)
 
-All significant architectural decisions are documented in `docs/adr/`.
+Significant architectural decisions are documented as ADRs in the `docs/adr/` directory.
 
 **When to create an ADR**:
 - Choosing between technology alternatives
@@ -83,19 +83,19 @@ All significant architectural decisions are documented in `docs/adr/`.
 - Making trade-offs that impact multiple teams
 
 **ADR Process**:
-1. Use template in `docs/adr/template.md`
-2. Number sequentially (ADR-001, ADR-002, etc.)
+1. Number sequentially (ADR-001, ADR-002, etc.)
+2. Document context, options considered, and trade-offs
 3. Propose ADR in PR
 4. Get team consensus
 5. Update status: Proposed → Accepted/Rejected/Superseded
 
-**See**: `docs/adr/README.md` for details
+**Pending decisions**: ADR-001 (module structure), ADR-003 (domain model), ADR-004 (async scope), ADR-005 (authentication)
 
 ## Development Setup
 
 ### Prerequisites
 - JDK 21 (download from https://adoptium.net/)
-- Maven 3.8+ (or use `./mvnw` wrapper)
+- Maven 3.8+ (or use `mvn` directly)
 - Docker (for local PostgreSQL and integration tests)
 - Git
 
@@ -106,13 +106,18 @@ git clone https://github.com/acmebank/customer-onboarding.git
 cd customer-onboarding
 
 # Build project
-./mvnw clean install
+mvn clean install
 
 # Run application (requires PostgreSQL running)
-./mvnw spring-boot:run
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
 
 # Run tests
-./mvnw test
+mvn test
+
+# Or use Makefile shortcuts
+make build
+make test
+make run
 ```
 
 ### Environment Variables

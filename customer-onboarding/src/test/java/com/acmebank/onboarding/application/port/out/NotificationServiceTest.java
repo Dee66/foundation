@@ -94,28 +94,5 @@ class NotificationServiceTest {
       }
     }
 
-    @Nested
-    @DisplayName("Record semantics")
-    class RecordSemanticsTests {
-
-      @Test
-      @DisplayName("equality_sameFields_areEqual")
-      void equality_sameFields_areEqual() {
-        var a = NotificationService.Notification.simple("user@example.com", "Subject", "Body");
-        var b = NotificationService.Notification.simple("user@example.com", "Subject", "Body");
-
-        assertThat(a).isEqualTo(b);
-        assertThat(a.hashCode()).isEqualTo(b.hashCode());
-      }
-
-      @Test
-      @DisplayName("equality_differentFields_areNotEqual")
-      void equality_differentFields_areNotEqual() {
-        var a = NotificationService.Notification.simple("a@example.com", "Subject", "Body");
-        var b = NotificationService.Notification.simple("b@example.com", "Subject", "Body");
-
-        assertThat(a).isNotEqualTo(b);
-      }
-    }
   }
 }

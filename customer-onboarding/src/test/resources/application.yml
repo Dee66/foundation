@@ -3,6 +3,10 @@ spring:
   main:
     lazy-initialization: true
 
+  web:
+    resources:
+      add-mappings: false
+
   datasource:
     url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     driver-class-name: org.h2.Driver
@@ -21,8 +25,15 @@ spring:
   flyway:
     enabled: false
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
 logging:
   level:
     root: WARN
     com.acmebank.onboarding: DEBUG
+    AUDIT: DEBUG
     org.springframework.boot.test: INFO

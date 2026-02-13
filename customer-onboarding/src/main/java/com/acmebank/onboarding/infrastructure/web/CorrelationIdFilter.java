@@ -14,11 +14,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Propagates a correlation ID through the request lifecycle.
+ * Propagates a correlation ID through the request lifecycle via MDC and the response header.
  *
- * <p>Reads X-Correlation-ID from the request header (or generates a UUID), stores it in SLF4J MDC
- * for log entries, and adds it to the response. Extends {@link OncePerRequestFilter} to prevent
- * double-execution on forwards and error dispatches.
+ * <p>Accepts a client-provided {@code X-Correlation-ID} if it passes validation, otherwise
+ * generates a UUID. The ID is available in MDC as {@code correlationId} for all log entries.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -27,7 +26,6 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
   public static final String CORRELATION_ID_HEADER = "X-Correlation-ID";
   public static final String CORRELATION_ID_MDC_KEY = "correlationId";
 
-  private static final int MAX_CORRELATION_ID_LENGTH = 64;
   private static final Pattern CORRELATION_ID_PATTERN = Pattern.compile("^[a-zA-Z0-9\\-_.]{1,64}$");
 
   @Override
@@ -55,7 +53,6 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
   }
 
   private boolean isValid(String correlationId) {
-    return correlationId.length() <= MAX_CORRELATION_ID_LENGTH
-        && CORRELATION_ID_PATTERN.matcher(correlationId).matches();
+    return CORRELATION_ID_PATTERN.matcher(correlationId).matches();
   }
 }

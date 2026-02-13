@@ -8,7 +8,13 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** Validates SA ID number format (13 digits). */
+/**
+ * Validates that a South African ID number is exactly 13 digits and passes the Luhn mod-10 check
+ * digit.
+ *
+ * <p>Format: {@code YYMMDDSSSSCA} where the last digit (A) is the Luhn check digit. Null and blank
+ * values are considered valid (use {@code @NotBlank} to enforce presence).
+ */
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = SaIdNumberValidator.class)

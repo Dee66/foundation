@@ -2,6 +2,8 @@ package com.acmebank.onboarding.infrastructure.web.exception;
 
 import com.acmebank.onboarding.domain.exception.DomainException;
 import com.acmebank.onboarding.domain.exception.EntityNotFoundException;
+import com.acmebank.onboarding.infrastructure.web.CorrelationIdFilter;
+import com.acmebank.onboarding.infrastructure.web.ErrorResponse;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
 import java.util.List;
@@ -21,65 +23,53 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Translates exceptions into standardized ErrorResponse payloads.
  *
- * <p>All responses include a correlation ID. Stack traces are never exposed to clients. May evolve
- * after ADR-002 (Error Handling) is decided.
+ * <p>All responses include a correlation ID. Stack traces are never exposed to clients.
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
-  private static final String CORRELATION_ID_KEY = "correlationId";
 
   @ExceptionHandler(ConstraintViolationException.class)
   public ResponseEntity<ErrorResponse> handleConstraintViolation(
       ConstraintViolationException ex, WebRequest request) {
 
-    List<FieldError> fieldErrors =
+    List<ErrorResponse.FieldError> fieldErrors =
         ex.getConstraintViolations().stream()
-            .map(v -> new FieldError(v.getPropertyPath().toString(), v.getMessage()))
+            .map(v -> new ErrorResponse.FieldError(v.getPropertyPath().toString(), v.getMessage()))
             .toList();
 
     log.warn("Constraint violation on {}: {}", extractPath(request), fieldErrors);
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now(),
-            HttpStatus.BAD_REQUEST.value(),
-            "Validation Failed",
-            "One or more fields failed validation",
-            extractPath(request),
-            resolveCorrelationId(),
-            fieldErrors);
-
-    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    return respond(
+        HttpStatus.BAD_REQUEST,
+        "Validation Failed",
+        "One or more fields failed validation",
+        request,
+        fieldErrors);
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<ErrorResponse> handleMethodArgumentNotValid(
       MethodArgumentNotValidException ex, WebRequest request) {
 
-    List<FieldError> fieldErrors =
+    List<ErrorResponse.FieldError> fieldErrors =
         ex.getBindingResult().getFieldErrors().stream()
-            .map(fe -> new FieldError(fe.getField(), fe.getDefaultMessage()))
+            .map(fe -> new ErrorResponse.FieldError(fe.getField(), fe.getDefaultMessage()))
             .toList();
 
     log.warn("Validation failed on {}: {}", extractPath(request), fieldErrors);
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now(),
-            HttpStatus.BAD_REQUEST.value(),
-            "Validation Failed",
-            "One or more fields failed validation",
-            extractPath(request),
-            resolveCorrelationId(),
-            fieldErrors);
-
-    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    return respond(
+        HttpStatus.BAD_REQUEST,
+        "Validation Failed",
+        "One or more fields failed validation",
+        request,
+        fieldErrors);
   }
 
   @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -87,18 +77,11 @@ public class ApiExceptionHandler {
       HttpMessageNotReadableException ex, WebRequest request) {
 
     log.warn("Malformed request body on {}: {}", extractPath(request), ex.getMessage());
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now(),
-            HttpStatus.BAD_REQUEST.value(),
-            "Malformed Request",
-            "Request body is missing or malformed",
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    return respond(
+        HttpStatus.BAD_REQUEST,
+        "Malformed Request",
+        "Request body is missing or malformed",
+        request);
   }
 
   @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
@@ -106,18 +89,11 @@ public class ApiExceptionHandler {
       HttpRequestMethodNotSupportedException ex, WebRequest request) {
 
     log.warn("Method not supported on {}: {}", extractPath(request), ex.getMethod());
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now(),
-            HttpStatus.METHOD_NOT_ALLOWED.value(),
-            "Method Not Allowed",
-            "HTTP method " + ex.getMethod() + " is not supported for this endpoint",
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(error);
+    return respond(
+        HttpStatus.METHOD_NOT_ALLOWED,
+        "Method Not Allowed",
+        "HTTP method " + ex.getMethod() + " is not supported for this endpoint",
+        request);
   }
 
   @ExceptionHandler(MissingServletRequestParameterException.class)
@@ -125,18 +101,11 @@ public class ApiExceptionHandler {
       MissingServletRequestParameterException ex, WebRequest request) {
 
     log.warn("Missing parameter on {}: {}", extractPath(request), ex.getParameterName());
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now(),
-            HttpStatus.BAD_REQUEST.value(),
-            "Missing Parameter",
-            "Required parameter '" + ex.getParameterName() + "' is missing",
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    return respond(
+        HttpStatus.BAD_REQUEST,
+        "Missing Parameter",
+        "Required parameter '" + ex.getParameterName() + "' is missing",
+        request);
   }
 
   @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -148,18 +117,11 @@ public class ApiExceptionHandler {
         extractPath(request),
         ex.getName(),
         ex.getRequiredType() != null ? ex.getRequiredType().getSimpleName() : "unknown");
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now(),
-            HttpStatus.BAD_REQUEST.value(),
-            "Type Mismatch",
-            "Parameter '" + ex.getName() + "' has invalid type",
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    return respond(
+        HttpStatus.BAD_REQUEST,
+        "Type Mismatch",
+        "Parameter '" + ex.getName() + "' has invalid type",
+        request);
   }
 
   @ExceptionHandler(EntityNotFoundException.class)
@@ -167,18 +129,7 @@ public class ApiExceptionHandler {
       EntityNotFoundException ex, WebRequest request) {
 
     log.warn("Entity not found on {}: {}", extractPath(request), ex.getMessage());
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now(),
-            HttpStatus.NOT_FOUND.value(),
-            "Not Found",
-            ex.getMessage(),
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    return respond(HttpStatus.NOT_FOUND, "Not Found", ex.getMessage(), request);
   }
 
   @ExceptionHandler(AccessDeniedException.class)
@@ -186,18 +137,11 @@ public class ApiExceptionHandler {
       AccessDeniedException ex, WebRequest request) {
 
     log.warn("Access denied on {}: {}", extractPath(request), ex.getMessage());
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now(),
-            HttpStatus.FORBIDDEN.value(),
-            "Forbidden",
-            "You do not have permission to access this resource",
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    return respond(
+        HttpStatus.FORBIDDEN,
+        "Forbidden",
+        "You do not have permission to access this resource",
+        request);
   }
 
   @ExceptionHandler(AuthenticationException.class)
@@ -205,21 +149,21 @@ public class ApiExceptionHandler {
       AuthenticationException ex, WebRequest request) {
 
     log.warn("Authentication failure on {}: {}", extractPath(request), ex.getMessage());
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now(),
-            HttpStatus.UNAUTHORIZED.value(),
-            "Unauthorized",
-            "Authentication is required to access this resource",
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+    return respond(
+        HttpStatus.UNAUTHORIZED,
+        "Unauthorized",
+        "Authentication is required to access this resource",
+        request);
   }
 
-  // Catch-all for domain exceptions without a specific handler.
+  @ExceptionHandler(IllegalArgumentException.class)
+  public ResponseEntity<ErrorResponse> handleIllegalArgument(
+      IllegalArgumentException ex, WebRequest request) {
+
+    log.warn("Illegal argument on {}: {}", extractPath(request), ex.getMessage());
+    return respond(HttpStatus.BAD_REQUEST, "Invalid Argument", ex.getMessage(), request);
+  }
+
   @ExceptionHandler(DomainException.class)
   public ResponseEntity<ErrorResponse> handleDomainException(
       DomainException ex, WebRequest request) {
@@ -229,37 +173,51 @@ public class ApiExceptionHandler {
         extractPath(request),
         ex.getErrorCode(),
         ex.getMessage());
-
-    ErrorResponse error =
-        new ErrorResponse(
-            Instant.now(),
-            HttpStatus.BAD_REQUEST.value(),
-            ex.getErrorCode(),
-            ex.getMessage(),
-            extractPath(request),
-            resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    return respond(HttpStatus.BAD_REQUEST, ex.getErrorCode(), ex.getMessage(), request);
   }
 
-  // Last resort — logs full stack trace, returns 500.
+  @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+  public ResponseEntity<ErrorResponse> handleNotFound(Exception ex, WebRequest request) {
+
+    log.warn("Resource not found on {}: {}", extractPath(request), ex.getMessage());
+    return respond(
+        HttpStatus.NOT_FOUND, "Not Found", "The requested resource was not found", request);
+  }
+
   @ExceptionHandler(Exception.class)
   public ResponseEntity<ErrorResponse> handleGenericException(Exception ex, WebRequest request) {
 
     log.error("Unhandled exception on {}: {}", extractPath(request), ex.getMessage(), ex);
+    return respond(
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        "Internal Server Error",
+        "An unexpected error occurred. Please contact support with correlation ID.",
+        request);
+  }
 
-    ErrorResponse error =
+  /** Builds a standard error response without field-level details. */
+  private ResponseEntity<ErrorResponse> respond(
+      HttpStatus status, String error, String message, WebRequest request) {
+    return respond(status, error, message, request, List.of());
+  }
+
+  /** Builds a standard error response with optional field-level details. */
+  private ResponseEntity<ErrorResponse> respond(
+      HttpStatus status,
+      String error,
+      String message,
+      WebRequest request,
+      List<ErrorResponse.FieldError> fieldErrors) {
+    ErrorResponse body =
         new ErrorResponse(
             Instant.now(),
-            HttpStatus.INTERNAL_SERVER_ERROR.value(),
-            "Internal Server Error",
-            "An unexpected error occurred. Please contact support with correlation ID.",
+            status.value(),
+            error,
+            message,
             extractPath(request),
             resolveCorrelationId(),
-            List.of());
-
-    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+            fieldErrors);
+    return ResponseEntity.status(status).body(body);
   }
 
   private String extractPath(WebRequest request) {
@@ -267,22 +225,11 @@ public class ApiExceptionHandler {
   }
 
   private String resolveCorrelationId() {
-    String correlationId = MDC.get(CORRELATION_ID_KEY);
+    String correlationId = MDC.get(CorrelationIdFilter.CORRELATION_ID_MDC_KEY);
     if (correlationId == null) {
       correlationId = UUID.randomUUID().toString();
-      MDC.put(CORRELATION_ID_KEY, correlationId);
+      MDC.put(CorrelationIdFilter.CORRELATION_ID_MDC_KEY, correlationId);
     }
     return correlationId;
   }
-
-  public record ErrorResponse(
-      Instant timestamp,
-      int status,
-      String error,
-      String message,
-      String path,
-      String correlationId,
-      List<FieldError> fieldErrors) {}
-
-  public record FieldError(String field, String message) {}
 }

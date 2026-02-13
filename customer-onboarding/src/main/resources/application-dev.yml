@@ -17,8 +17,9 @@ spring:
       maximum-pool-size: 10
       minimum-idle: 2
       connection-timeout: 30000
-      idle-timeout: 300000   # 5 min
-      max-lifetime: 900000   # 15 min
+      idle-timeout: 300000                # 5 min
+      max-lifetime: 900000                # 15 min
+      leak-detection-threshold: 30000     # 30s - log warnings for leaked connections
 
   jpa:
     show-sql: true
@@ -29,17 +30,14 @@ spring:
           use_get_generated_keys: true
         generate_statistics: true
 
-  devtools:
-    restart:
-      enabled: true
-    livereload:
-      enabled: true
+# CORS - local dev origins (matches base config)
+cors:
+  allowed-origins:
+    - http://localhost:3000
+    - http://localhost:4200
+    - http://localhost:5173
 
-logging:
-  level:
-    root: DEBUG
-    com.acmebank.onboarding: DEBUG
-    org.springframework.web: DEBUG
-    org.hibernate: INFO
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+# AWS - LocalStack for local development (zero AWS cost)
+aws:
+  region: af-south-1
+  endpoint: http://localhost:4566

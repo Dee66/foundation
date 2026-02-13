@@ -8,14 +8,30 @@
 server:
   port: 8080
   shutdown: graceful
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/plain
+    min-response-size: 1024
+  tomcat:
+    max-http-form-content-size: 2MB
+    max-swallow-size: 2MB
 
 spring:
   application:
     name: customer-onboarding
 
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 25MB
+
   threads:
     virtual:
       enabled: true
+
+  web:
+    resources:
+      add-mappings: false
 
   lifecycle:
     timeout-per-shutdown-phase: 30s
@@ -25,6 +41,9 @@ spring:
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      keepalive-time: 300000       # 5 min - validates idle connections (RDS failover resilience)
+      validation-timeout: 5000     # 5s - fast validation on borrow
 
   jpa:
     hibernate:
@@ -34,7 +53,6 @@ spring:
     properties:
       hibernate:
         format_sql: false
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         jdbc:
           batch_size: 50
           batch_versioned_data: true
@@ -75,75 +93,20 @@ management:
       application: ${spring.application.name}
 
 # =============================================================================
+# CORS - Cross-Origin Resource Sharing
+# =============================================================================
+# No origins allowed by default. Each profile explicitly sets allowed origins.
+# =============================================================================
+cors:
+  allowed-origins: []
+
+# =============================================================================
 # HTTP Client - Outbound call timeouts
 # =============================================================================
 http:
   client:
     connect-timeout-ms: 5000
     read-timeout-ms: 10000
-
-# =============================================================================
-# Resilience4j - Circuit Breaker, Retry, Time Limiter
-# =============================================================================
-# Named configs are referenced by @CircuitBreaker(name = "configName")
-# "default" applies to any instance not explicitly mapped.
-# "unreliable-provider" is tuned for external APIs with known reliability
-# issues (e.g., DHA identity verification).
-# =============================================================================
-resilience4j:
-  circuitbreaker:
-    configs:
-      default:
-        sliding-window-size: 10
-        failure-rate-threshold: 50
-        wait-duration-in-open-state: 30s
-        permitted-number-of-calls-in-half-open-state: 3
-        record-exceptions:
-          - java.io.IOException
-          - java.util.concurrent.TimeoutException
-      unreliable-provider:
-        sliding-window-size: 5
-        failure-rate-threshold: 30
-        wait-duration-in-open-state: 60s
-        slow-call-duration-threshold: 5s
-        slow-call-rate-threshold: 50
-        permitted-number-of-calls-in-half-open-state: 2
-  retry:
-    configs:
-      default:
-        max-attempts: 3
-        wait-duration: 1s
-        enable-exponential-backoff: true
-        exponential-backoff-multiplier: 2
-      unreliable-provider:
-        max-attempts: 5
-        wait-duration: 2s
-        enable-exponential-backoff: true
-        exponential-backoff-multiplier: 3
-  timelimiter:
-    configs:
-      default:
-        timeout-duration: 10s
-      unreliable-provider:
-        timeout-duration: 15s
-  bulkhead:
-    configs:
-      default:
-        max-concurrent-calls: 25
-        max-wait-duration: 0
-      unreliable-provider:
-        max-concurrent-calls: 10
-        max-wait-duration: 500ms
-  ratelimiter:
-    configs:
-      default:
-        limit-for-period: 50
-        limit-refresh-period: 1s
-        timeout-duration: 0
-      file-upload:
-        limit-for-period: 10
-        limit-refresh-period: 60s
-        timeout-duration: 5s
 
 # =============================================================================
 # SpringDoc OpenAPI - API Documentation

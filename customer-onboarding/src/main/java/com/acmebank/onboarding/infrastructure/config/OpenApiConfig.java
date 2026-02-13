@@ -12,24 +12,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * OpenAPI 3.0 configuration for the Customer Onboarding API.
+ * OpenAPI 3.0 metadata, security scheme placeholder, and server definitions.
  *
- * <p>Configures API metadata, security scheme placeholders, and server definitions. The actual
- * security enforcement will be wired after ADR-005 (Authentication Strategy) is decided. This
- * config ensures Swagger UI is functional from day one.
- *
- * <p>SpringDoc auto-discovers controllers annotated with {@code @RestController} and generates the
- * OpenAPI spec at {@code /v3/api-docs}.
+ * <p>Swagger UI is available at {@code /swagger-ui.html}; the spec at {@code /v3/api-docs}.
  */
 @Configuration
 public class OpenApiConfig {
 
-  /**
-   * Builds the OpenAPI specification with API metadata and a Bearer token security scheme
-   * placeholder.
-   *
-   * @return configured {@link OpenAPI} definition
-   */
+  /** API metadata and Bearer JWT security scheme placeholder (pending ADR-005). */
   @Bean
   OpenAPI customerOnboardingOpenApi() {
     return new OpenAPI().info(apiInfo()).servers(apiServers()).components(securityComponents());
@@ -38,32 +28,17 @@ public class OpenApiConfig {
   private Info apiInfo() {
     return new Info()
         .title("Customer Onboarding API")
-        .description(
-            "Acmebank Bank customer onboarding service. "
-                + "Handles identity verification, document capture, "
-                + "biometric verification, and account provisioning.")
+        .description("Acmebank Bank customer onboarding service.")
         .version("0.1.0-SNAPSHOT")
         .contact(new Contact().name("Acmebank Engineering").email("engineering@acmebankbank.co.za"))
         .license(new License().name("Proprietary").url("https://www.acmebankbank.co.za"));
   }
 
   private List<Server> apiServers() {
-    return List.of(
-        new Server().url("http://localhost:8080").description("Local development"),
-        new Server()
-            .url("https://onboarding-staging.acmebankbank.co.za")
-            .description("Staging environment"),
-        new Server()
-            .url("https://onboarding.acmebankbank.co.za")
-            .description("Production environment"));
+    return List.of(new Server().url("/").description("Current server"));
   }
 
-  /**
-   * Security scheme placeholder - Bearer JWT.
-   *
-   * <p>After ADR-005 (Authentication Strategy) is resolved, this may change to OAuth2 with specific
-   * flows, or remain as simple Bearer depending on the identity provider integration chosen.
-   */
+  /** Bearer JWT placeholder — may become OAuth2 after ADR-005. */
   private Components securityComponents() {
     return new Components()
         .addSecuritySchemes(

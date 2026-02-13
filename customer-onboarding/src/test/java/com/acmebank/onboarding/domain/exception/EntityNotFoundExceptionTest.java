@@ -1,6 +1,7 @@
 package com.acmebank.onboarding.domain.exception;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -12,15 +13,6 @@ class EntityNotFoundExceptionTest {
   @Nested
   @DisplayName("Constructor")
   class ConstructorTests {
-
-    @Test
-    @DisplayName("sets entity type and identifier fields")
-    void constructor_validArgs_setsFields() {
-      var ex = new EntityNotFoundException("Customer", "abc-123");
-
-      assertThat(ex.getEntityType()).isEqualTo("Customer");
-      assertThat(ex.getIdentifier()).isEqualTo("abc-123");
-    }
 
     @Test
     @DisplayName("formats message as 'type not found: id'")
@@ -36,6 +28,22 @@ class EntityNotFoundExceptionTest {
       var ex = new EntityNotFoundException("Account", "acc-789");
 
       assertThat(ex.getErrorCode()).isEqualTo("ENTITY_NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("rejects null entityType")
+    void constructor_nullEntityType_throwsNPE() {
+      assertThatThrownBy(() -> new EntityNotFoundException(null, "id-1"))
+          .isInstanceOf(NullPointerException.class)
+          .hasMessageContaining("entityType");
+    }
+
+    @Test
+    @DisplayName("rejects null identifier")
+    void constructor_nullIdentifier_throwsNPE() {
+      assertThatThrownBy(() -> new EntityNotFoundException("Customer", null))
+          .isInstanceOf(NullPointerException.class)
+          .hasMessageContaining("identifier");
     }
   }
 
@@ -60,32 +68,4 @@ class EntityNotFoundExceptionTest {
     }
   }
 
-  @Nested
-  @DisplayName("Getters")
-  class GetterTests {
-
-    @Test
-    @DisplayName("getEntityType returns the entity type")
-    void getEntityType_returnsEntityType() {
-      var ex = new EntityNotFoundException("Application", "app-001");
-
-      assertThat(ex.getEntityType()).isEqualTo("Application");
-    }
-
-    @Test
-    @DisplayName("getIdentifier returns the identifier")
-    void getIdentifier_returnsIdentifier() {
-      var ex = new EntityNotFoundException("Application", "app-001");
-
-      assertThat(ex.getIdentifier()).isEqualTo("app-001");
-    }
-
-    @Test
-    @DisplayName("message contains both entity type and identifier")
-    void getMessage_containsBothValues() {
-      var ex = new EntityNotFoundException("Profile", "prof-999");
-
-      assertThat(ex.getMessage()).contains("Profile").contains("prof-999");
-    }
-  }
 }

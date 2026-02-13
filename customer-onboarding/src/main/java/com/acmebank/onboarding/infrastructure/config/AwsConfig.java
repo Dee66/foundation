@@ -1,7 +1,7 @@
 package com.acmebank.onboarding.infrastructure.config;
 
 import com.acmebank.onboarding.application.port.out.SecretsClient;
-import com.acmebank.onboarding.infrastructure.security.AwsSecretsManagerAdapter;
+import com.acmebank.onboarding.infrastructure.adapter.aws.AwsSecretsManagerAdapter;
 import java.net.URI;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

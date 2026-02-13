@@ -21,16 +21,6 @@ class CorsPropertiesTest {
   class ConstructionTests {
 
     @Test
-    @DisplayName("stores allowed origins")
-    void constructor_withOrigins_storesOrigins() {
-      var origins = List.of("http://localhost:3000", "https://app.acmebank.co.za");
-      var props = new CorsProperties(origins);
-
-      assertThat(props.allowedOrigins())
-          .containsExactly("http://localhost:3000", "https://app.acmebank.co.za");
-    }
-
-    @Test
     @DisplayName("returns unmodifiable list")
     void constructor_withOrigins_returnsUnmodifiableList() {
       var props = new CorsProperties(List.of("http://localhost:3000"));
@@ -54,15 +44,13 @@ class CorsPropertiesTest {
     }
 
     @Test
-    @DisplayName("rejects empty list")
-    void validate_emptyList_failsValidation() {
+    @DisplayName("accepts empty list (deny-all default)")
+    void validate_emptyList_passesValidation() {
       var props = new CorsProperties(List.of());
 
       var violations = VALIDATOR.validate(props);
 
-      assertThat(violations).hasSize(1);
-      assertThat(violations.iterator().next().getPropertyPath().toString())
-          .isEqualTo("allowedOrigins");
+      assertThat(violations).isEmpty();
     }
 
     @Test
@@ -76,26 +64,4 @@ class CorsPropertiesTest {
     }
   }
 
-  @Nested
-  @DisplayName("record semantics")
-  class RecordSemanticsTests {
-
-    @Test
-    @DisplayName("equals and hashCode based on allowedOrigins")
-    void equals_sameOrigins_areEqual() {
-      var a = new CorsProperties(List.of("http://localhost:3000"));
-      var b = new CorsProperties(List.of("http://localhost:3000"));
-
-      assertThat(a).isEqualTo(b);
-      assertThat(a.hashCode()).isEqualTo(b.hashCode());
-    }
-
-    @Test
-    @DisplayName("toString includes origins")
-    void toString_includesOrigins() {
-      var props = new CorsProperties(List.of("http://localhost:3000"));
-
-      assertThat(props.toString()).contains("localhost:3000");
-    }
-  }
 }

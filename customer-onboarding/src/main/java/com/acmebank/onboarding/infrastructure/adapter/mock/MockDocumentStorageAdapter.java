@@ -1,6 +1,7 @@
 package com.acmebank.onboarding.infrastructure.adapter.mock;
 
 import com.acmebank.onboarding.application.port.out.DocumentStorage;
+import com.acmebank.onboarding.domain.exception.EntityNotFoundException;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
@@ -43,8 +44,7 @@ public class MockDocumentStorageAdapter implements DocumentStorage {
     log.info("MOCK: download - key={}", storageKey);
     byte[] data = store.get(storageKey);
     if (data == null) {
-      log.warn("MOCK: download - key={} not found, returning empty", storageKey);
-      return new byte[0];
+      throw new EntityNotFoundException("Document", storageKey);
     }
     return data;
   }
@@ -64,5 +64,10 @@ public class MockDocumentStorageAdapter implements DocumentStorage {
   /** Returns the current number of stored documents (visible for testing). */
   int size() {
     return store.size();
+  }
+
+  /** Clears all stored documents (for test isolation). */
+  void clear() {
+    store.clear();
   }
 }

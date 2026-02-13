@@ -1,6 +1,8 @@
 package com.acmebank.onboarding.infrastructure.config;
 
+import jakarta.validation.constraints.Positive;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 /**
@@ -8,25 +10,11 @@ import org.springframework.validation.annotation.Validated;
  *
  * <p>Bound from {@code http.client.*} in application.yml.
  *
- * @param connectTimeoutMs TCP connection timeout in milliseconds
- * @param readTimeoutMs read/response timeout in milliseconds
+ * @param connectTimeoutMs TCP connection timeout in milliseconds (default 5000)
+ * @param readTimeoutMs read/response timeout in milliseconds (default 10000)
  */
 @Validated
 @ConfigurationProperties(prefix = "http.client")
-public record HttpClientProperties(int connectTimeoutMs, int readTimeoutMs) {
-  /** Default connect timeout: 5 seconds. */
-  private static final int DEFAULT_CONNECT_TIMEOUT = 5_000;
-
-  /** Default read timeout: 10 seconds. */
-  private static final int DEFAULT_READ_TIMEOUT = 10_000;
-
-  /** Canonical constructor with defaults for unset values. */
-  public HttpClientProperties {
-    if (connectTimeoutMs <= 0) {
-      connectTimeoutMs = DEFAULT_CONNECT_TIMEOUT;
-    }
-    if (readTimeoutMs <= 0) {
-      readTimeoutMs = DEFAULT_READ_TIMEOUT;
-    }
-  }
-}
+public record HttpClientProperties(
+    @Positive @DefaultValue("5000") int connectTimeoutMs,
+    @Positive @DefaultValue("10000") int readTimeoutMs) {}

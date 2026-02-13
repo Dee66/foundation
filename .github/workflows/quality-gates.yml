@@ -1,10 +1,13 @@
 name: Quality Gates
 
+# Trigger: manual only (no automatic runs on push/PR to avoid Actions costs).
+# To re-enable automatic CI, replace workflow_dispatch with:
+#   push:
+#     branches: [main, develop]
+#   pull_request:
+#     branches: [main]
 on:
-  push:
-    branches: [main, develop]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -62,6 +65,14 @@ jobs:
 
       - name: Unit tests
         run: mvn test
+
+      - name: Publish test results
+        if: always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: Unit Tests
+          path: customer-onboarding/target/surefire-reports/*.xml
+          reporter: java-junit
 
       - name: Integration tests
         run: mvn failsafe:integration-test failsafe:verify
@@ -132,10 +143,76 @@ jobs:
           severity: 'HIGH,CRITICAL'
           exit-code: '0'
 
+  # ─── Gate 5: Container ─────────────────────────────────────────────────────
+  container:
+    name: Container Gate
+    needs: [test, security]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: customer-onboarding
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t customer-onboarding:${{ github.sha }} .
+
+      - name: Scan built image for vulnerabilities (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 'customer-onboarding:${{ github.sha }}'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '1'
+          format: 'table'
+
+      - name: Verify container starts
+        run: |
+          # Start a PostgreSQL container for the smoke test
+          docker network create smoke-net
+          docker run -d --name smoke-db --network smoke-net \
+            -e POSTGRES_DB=onboarding_smoke \
+            -e POSTGRES_USER=postgres \
+            -e POSTGRES_PASSWORD=postgres \
+            postgres:16-alpine
+          
+          # Wait for PostgreSQL to be ready
+          for i in $(seq 1 30); do
+            if docker exec smoke-db pg_isready -U postgres -d onboarding_smoke > /dev/null 2>&1; then
+              echo "PostgreSQL is ready"
+              break
+            fi
+            sleep 1
+          done
+          
+          # Start the application container against the real database
+          docker run -d --name smoke-test --network smoke-net \
+            -p 8080:8080 \
+            -e SPRING_PROFILES_ACTIVE=dev \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://smoke-db:5432/onboarding_smoke \
+            -e SPRING_DATASOURCE_USERNAME=postgres \
+            -e SPRING_DATASOURCE_PASSWORD=postgres \
+            customer-onboarding:${{ github.sha }}
+          
+          sleep 20
+          
+          # Check the application started successfully
+          if docker exec smoke-test wget -qO- http://localhost:8080/actuator/health/liveness; then
+            echo ""
+            echo "Smoke test PASSED: application started and health check responded"
+          else
+            echo "Smoke test FAILED: health check did not respond"
+            docker logs smoke-test
+            exit 1
+          fi
+          
+          docker stop smoke-test smoke-db
+          docker rm smoke-test smoke-db
+          docker network rm smoke-net
+
   # ─── Summary Gate ──────────────────────────────────────────────────────────
   gates-passed:
     name: All Quality Gates
-    needs: [test, quality, security]
+    needs: [test, quality, security, container]
     runs-on: ubuntu-latest
     if: always()
     steps:
@@ -143,11 +220,13 @@ jobs:
         run: |
           if [[ "${{ needs.test.result }}" != "success" ]] || \
              [[ "${{ needs.quality.result }}" != "success" ]] || \
-             [[ "${{ needs.security.result }}" != "success" ]]; then
+             [[ "${{ needs.security.result }}" != "success" ]] || \
+             [[ "${{ needs.container.result }}" != "success" ]]; then
             echo "❌ One or more quality gates failed"
-            echo "  Test:     ${{ needs.test.result }}"
-            echo "  Quality:  ${{ needs.quality.result }}"
-            echo "  Security: ${{ needs.security.result }}"
+            echo "  Test:      ${{ needs.test.result }}"
+            echo "  Quality:   ${{ needs.quality.result }}"
+            echo "  Security:  ${{ needs.security.result }}"
+            echo "  Container: ${{ needs.container.result }}"
             exit 1
           fi
           echo "✅ All quality gates passed"

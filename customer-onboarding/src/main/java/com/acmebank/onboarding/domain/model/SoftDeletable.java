@@ -14,13 +14,24 @@ public interface SoftDeletable {
   /** Returns the soft-deletion timestamp, or null if active. */
   Instant getDeletedAt();
 
+  /**
+   * Marks this entity as soft-deleted at the given instant.
+   *
+   * @param deletedAt the deletion timestamp
+   */
   void setDeletedAt(Instant deletedAt);
 
   /** Returns the user who performed the soft deletion, or null if active. */
   String getDeletedBy();
 
+  /**
+   * Records the user who performed the soft deletion.
+   *
+   * @param deletedBy username or system identifier
+   */
   void setDeletedBy(String deletedBy);
 
+  /** Returns {@code true} if this entity has been soft-deleted. */
   default boolean isDeleted() {
     return getDeletedAt() != null;
   }

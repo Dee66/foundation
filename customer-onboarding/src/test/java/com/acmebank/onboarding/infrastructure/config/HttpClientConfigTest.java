@@ -116,32 +116,4 @@ class HttpClientConfigTest {
     }
   }
 
-  @Nested
-  @DisplayName("HttpClientProperties")
-  class HttpClientPropertiesTests {
-
-    @Test
-    @DisplayName("uses provided timeout values")
-    void properties_usesProvidedValues() {
-      HttpClientProperties props = new HttpClientProperties(3000, 8000);
-      assertThat(props.connectTimeoutMs()).isEqualTo(3000);
-      assertThat(props.readTimeoutMs()).isEqualTo(8000);
-    }
-
-    @Test
-    @DisplayName("applies defaults for zero values")
-    void properties_appliesDefaultsForZero() {
-      HttpClientProperties props = new HttpClientProperties(0, 0);
-      assertThat(props.connectTimeoutMs()).isEqualTo(5000);
-      assertThat(props.readTimeoutMs()).isEqualTo(10000);
-    }
-
-    @Test
-    @DisplayName("applies defaults for negative values")
-    void properties_appliesDefaultsForNegative() {
-      HttpClientProperties props = new HttpClientProperties(-1, -1);
-      assertThat(props.connectTimeoutMs()).isEqualTo(5000);
-      assertThat(props.readTimeoutMs()).isEqualTo(10000);
-    }
-  }
 }

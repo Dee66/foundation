@@ -43,52 +43,5 @@ class VirusScannerTest {
       }
     }
 
-    @Nested
-    @DisplayName("Direct construction")
-    class DirectConstructionTests {
-
-      @Test
-      @DisplayName("construction_preservesAllFields")
-      void construction_allFields_preservesValues() {
-        var result = new VirusScanner.ScanResult(true, null, "TestScanner");
-
-        assertThat(result.clean()).isTrue();
-        assertThat(result.threatName()).isNull();
-        assertThat(result.scannerName()).isEqualTo("TestScanner");
-      }
-    }
-
-    @Nested
-    @DisplayName("Record semantics")
-    class RecordSemanticsTests {
-
-      @Test
-      @DisplayName("equality_sameFields_areEqual")
-      void equality_sameFields_areEqual() {
-        var a = VirusScanner.ScanResult.clean("ClamAV");
-        var b = VirusScanner.ScanResult.clean("ClamAV");
-
-        assertThat(a).isEqualTo(b);
-        assertThat(a.hashCode()).isEqualTo(b.hashCode());
-      }
-
-      @Test
-      @DisplayName("equality_differentFields_areNotEqual")
-      void equality_differentFields_areNotEqual() {
-        var a = VirusScanner.ScanResult.clean("ClamAV");
-        var b = VirusScanner.ScanResult.infected("Virus.X", "ClamAV");
-
-        assertThat(a).isNotEqualTo(b);
-      }
-
-      @Test
-      @DisplayName("equality_differentScannerName_areNotEqual")
-      void equality_differentScannerName_areNotEqual() {
-        var a = VirusScanner.ScanResult.clean("ClamAV");
-        var b = VirusScanner.ScanResult.clean("GuardDuty");
-
-        assertThat(a).isNotEqualTo(b);
-      }
-    }
   }
 }

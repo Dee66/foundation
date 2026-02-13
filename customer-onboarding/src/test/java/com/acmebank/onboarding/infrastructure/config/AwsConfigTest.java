@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.acmebank.onboarding.application.port.out.SecretsClient;
-import com.acmebank.onboarding.infrastructure.security.AwsSecretsManagerAdapter;
+import com.acmebank.onboarding.infrastructure.adapter.aws.AwsSecretsManagerAdapter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -86,26 +86,4 @@ class AwsConfigTest {
     }
   }
 
-  @Nested
-  @DisplayName("AwsProperties record")
-  class AwsPropertiesTests {
-
-    @Test
-    @DisplayName("binds region and endpoint correctly")
-    void awsProperties_bindsRegionAndEndpoint() {
-      var props = new AwsProperties("af-south-1", "http://localstack:4566");
-
-      assertThat(props.region()).isEqualTo("af-south-1");
-      assertThat(props.endpoint()).isEqualTo("http://localstack:4566");
-    }
-
-    @Test
-    @DisplayName("endpoint can be empty for production (uses default AWS endpoint)")
-    void awsProperties_endpointCanBeEmpty() {
-      var props = new AwsProperties("af-south-1", "");
-
-      assertThat(props.region()).isEqualTo("af-south-1");
-      assertThat(props.endpoint()).isEmpty();
-    }
-  }
 }

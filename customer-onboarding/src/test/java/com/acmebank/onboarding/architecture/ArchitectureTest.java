@@ -92,7 +92,6 @@ class ArchitectureTest {
               "org.springframework.context..")
           .because(
               "Domain must be framework-independent; Spring Data JPA auditing annotations are a known exception")
-          .allowEmptyShould(true)
           .check(classes);
     }
 
@@ -106,7 +105,6 @@ class ArchitectureTest {
           .dependOnClassesThat()
           .resideInAPackage("org.springframework.stereotype..")
           .because("Port interfaces should be plain Java (no @Component, @Service, etc.)")
-          .allowEmptyShould(true)
           .check(classes);
     }
   }
@@ -222,7 +220,6 @@ class ArchitectureTest {
           .orShould()
           .beAnnotatedWith(org.springframework.context.annotation.Configuration.class)
           .because("Domain classes must remain framework-independent")
-          .allowEmptyShould(true)
           .check(classes);
     }
 
@@ -263,7 +260,6 @@ class ArchitectureTest {
           .orShould()
           .beAnnotatedWith(org.springframework.stereotype.Service.class)
           .because("Port interfaces are plain Java - Spring wiring happens in infrastructure")
-          .allowEmptyShould(true)
           .check(classes);
     }
 
@@ -298,11 +294,7 @@ class ArchitectureTest {
           .resideInAnyPackage(
               BASE_PACKAGE + ".domain..",
               BASE_PACKAGE + ".application..",
-              BASE_PACKAGE + ".infrastructure..",
-              BASE_PACKAGE + ".api..",
-              BASE_PACKAGE + ".exception..",
-              BASE_PACKAGE + ".security..",
-              BASE_PACKAGE + ".validation..")
+              BASE_PACKAGE + ".infrastructure..")
           .because("All classes should belong to a recognized architectural layer")
           .check(classes);
     }

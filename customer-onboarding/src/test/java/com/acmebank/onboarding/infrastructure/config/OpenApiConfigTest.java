@@ -38,12 +38,9 @@ class OpenApiConfigTest {
     }
 
     @Test
-    @DisplayName("sets description mentioning core capabilities")
+    @DisplayName("sets concise description")
     void customerOnboardingOpenApi_hasDescription() {
-      assertThat(openApi.getInfo().getDescription())
-          .contains("identity verification")
-          .contains("biometric verification")
-          .contains("document capture");
+      assertThat(openApi.getInfo().getDescription()).isNotBlank().contains("Acmebank");
     }
 
     @Test
@@ -65,29 +62,10 @@ class OpenApiConfigTest {
   class ServerTests {
 
     @Test
-    @DisplayName("defines three server environments")
-    void customerOnboardingOpenApi_hasThreeServers() {
-      assertThat(openApi.getServers()).hasSize(3);
-    }
-
-    @Test
-    @DisplayName("includes localhost for development")
-    void customerOnboardingOpenApi_hasLocalhostServer() {
-      assertThat(openApi.getServers()).anyMatch(s -> s.getUrl().contains("localhost"));
-    }
-
-    @Test
-    @DisplayName("includes staging server")
-    void customerOnboardingOpenApi_hasStagingServer() {
-      assertThat(openApi.getServers())
-          .anyMatch(s -> s.getDescription().toLowerCase().contains("staging"));
-    }
-
-    @Test
-    @DisplayName("includes production server")
-    void customerOnboardingOpenApi_hasProductionServer() {
-      assertThat(openApi.getServers())
-          .anyMatch(s -> s.getDescription().toLowerCase().contains("production"));
+    @DisplayName("defines relative server URL for portability")
+    void customerOnboardingOpenApi_hasRelativeServerUrl() {
+      assertThat(openApi.getServers()).hasSize(1);
+      assertThat(openApi.getServers().getFirst().getUrl()).isEqualTo("/");
     }
   }
 
