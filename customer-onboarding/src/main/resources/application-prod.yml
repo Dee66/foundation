@@ -8,6 +8,14 @@
 
 server:
   port: 8080
+  error:
+    include-stacktrace: never
+    include-message: never
+
+# Actuator on separate port — not exposed to public load balancer
+management:
+  server:
+    port: 9090
 
 spring:
   datasource:
@@ -17,9 +25,10 @@ spring:
     hikari:
       maximum-pool-size: 100
       minimum-idle: 10
-      connection-timeout: 30000   # 30s
-      idle-timeout: 600000        # 10 min
-      max-lifetime: 1800000       # 30 min
+      connection-timeout: 5000      # 5s - fail fast under load, don't queue
+      idle-timeout: 600000           # 10 min
+      max-lifetime: 1800000          # 30 min
+      leak-detection-threshold: 60000  # 60s - alert on leaked connections
       data-source-properties:
         preparedStatementCacheQueries: 256
         prepareThreshold: 5
@@ -30,9 +39,10 @@ spring:
       hibernate:
         generate_statistics: false
 
-  devtools:
-    restart:
-      enabled: false
+# CORS - production origins (replace with actual production frontend URL)
+cors:
+  allowed-origins:
+    - https://onboarding.capitecbank.co.za
 
 logging:
   level:

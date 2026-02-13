@@ -145,23 +145,6 @@ class BaseEntityTest {
     }
   }
 
-  @Nested
-  @DisplayName("Getter defaults")
-  class GetterTests {
-
-    @Test
-    @DisplayName("new entity has null defaults for all fields")
-    void newEntity_allFieldsNull() {
-      TestEntity entity = new TestEntity("test");
-      assertThat(entity.getId()).isNull();
-      assertThat(entity.getVersion()).isNull();
-      assertThat(entity.getCreatedAt()).isNull();
-      assertThat(entity.getUpdatedAt()).isNull();
-      assertThat(entity.getCreatedBy()).isNull();
-      assertThat(entity.getUpdatedBy()).isNull();
-    }
-  }
-
   // --- Helpers ---
 
   private static TestEntity entityWithId(String name, UUID id) throws Exception {

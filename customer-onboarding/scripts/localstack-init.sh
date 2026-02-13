@@ -42,30 +42,6 @@ awslocal s3api put-bucket-versioning \
 echo "  ✓ S3 buckets created with versioning"
 
 # ---------------------------------------------------------------------------
-# SNS Topics
-# ---------------------------------------------------------------------------
-echo "Creating SNS topics..."
-
-awslocal sns create-topic --name "onboarding-events-dev" --region "$REGION"
-awslocal sns create-topic --name "onboarding-notifications-dev" --region "$REGION"
-
-echo "  ✓ SNS topics created"
-
-# ---------------------------------------------------------------------------
-# SQS Queues
-# ---------------------------------------------------------------------------
-echo "Creating SQS queues..."
-
-awslocal sqs create-queue --queue-name "onboarding-verification-dev" --region "$REGION"
-awslocal sqs create-queue --queue-name "onboarding-notifications-dev" --region "$REGION"
-
-# Dead-letter queues
-awslocal sqs create-queue --queue-name "onboarding-verification-dlq-dev" --region "$REGION"
-awslocal sqs create-queue --queue-name "onboarding-notifications-dlq-dev" --region "$REGION"
-
-echo "  ✓ SQS queues created (with DLQs)"
-
-# ---------------------------------------------------------------------------
 # Secrets Manager
 # ---------------------------------------------------------------------------
 echo "Creating secrets..."

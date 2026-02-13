@@ -7,8 +7,10 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("SaIdNumberValidator")
 class SaIdNumberValidatorTest {
 
   private Validator validator;

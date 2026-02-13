@@ -35,7 +35,8 @@ public class MockCustomerInformationServiceAdapter implements CustomerInformatio
             : idNumber);
 
     if (idNumber != null && idNumber.endsWith("1111")) {
-      return Optional.of(new CustomerReference("CIF-MOCK-" + idNumber.substring(0, 6), true));
+      String prefix = idNumber.length() >= 6 ? idNumber.substring(0, 6) : idNumber;
+      return Optional.of(new CustomerReference("CIF-MOCK-" + prefix, true));
     }
     return Optional.empty();
   }

@@ -1,7 +1,7 @@
 package com.capitec.onboarding.infrastructure.config;
 
 import com.capitec.onboarding.application.port.out.SecretsClient;
-import com.capitec.onboarding.infrastructure.security.AwsSecretsManagerAdapter;
+import com.capitec.onboarding.infrastructure.adapter.aws.AwsSecretsManagerAdapter;
 import java.net.URI;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

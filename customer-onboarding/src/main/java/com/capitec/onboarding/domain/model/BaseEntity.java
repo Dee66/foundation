@@ -51,9 +51,7 @@ public abstract class BaseEntity {
   @Column(name = "updated_by", nullable = false)
   private String updatedBy;
 
-  protected BaseEntity() {
-    // JPA requires a no-arg constructor
-  }
+  protected BaseEntity() {}
 
   public UUID getId() {
     return id;

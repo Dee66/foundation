@@ -1,7 +1,8 @@
-# Developer Onboarding Guide
+# Developer Guide
 
-**Audience**: Developers joining the team  
-**Last updated**: 2026-02-12
+**Audience**: New developers joining the team
+**Last updated**: 2026-02-13
+**Prerequisite**: Read [ARCHITECTURE.md](ARCHITECTURE.md) first
 
 ---
 
@@ -9,352 +10,426 @@
 
 ### Prerequisites
 
-| Tool | Version | Check |
-|------|---------|-------|
-| Java | 21+ (Temurin recommended) | `java -version` |
-| Maven | 3.8+ | `mvn -version` |
-| Docker | Latest | `docker --version` (for PostgreSQL, LocalStack) |
-| Git | Latest | `git --version` |
+- Java 21 (Eclipse Temurin recommended)
+- Maven 3.8+ (3.9.12 verified)
+- Docker Desktop (for PostgreSQL + LocalStack)
+- VS Code with Java extension pack (or IntelliJ)
 
-### Build & Test
+### First Run
 
 ```bash
+# 1. Start infrastructure
 cd customer-onboarding
-mvn clean verify          # Full build: compile + test + coverage + static analysis
-mvn clean test            # Tests only (faster)
-mvn spotless:apply        # Auto-fix formatting violations
+docker compose up -d
+
+# 2. Verify build (682 tests)
+mvn clean verify
+
+# 3. Run the application
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
+
+# 4. Verify it's alive
+curl http://localhost:8080/actuator/health
 ```
 
-**Expected output**: 408 tests, 0 failures, BUILD SUCCESS.
+VS Code: Press **F5** — launch.json is pre-configured with the dev profile and database credentials.
 
-### Run Locally
+### Swagger UI
+
+Once running: [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
+
+No endpoints exist yet — you'll see the OpenAPI shell only.
+
+---
+
+## Build Commands
+
+| Command | Purpose |
+|---------|---------|
+| `mvn clean verify` | Full build: compile, test, coverage, format, static analysis |
+| `mvn test` | Tests only (464 tests, JaCoCo enforced at 90%) |
+| `mvn spotless:apply` | Auto-format code (google-java-format) |
+| `mvn spotless:check` | Check formatting without modifying files |
+| `mvn verify -Psecurity-check` | OWASP dependency-check (CVSS >= 7 fails) |
+| `docker compose up -d` | Start PostgreSQL 16 + LocalStack 3 |
+| `docker compose down -v` | Stop and remove data volumes |
+
+### Build Pipeline Breakdown
+
+```
+mvn clean verify
+├── enforcer        → Java 21+, Maven 3.8+, no banned deps
+├── license         → Dependency license whitelist
+├── compile         → javac -parameters
+├── test            → 464 JUnit 5 tests
+├── jacoco          → 90% line coverage minimum
+├── spotless        → google-java-format 1.34.1
+├── spotbugs        → Static bug detection
+├── pmd             → Code quality rules
+└── package         → Fat JAR
+```
+
+---
+
+## Package Structure
+
+```
+com.capitec.onboarding
+├── application/
+│   └── port/
+│       ├── in/                    # Inbound ports — awaiting Day 1
+│       └── out/                   # 8 outbound port interfaces
+├── domain/
+│   ├── exception/                 # DomainException (sealed), EntityNotFoundException (final)
+│   └── model/                     # BaseEntity, SoftDeletable
+└── infrastructure/
+    ├── adapter/
+    │   ├── aws/                   # AwsSecretsManagerAdapter (conditional on aws.region)
+    │   └── mock/                  # 8 dev-profile mock adapters
+    ├── config/                    # 9 Spring config classes
+    ├── logging/                   # AuditEvent, AuditLogger, PiiMaskingConverter
+    ├── security/                  # AuthenticationContext, SecurityContextHolder
+    ├── validation/                # @SaIdNumber, @SaPhoneNumber + validators
+    └── web/                       # Filters, response envelopes, versioning
+        └── exception/             # ApiExceptionHandler
+```
+
+### Where to Put Things
+
+| What you're building | Package |
+|---------------------|---------|
+| Use case / application service | `application.service` |
+| Inbound port interface | `application.port.in` |
+| Outbound port interface | `application.port.out` |
+| Domain entity / value object | `domain.model` |
+| Domain exception | `domain.exception` (update sealed `permits`) |
+| REST controller | `infrastructure.web` |
+| External service adapter | `infrastructure.adapter.<provider>` |
+| Mock adapter (dev) | `infrastructure.adapter.mock` |
+| Spring configuration | `infrastructure.config` |
+| Custom validator | `infrastructure.validation` |
+
+ArchUnit enforces these boundaries on every build. Violations fail the build.
+
+---
+
+## How-To Guides
+
+### Add a New Outbound Port
+
+1. Create the interface in `application.port.out`:
+
+```java
+public interface CreditCheckService {
+    CreditScore check(String idNumber);
+}
+```
+
+2. Create a mock adapter in `infrastructure.adapter.mock`:
+
+```java
+@Component
+@Profile("dev")
+public class MockCreditCheckAdapter implements CreditCheckService {
+    @Override
+    public CreditScore check(String idNumber) {
+        return new CreditScore(750, "GOOD");
+    }
+}
+```
+
+3. Create a contract test in `test/.../application/`:
+
+```java
+class CreditCheckServiceTest {
+    @Test
+    void check_validId_returnsScore() { ... }
+
+    @Test
+    void check_unknownId_throwsEntityNotFoundException() { ... }
+}
+```
+
+### Add a New Domain Exception
+
+`DomainException` is sealed. You must update the `permits` clause:
+
+```java
+// In DomainException.java — add your new exception to permits
+public sealed class DomainException extends RuntimeException
+    permits EntityNotFoundException, YourNewException {
+```
+
+Then create the new exception:
+
+```java
+public final class YourNewException extends DomainException {
+    public YourNewException(String message) {
+        super("YOUR_ERROR_CODE", message);
+    }
+}
+```
+
+Then add the handler mapping in `ApiExceptionHandler`:
+
+```java
+@ExceptionHandler(YourNewException.class)
+public ResponseEntity<ErrorResponse> handleYourException(
+        YourNewException ex, WebRequest request) {
+    return respond(HttpStatus.CONFLICT, "Your Error", ex.getMessage(), request);
+}
+```
+
+### Add a New REST Controller
+
+```java
+@RestController
+@ApiVersion(1)
+@RequestMapping("/customers")
+public class CustomerController {
+
+    @GetMapping("/{id}")
+    public ApiResponse<CustomerDto> getCustomer(@PathVariable UUID id) {
+        // call use case
+        return ApiResponse.success(dto);
+    }
+}
+```
+
+This produces endpoints under `/api/v1/customers/`. Error handling, correlation IDs, logging, and OWASP headers are applied automatically by the filter chain.
+
+### Add a Flyway Migration
+
+Create a new file in `src/main/resources/db/migration/`:
+
+```
+V002__create_customer_table.sql
+```
+
+Naming: `V###__description.sql`. Sequential numbering. Never modify existing migrations.
+
+### Add a Custom Validator
+
+1. Create the annotation in `infrastructure.validation`:
+
+```java
+@Documented
+@Constraint(validatedBy = MyValidator.class)
+@Target({FIELD, PARAMETER})
+@Retention(RUNTIME)
+public @interface MyConstraint {
+    String message() default "{my.constraint.message}";
+    Class<?>[] groups() default {};
+    Class<? extends Payload>[] payload() default {};
+}
+```
+
+2. Create the validator:
+
+```java
+public class MyValidator implements ConstraintValidator<MyConstraint, String> {
+    private static final Pattern PATTERN = Pattern.compile("...");
+
+    @Override
+    public boolean isValid(String value, ConstraintValidatorContext ctx) {
+        return value == null || PATTERN.matcher(value).matches();
+    }
+}
+```
+
+3. Add the message to `ValidationMessages.properties`.
+
+
+
+---
+
+## Testing
+
+### Conventions
+
+- **Framework**: JUnit 5 + AssertJ (use `assertThat`, never `assertEquals`)
+- **Naming**: `methodName_scenario_expectedBehavior()`
+- **Grouping**: `@Nested` + `@DisplayName` for logical test organization
+- **Coverage**: JaCoCo 90% line minimum (build fails below this)
+- **No `@Disabled`**: Fix or delete broken tests
+
+### Test Types
+
+| Type | Location | What it tests |
+|------|----------|--------------|
+| Unit tests | `test/.../domain/`, `test/.../infrastructure/` | Individual classes in isolation |
+| Contract tests | `test/.../application/` | Port interface contracts |
+| Architecture tests | `test/.../architecture/` | 18 ArchUnit hexagonal rules |
+| Integration tests | `test/.../infrastructure/` | Spring context, filter chains |
+| Config tests | `test/.../infrastructure/config/` | YAML profile validation |
+| Migration tests | `test/.../infrastructure/` | Flyway + Testcontainers PostgreSQL |
+
+### Running Tests
 
 ```bash
-# Start PostgreSQL + LocalStack
-docker-compose up -d
+# All tests
+mvn test
 
-# Run the application
-mvn spring-boot:run -Dspring-boot.run.profiles=dev
+# Single test class
+mvn test -Dtest=ApiExceptionHandlerTest
+
+# Single test method
+mvn test -Dtest=ApiExceptionHandlerTest#handleDomainException_returnsHttp400
+
+# Skip Docker-dependent tests (FlywayMigrationTest)
+# These skip automatically via @Testcontainers(disabledWithoutDocker=true)
 ```
 
-The app starts on `http://localhost:8080`:
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
-- Health check: `http://localhost:8080/actuator/health`
-- Metrics: `http://localhost:8080/actuator/metrics`
-
----
-
-## Project Structure
-
-```
-customer-onboarding/
-├── pom.xml                           # Maven config, all dependencies
-├── spotbugs-exclude.xml              # SpotBugs suppressions
-├── src/
-│   ├── main/
-│   │   ├── java/com/capitec/onboarding/
-│   │   │   ├── api/                  # API versioning, response DTOs
-│   │   │   ├── application/          # Use cases, ports (in/out)
-│   │   │   ├── domain/              # Entities, exceptions, events
-│   │   │   ├── infrastructure/      # Spring config, adapters, web
-│   │   │   └── security/            # Auth context abstractions
-│   │   └── resources/
-│   │       ├── application.yml       # Base config
-│   │       ├── application-dev.yml   # Dev profile overrides
-│   │       ├── application-staging.yml
-│   │       ├── application-prod.yml
-│   │       └── db/migration/         # Flyway SQL migrations
-│   └── test/
-│       ├── java/com/capitec/onboarding/
-│       │   ├── architecture/         # ArchUnit rules (18 tests)
-│       │   ├── domain/               # Domain model tests
-│       │   ├── infrastructure/       # Adapter, config, web tests
-│       │   └── validation/           # Custom validator tests
-│       └── resources/
-│           └── application.yml       # Test config (H2 in-memory)
-└── docs/
-    ├── adr/                          # Architecture Decision Records
-    ├── ARCHITECTURE.md               # Technical architecture overview
-    ├── EXECUTIVE_SUMMARY.md          # Management summary
-    └── mental_model.md               # AI agent context file
-```
-
----
-
-## Architecture Rules (Must Know)
-
-The build **enforces** hexagonal architecture via ArchUnit. These will break your build if violated:
-
-### 1. Layer Dependencies
-
-```
-Domain  ←——  Application  ←——  Infrastructure
-  ↑              ↑
-  │              │
-  └──────────────┘
-       (allowed)
-```
-
-- **Domain** (`domain/`) → can import nothing outside domain
-- **Application** (`application/`) → can import domain only
-- **Infrastructure** (`infrastructure/`) → can import application + domain
-
-**Common violation**: importing a Spring annotation in a domain class.
+### Writing a Test
 
 ```java
-// ❌ WRONG — Spring annotation in domain
-package com.capitec.onboarding.domain.model;
-import org.springframework.stereotype.Component;  // Will fail ArchUnit
-
-// ✅ RIGHT — pure Java in domain
-package com.capitec.onboarding.domain.model;
-import jakarta.persistence.Entity;  // JPA is allowed (persistence annotations)
-```
-
-### 2. Port Purity
-
-Application ports (`application/port/in/` and `application/port/out/`) must be pure Java interfaces — no Spring annotations.
-
-```java
-// ❌ WRONG
-@Repository
-public interface CustomerRepository { ... }
-
-// ✅ RIGHT
-public interface CustomerRepository { ... }
-// Implementation in infrastructure/ can use @Repository
-```
-
-### 3. Controller Placement
-
-`@RestController` can only exist in `infrastructure.web`.
-
----
-
-## How To: Common Tasks
-
-### Add a new outbound integration
-
-1. Define the port interface in `application/port/out/`:
-   ```java
-   public interface CreditCheckService {
-       CreditCheckResult check(String idNumber);
-       record CreditCheckResult(boolean approved, int score) {}
-   }
-   ```
-
-2. Create a mock adapter in `infrastructure/adapter/mock/`:
-   ```java
-   @Component
-   @Profile("dev")
-   public class MockCreditCheckAdapter implements CreditCheckService {
-       @Override
-       public CreditCheckResult check(String idNumber) {
-           return new CreditCheckResult(true, 750);
-       }
-   }
-   ```
-
-3. Create the real adapter (later) in `infrastructure/adapter/`:
-   ```java
-   @Component
-   @Profile("!dev")
-   public class HttpCreditCheckAdapter implements CreditCheckService { ... }
-   ```
-
-### Add a new domain exception
-
-1. Extend `DomainException` in `domain/exception/`:
-   ```java
-   public class CreditCheckFailedException extends DomainException {
-       public CreditCheckFailedException(String reason) {
-           super("CREDIT_CHECK_FAILED", reason);
-       }
-   }
-   ```
-
-2. Add handler mapping in `ApiExceptionHandler` (infrastructure layer)
-
-3. Write tests in `domain/exception/DomainExceptionTest`
-
-### Add a Flyway migration
-
-Create a file in `src/main/resources/db/migration/`:
-
-```
-V007__description_of_change.sql
-```
-
-**Naming rules**:
-- `V` prefix + sequential number + `__` + description
-- Use `IF NOT EXISTS` / `IF EXISTS` for safety
-- Never modify an existing migration file
-
-### Add a custom validator
-
-1. Create annotation in `infrastructure/validation/`:
-   ```java
-   @Target({ElementType.FIELD})
-   @Retention(RetentionPolicy.RUNTIME)
-   @Constraint(validatedBy = MyValidator.class)
-   public @interface MyValidation { ... }
-   ```
-
-2. Create validator class implementing `ConstraintValidator`
-
-3. Write tests (see existing `SaIdNumberValidatorTest` for patterns)
-
----
-
-## Testing Conventions
-
-### Test Structure
-
-```java
-@DisplayName("ClassName")
-class ClassNameTest {
+class CustomerServiceTest {
 
     @Nested
-    @DisplayName("methodName")
-    class MethodNameTests {
+    @DisplayName("createCustomer")
+    class CreateCustomer {
 
         @Test
-        @DisplayName("scenario description")
-        void methodName_scenario_expectedBehavior() {
+        void createCustomer_validInput_returnsCustomer() {
             // Arrange
+            var input = new CreateCustomerCommand("John", "Doe");
+
             // Act
+            var result = service.createCustomer(input);
+
             // Assert
+            assertThat(result.firstName()).isEqualTo("John");
+        }
+
+        @Test
+        void createCustomer_nullName_throwsDomainException() {
+            assertThatThrownBy(() -> service.createCustomer(null))
+                .isInstanceOf(DomainException.class);
         }
     }
 }
 ```
 
-### Test Naming
-
-`methodName_scenario_expectedBehavior()`
-
-Examples:
-- `save_newEntity_persistsAndGeneratesId()`
-- `validate_nullInput_throwsIllegalArgument()`
-- `findById_nonExistent_returnsEmpty()`
-
-### Test Types
-
-| Type | Location | Annotation | Speed |
-|------|----------|-----------|-------|
-| Unit tests | `*Test.java` | `@DisplayName` | Fast (~ms) |
-| Integration tests | `*IntegrationTest.java` | `@SpringBootTest` | Slow (~s) |
-| Architecture tests | `ArchitectureTest.java` | ArchUnit imports | Fast (~ms) |
-
-### Assertions
-
-Use **AssertJ** (not JUnit assertions):
-
-```java
-// ✅ RIGHT
-assertThat(result).isNotNull();
-assertThat(list).hasSize(3).contains(expected);
-assertThatThrownBy(() -> method()).isInstanceOf(IllegalArgumentException.class);
-
-// ❌ WRONG
-assertEquals(expected, actual);
-assertNotNull(result);
-```
-
 ---
 
-## Code Quality Gates
+## Configuration
 
-These run automatically on `mvn verify`:
+### Spring Profiles
 
-| Tool | What It Checks | Fix |
-|------|---------------|-----|
-| **Spotless** | Code formatting | `mvn spotless:apply` |
-| **SpotBugs** | Common bug patterns | Fix the code |
-| **PMD** | Best practices, error-prone patterns | Fix the code |
-| **JaCoCo** | Code coverage ≥ 50% | Write more tests |
-| **Enforcer** | Java 21+, Maven 3.8+, clean deps | Fix environment |
+| Profile | Use | Activated by |
+|---------|-----|-------------|
+| (none) | Base config | Always loaded |
+| `dev` | Local development | `SPRING_PROFILES_ACTIVE=dev` or launch.json |
+| `staging` | Pre-production | Environment variable |
+| `prod` | Production | Environment variable |
+| `test` | Unit tests | `@SpringBootTest` or test `application.yml` |
 
-### Coverage
+### Key Configuration Properties
 
-Current threshold: **50%** (target: 80% once business logic lands).  
-JaCoCo report: `target/site/jacoco/index.html` after `mvn verify`.
+| Property | Base | Dev | Staging | Prod |
+|----------|------|-----|---------|------|
+| `server.port` | 8080 | 8080 | 8080 | 8080 |
+| `management.server.port` | — | — | 9090 | 9090 |
+| `spring.threads.virtual.enabled` | true | — | — | — |
+| `spring.datasource.hikari.maximum-pool-size` | — | 10 | 50 | 100 |
+| `cors.allowed-origins` | [] | localhost:3000 | staging domain | capitecbank.co.za |
+| `aws.region` | — | af-south-1 | (real) | (real) |
+| `aws.endpoint` | — | localhost:4566 | (real) | (real) |
 
----
+### Environment Variables
 
-## Configuration Properties
-
-All config lives in `application.yml` (base) with profile-specific overrides.
-
-### Key Properties
-
-| Property | Default | Description |
-|----------|---------|-------------|
-| `server.port` | 8080 | HTTP port |
-| `spring.threads.virtual.enabled` | true | Java 21 virtual threads |
-| `spring.jpa.open-in-view` | false | OSIV disabled (best practice) |
-| `http.client.connect-timeout-ms` | 5000 | Outbound HTTP connect timeout |
-| `http.client.read-timeout-ms` | 10000 | Outbound HTTP read timeout |
-| `aws.region` | af-south-1 | AWS region |
-| `aws.endpoint` | (empty) | LocalStack override URL |
-
-### Environment Variables (Production)
+Required at runtime (not in dev — launch.json provides them):
 
 | Variable | Purpose |
 |----------|---------|
-| `DATABASE_URL` | PostgreSQL JDBC URL |
-| `DATABASE_USERNAME` | DB username |
-| `DATABASE_PASSWORD` | DB password |
-| `SPRING_PROFILES_ACTIVE` | Active profile (dev/staging/prod) |
+| `DATABASE_URL` | JDBC connection string |
+| `DATABASE_USERNAME` | Database user |
+| `DATABASE_PASSWORD` | Database password |
+| `SPRING_PROFILES_ACTIVE` | Active profile |
 
 ---
 
-## Git Conventions
+## Code Standards (Enforced)
 
-### Branch Strategy
-- `master` — current development
-- `speculative-patterns` — preserved pre-simplification code (534 tests, reference only)
+| Rule | Enforcement |
+|------|------------|
+| google-java-format | Spotless (build fails on violation) |
+| No field injection | ArchUnit rule |
+| No Spring in domain | ArchUnit rule |
+| No raw types | PMD |
+| Max method length 50 lines | PMD |
+| Max class length 300 lines | PMD |
+| Cyclomatic complexity < 15 | PMD |
+| No `System.out.println` | SpotBugs |
+| No suppressed warnings without comment | PMD |
+| Constructor injection only | Convention (no `@Autowired` on fields) |
 
-### Commit Messages
-
-Format: `type: description`
-
-| Type | Use |
-|------|-----|
-| `feat:` | New feature/capability |
-| `fix:` | Bug fix |
-| `style:` | Formatting, no code change |
-| `refactor:` | Code restructuring |
-| `test:` | Adding/fixing tests |
-| `docs:` | Documentation |
-| `chore:` | Build/tooling changes |
-| `simplify:` | Removing speculative code |
+Run `mvn spotless:apply` before committing to auto-format.
 
 ---
 
-## What NOT To Do
+## Docker
 
-These are project-level rules, not just suggestions. Read `AGENTS.md` for the full list.
+### Local Development
 
-1. **Do NOT create business domain classes** (Customer, Application, Document) until Day 1 spec
-2. **Do NOT hard-code business constants** (age limits, amounts, status values)
-3. **Do NOT design API endpoints** until the product spec defines them
-4. **Do NOT design database schema** until the domain model is agreed
-5. **Do NOT make architectural decisions** without an ADR — document options, present to team
-6. **Do NOT use `@Autowired` field injection** — use constructor injection
-7. **Do NOT use `System.out.println`** — use SLF4J via `@Slf4j` or `LoggerFactory`
-8. **Do NOT suppress warnings** without an explanatory comment
-9. **Do NOT commit `@Disabled` tests** — fix or delete them
+```bash
+docker compose up -d          # Start PostgreSQL + LocalStack
+docker compose logs -f        # Follow logs
+docker compose down -v        # Stop and clean volumes
+```
+
+### Building the Application Image
+
+```bash
+docker build -t customer-onboarding .
+docker run -p 8080:8080 \
+  -e DATABASE_URL=jdbc:postgresql://host.docker.internal:5432/onboarding_dev \
+  -e DATABASE_USERNAME=postgres \
+  -e DATABASE_PASSWORD=postgres \
+  -e SPRING_PROFILES_ACTIVE=dev \
+  customer-onboarding
+```
+
+The Dockerfile uses a 3-stage build:
+1. **Build** (Temurin JDK 21): Maven compile + test
+2. **JRE** (Temurin JDK 21): jlink custom runtime (~80MB)
+3. **Runtime** (Alpine 3.21): Non-root user, ZGC, 75% RAM
 
 ---
 
-## Key Files to Read First
+## Documentation
 
-| File | Why |
-|------|-----|
-| `AGENTS.md` | AI agent guidelines and decision framework |
-| `docs/adr/ADR-001` through `ADR-005` | Pending architectural decisions |
-| `ApiExceptionHandler.java` | How all errors are handled |
-| `ArchitectureTest.java` | The 18 rules that enforce architecture |
-| `BaseEntity.java` | How all entities get their ID, audit, versioning |
-| `application.yml` | All configuration in one place |
+| Document | Purpose |
+|----------|---------|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture overview, package map, cross-cutting concerns |
+| [TECHNICAL-OVERVIEW.md](TECHNICAL-OVERVIEW.md) | Deep technical reference for all components |
+| [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) | This file -- onboarding and how-to guides |
+| [mental_model.md](mental_model.md) | AI agent context document (source of truth for repo state) |
+| [checklist.md](checklist.md) | Implementation checklist and progress tracking |
+| [adr/](adr/) | Architecture Decision Records (5 ADRs) |
+
+---
+
+## Troubleshooting
+
+### Build fails with Spotless error
+```bash
+mvn spotless:apply   # Auto-fix formatting
+mvn verify           # Rebuild
+```
+
+### FlywayMigrationTest skipped
+This test requires Docker. It skips gracefully via `@Testcontainers(disabledWithoutDocker = true)`. Start Docker Desktop to run it.
+
+### Port 5432 already in use
+```bash
+docker compose down
+docker compose up -d
+```
+Or check for other PostgreSQL instances: `netstat -ano | findstr 5432` (Windows).
+
+### JaCoCo coverage below 90%
+Check the report at `target/site/jacoco/index.html` after `mvn verify`. Every public method needs at least a happy-path test.
+
+### ArchUnit test fails
+You likely placed a class in the wrong package. Check [ARCHITECTURE.md](ARCHITECTURE.md) package map and the "Where to Put Things" table above.

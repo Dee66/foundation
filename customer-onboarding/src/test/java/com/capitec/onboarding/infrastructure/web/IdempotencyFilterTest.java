@@ -5,7 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.capitec.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
 import com.capitec.onboarding.infrastructure.adapter.mock.MockIdempotencyStoreAdapter;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.servlet.http.HttpServletResponse;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -20,18 +23,27 @@ class IdempotencyFilterTest {
 
   private MockIdempotencyStoreAdapter store;
   private IdempotencyFilter filter;
+  private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
   @BeforeEach
   void setUp() {
     store = new MockIdempotencyStoreAdapter();
-    filter = new IdempotencyFilter(store);
+    filter = new IdempotencyFilter(store, objectMapper);
   }
 
   @Test
   @DisplayName("constructor rejects null store")
-  void constructor_nullStore_throwsIllegalArgument() {
-    assertThatThrownBy(() -> new IdempotencyFilter(null))
-        .isInstanceOf(IllegalArgumentException.class)
+  void constructor_nullStore_throwsNullPointerException() {
+    assertThatThrownBy(() -> new IdempotencyFilter(null, objectMapper))
+        .isInstanceOf(NullPointerException.class)
+        .hasMessageContaining("must not be null");
+  }
+
+  @Test
+  @DisplayName("constructor rejects null objectMapper")
+  void constructor_nullObjectMapper_throwsNullPointerException() {
+    assertThatThrownBy(() -> new IdempotencyFilter(store, null))
+        .isInstanceOf(NullPointerException.class)
         .hasMessageContaining("must not be null");
   }
 
@@ -134,6 +146,35 @@ class IdempotencyFilterTest {
     }
 
     @Test
+    @DisplayName("rejects key with special characters")
+    void doFilter_keyWithSpecialChars_returns400() throws Exception {
+      MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/test");
+      request.addHeader(IdempotencyFilter.IDEMPOTENCY_KEY_HEADER, "key with spaces!");
+      MockHttpServletResponse response = new MockHttpServletResponse();
+      MockFilterChain chain = new MockFilterChain();
+
+      filter.doFilterInternal(request, response, chain);
+
+      assertThat(response.getStatus()).isEqualTo(HttpServletResponse.SC_BAD_REQUEST);
+      assertThat(chain.getRequest()).isNull();
+    }
+
+    @Test
+    @DisplayName("accepts UUID-style idempotency key")
+    void doFilter_uuidKey_accepted() throws Exception {
+      String key = "550e8400-e29b-41d4-a716-446655440000";
+      MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/test");
+      request.addHeader(IdempotencyFilter.IDEMPOTENCY_KEY_HEADER, key);
+      MockHttpServletResponse response = new MockHttpServletResponse();
+      MockFilterChain chain = new MockFilterChain();
+
+      filter.doFilterInternal(request, response, chain);
+
+      // Key was accepted (either stored or chain invoked)
+      assertThat(response.getStatus()).isNotEqualTo(HttpServletResponse.SC_BAD_REQUEST);
+    }
+
+    @Test
     @DisplayName("returns cached response for duplicate key")
     void doFilter_duplicateKey_returnsCachedResponse() throws Exception {
       String key = "test-key-123";
@@ -141,7 +182,7 @@ class IdempotencyFilterTest {
       // First store a completed record
       IdempotencyRecord record = IdempotencyRecord.inProgress(key, "/api/test", "POST", "hash");
       store.tryStore(record);
-      store.updateResponse(key, 201, "{\"id\":\"abc\"}");
+      store.updateResponse(key, 201, "{\"id\":\"abc\"}", "hash");
 
       // Make a request with the same key
       MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/test");
@@ -192,6 +233,26 @@ class IdempotencyFilterTest {
       // Verify the key was stored
       assertThat(store.find(key)).isPresent();
     }
+
+    @Test
+    @DisplayName("error response matches ErrorResponse JSON shape")
+    void doFilter_keyTooLong_producesErrorResponseShape() throws Exception {
+      MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/test");
+      request.addHeader(IdempotencyFilter.IDEMPOTENCY_KEY_HEADER, "x".repeat(129));
+      MockHttpServletResponse response = new MockHttpServletResponse();
+      MockFilterChain chain = new MockFilterChain();
+
+      filter.doFilterInternal(request, response, chain);
+
+      String body = response.getContentAsString();
+      assertThat(response.getContentType()).isEqualTo("application/json");
+      assertThat(body).contains("\"timestamp\":");
+      assertThat(body).contains("\"status\":400");
+      assertThat(body).contains("\"error\":\"Bad Request\"");
+      assertThat(body).contains("\"message\":");
+      assertThat(body).contains("\"path\":\"/api/test\"");
+      assertThat(body).contains("\"fieldErrors\":[]");
+    }
   }
 
   @Nested
@@ -206,6 +267,62 @@ class IdempotencyFilterTest {
 
       String hash = filter.hashRequestBody(wrapper);
       assertThat(hash).isEmpty();
+    }
+
+    @Test
+    @DisplayName("returns consistent SHA-256 hash for same content")
+    void hashRequestBody_sameContent_returnsSameHash() throws Exception {
+      String body = "{\"name\":\"test\"}";
+
+      MockHttpServletRequest request1 = new MockHttpServletRequest("POST", "/api/test");
+      request1.setContent(body.getBytes(StandardCharsets.UTF_8));
+      ContentCachingRequestWrapper wrapper1 = new ContentCachingRequestWrapper(request1);
+      // Force the content to be cached by reading the input stream
+      wrapper1.getInputStream().readAllBytes();
+
+      MockHttpServletRequest request2 = new MockHttpServletRequest("POST", "/api/test");
+      request2.setContent(body.getBytes(StandardCharsets.UTF_8));
+      ContentCachingRequestWrapper wrapper2 = new ContentCachingRequestWrapper(request2);
+      wrapper2.getInputStream().readAllBytes();
+
+      String hash1 = filter.hashRequestBody(wrapper1);
+      String hash2 = filter.hashRequestBody(wrapper2);
+
+      assertThat(hash1).isNotEmpty().isEqualTo(hash2);
+    }
+
+    @Test
+    @DisplayName("returns different hash for different content")
+    void hashRequestBody_differentContent_returnsDifferentHash() throws Exception {
+      MockHttpServletRequest request1 = new MockHttpServletRequest("POST", "/api/test");
+      request1.setContent("{\"a\":1}".getBytes(StandardCharsets.UTF_8));
+      ContentCachingRequestWrapper wrapper1 = new ContentCachingRequestWrapper(request1);
+      wrapper1.getInputStream().readAllBytes();
+
+      MockHttpServletRequest request2 = new MockHttpServletRequest("POST", "/api/test");
+      request2.setContent("{\"a\":2}".getBytes(StandardCharsets.UTF_8));
+      ContentCachingRequestWrapper wrapper2 = new ContentCachingRequestWrapper(request2);
+      wrapper2.getInputStream().readAllBytes();
+
+      String hash1 = filter.hashRequestBody(wrapper1);
+      String hash2 = filter.hashRequestBody(wrapper2);
+
+      assertThat(hash1).isNotEmpty();
+      assertThat(hash2).isNotEmpty();
+      assertThat(hash1).isNotEqualTo(hash2);
+    }
+
+    @Test
+    @DisplayName("returns 64-character hex string (SHA-256)")
+    void hashRequestBody_withContent_returns64CharHex() throws Exception {
+      MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/test");
+      request.setContent("test body".getBytes(StandardCharsets.UTF_8));
+      ContentCachingRequestWrapper wrapper = new ContentCachingRequestWrapper(request);
+      wrapper.getInputStream().readAllBytes();
+
+      String hash = filter.hashRequestBody(wrapper);
+
+      assertThat(hash).hasSize(64).matches("^[0-9a-f]+$");
     }
   }
 }

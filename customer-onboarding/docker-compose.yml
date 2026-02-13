@@ -37,13 +37,13 @@ services:
       - onboarding-net
 
   # -------------------------------------------------------------------------
-  # LocalStack — AWS service mocks (S3, SQS, SNS, Secrets Manager)
+  # LocalStack — AWS service mocks (S3, Secrets Manager)
   # -------------------------------------------------------------------------
   localstack:
     image: localstack/localstack:3
     container_name: onboarding-localstack
     environment:
-      SERVICES: s3,sns,sqs,secretsmanager
+      SERVICES: s3,secretsmanager
       DEFAULT_REGION: af-south-1
     ports:
       - "4566:4566"

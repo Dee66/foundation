@@ -89,12 +89,13 @@ class MockIdempotencyStoreAdapterTest {
       var record = IdempotencyRecord.inProgress("key-1", "/api/test", "POST", "hash");
       store.tryStore(record);
 
-      store.updateResponse("key-1", 201, "{\"id\":\"uuid\"}");
+      store.updateResponse("key-1", 201, "{\"id\":\"uuid\"}", "computedHash");
 
       var updated = store.find("key-1");
       assertThat(updated).isPresent();
       assertThat(updated.get().responseStatus()).isEqualTo(201);
       assertThat(updated.get().responseBody()).isEqualTo("{\"id\":\"uuid\"}");
+      assertThat(updated.get().requestHash()).isEqualTo("computedHash");
     }
   }
 

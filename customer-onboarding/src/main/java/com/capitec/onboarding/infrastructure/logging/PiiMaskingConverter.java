@@ -2,6 +2,7 @@ package com.capitec.onboarding.infrastructure.logging;
 
 import ch.qos.logback.classic.pattern.ClassicConverter;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -36,38 +37,17 @@ public class PiiMaskingConverter extends ClassicConverter {
 
   /** Applies all PII masking patterns to the given text. */
   public static String maskPii(String text) {
-    String result = maskSaIdNumbers(text);
-    result = maskEmails(result);
-    result = maskPhoneNumbers(result);
-    return result;
+    String result = applyMask(text, SA_ID_PATTERN, m -> m.group(1) + "*******");
+    result = applyMask(result, EMAIL_PATTERN, m -> m.group(1) + "***@" + m.group(2));
+    return applyMask(result, SA_PHONE_PATTERN, m -> m.group(1) + m.group(2) + "*****" + m.group(3));
   }
 
-  private static String maskSaIdNumbers(String text) {
-    Matcher matcher = SA_ID_PATTERN.matcher(text);
+  private static String applyMask(
+      String text, Pattern pattern, Function<Matcher, String> replacer) {
+    Matcher matcher = pattern.matcher(text);
     StringBuilder sb = new StringBuilder();
     while (matcher.find()) {
-      matcher.appendReplacement(sb, matcher.group(1) + "*******");
-    }
-    matcher.appendTail(sb);
-    return sb.toString();
-  }
-
-  private static String maskEmails(String text) {
-    Matcher matcher = EMAIL_PATTERN.matcher(text);
-    StringBuilder sb = new StringBuilder();
-    while (matcher.find()) {
-      matcher.appendReplacement(sb, matcher.group(1) + "***@" + matcher.group(2));
-    }
-    matcher.appendTail(sb);
-    return sb.toString();
-  }
-
-  private static String maskPhoneNumbers(String text) {
-    Matcher matcher = SA_PHONE_PATTERN.matcher(text);
-    StringBuilder sb = new StringBuilder();
-    while (matcher.find()) {
-      matcher.appendReplacement(
-          sb, matcher.group(1) + matcher.group(2) + "*****" + matcher.group(3));
+      matcher.appendReplacement(sb, Matcher.quoteReplacement(replacer.apply(matcher)));
     }
     matcher.appendTail(sb);
     return sb.toString();

@@ -10,6 +10,10 @@ buildNumber.properties
 .mvn/timing.properties
 .mvn/wrapper/maven-wrapper.jar
 
+# Gradle
+.gradle/
+build/
+
 # Java
 *.class
 *.jar
@@ -17,6 +21,8 @@ buildNumber.properties
 *.ear
 *.log
 *.ctxt
+hs_err_pid*
+replay_pid*
 
 # IDE
 .idea/
@@ -28,13 +34,26 @@ buildNumber.properties
 .classpath
 .project
 .factorypath
+*.launch
+.metadata/
 
 # OS
 .DS_Store
 Thumbs.db
+Desktop.ini
 *.swp
 *.swo
 *~
+
+# Python (scripts)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Node.js (if frontend added)
+node_modules/
+.npm/
 
 # Application
 .env
@@ -43,7 +62,21 @@ application-local.yml
 application-local.properties
 *.pid
 
+# Secrets
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.truststore
+
 # Test
-*.log
 test-output/
-test_output.txt 
+test_output.txt
+
+# Temporary
+*.tmp
+*.bak
+*.cache
+build_output*.txt
+build-output*.txt

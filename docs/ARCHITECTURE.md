@@ -1,271 +1,286 @@
-# Architecture Overview
+# Architecture
 
-**Audience**: Tech leads, senior developers  
-**Last updated**: 2026-02-12  
-**Build status**: 408 tests passing, all static analysis clean
-
----
-
-## Architecture Style: Hexagonal (Ports & Adapters)
-
-The codebase enforces a hexagonal architecture via 18 ArchUnit rules that run on every build. Violations fail the build.
-
-```
-┌──────────────────────────────────────────────────────┐
-│                    Infrastructure                     │
-│  ┌──────────────┐  ┌───────────┐  ┌───────────────┐ │
-│  │  Web Layer   │  │  Config   │  │  Adapters     │ │
-│  │  (filters,   │  │  (Spring  │  │  (mock, AWS,  │ │
-│  │   exception) │  │   beans)  │  │   event)      │ │
-│  └──────┬───────┘  └─────┬─────┘  └───────┬───────┘ │
-│         │                │                │          │
-│  ┌──────┴────────────────┴────────────────┴───────┐  │
-│  │              Application Layer                  │  │
-│  │  ┌──────────────┐     ┌──────────────────────┐  │  │
-│  │  │  Ports (in)  │     │    Ports (out)        │  │  │
-│  │  │  EventHandler│     │    9 port interfaces  │  │  │
-│  │  └──────────────┘     └──────────────────────┘  │  │
-│  └─────────────────────────┬──────────────────────┘  │
-│                            │                          │
-│  ┌─────────────────────────┴──────────────────────┐  │
-│  │                 Domain Layer                     │  │
-│  │  BaseEntity, AggregateRoot, DomainEvent         │  │
-│  │  SoftDeletable, 7 exception types               │  │
-│  └─────────────────────────────────────────────────┘  │
-└──────────────────────────────────────────────────────┘
-```
-
-### Dependency Rules (Enforced by ArchUnit)
-
-| Rule | Enforcement |
-|------|------------|
-| Domain → nothing | Domain layer has zero Spring, infrastructure, or application imports |
-| Application → Domain only | Port interfaces reference domain types only |
-| Infrastructure → Application + Domain | Adapters implement ports, config creates beans |
-| No Spring in domain | `@Service`, `@Component`, `@Repository` forbidden in domain package |
-| No Spring in ports | Application port interfaces are pure Java |
-| `@RestController` → `infrastructure.web` only | Controllers can only live in the web package |
-| No cyclic dependencies | Between top-level packages |
+**Audience**: Tech leads, architects, technical reviewers
+**Prerequisite**: [README](../README.md)
 
 ---
 
-## Package Map
+## Design Principles
+
+### Solve Once, Enforce Always
+
+Every cross-cutting concern in this codebase is solved exactly once and enforced by the build pipeline. Security headers are not optional. PII masking does not depend on code review. Architecture boundaries are not documented guidelines — they are ArchUnit rules that fail the build on violation.
+
+This eliminates the most common failure mode in multi-developer projects: inconsistency. When four developers solve error handling independently, you get four error response formats, four logging approaches, and four ways of handling correlation IDs. When the platform solves each concern once, you get one — tested, documented, and unchangeable without deliberate effort.
+
+### Hexagonal Architecture
+
+The codebase uses Ports & Adapters (hexagonal architecture), separating business logic from infrastructure through explicit interfaces. Eighteen ArchUnit rules enforce this on every build — it is not an aspiration, it is a constraint.
+
+Why this matters for customer onboarding:
+
+- **Swappable adapters** — Mock adapters handle all external calls in development. Real adapters (DHA, S3, Rekognition) plug in when their integrations are ready. The domain never knows the difference.
+- **Testable without infrastructure** — The full test suite runs with no AWS accounts, no third-party APIs, and no network access. Mock adapters make every path testable.
+- **Contained blast radius** — Regulatory changes (FICA amendments, POPIA updates) affect adapters, not business logic. A new DHA API version requires swapping one adapter, not rewriting domain code.
+- **Parallel development** — One developer builds registration while another builds document verification. They share port interfaces, not implementations. Merge conflicts stay rare.
+
+### No Speculative Code
+
+Nothing in this repository guesses at business requirements. There are no placeholder entities, no hypothetical API contracts, no "we'll probably need this" modules. Every file solves a real infrastructure concern verified by the test suite.
+
+If a decision requires business input — domain model style, authentication strategy, module structure — it is documented as a pending Architecture Decision Record and left unimplemented. The cost of guessing wrong and refactoring production code with real data is always higher than the cost of waiting for confirmed requirements.
+
+---
+
+## Layers
 
 ```
-com.capitec.onboarding/
-├── api/                          # API versioning, response wrappers
-│   ├── ApiVersion.java           # @ApiVersion(1) annotation
-│   ├── ApiVersionRequestMappingHandler.java  # Prefixes /api/v{n}
-│   ├── ApiResponse.java          # Standardised JSON wrapper
-│   └── PagedResponse.java        # Paginated response wrapper
+     ┌─────────────────────────────────────────────────────┐
+     │                 Infrastructure Layer                  │
+     │                                                       │
+     │   Web              Config             Adapters        │
+     │   (filters,        (Spring beans,     (mock, AWS)     │
+     │    responses,       properties)                       │
+     │    controllers)                                       │
+     │         │                │                │           │
+     ├─────────┴────────────────┴────────────────┴───────────┤
+     │                 Application Layer                      │
+     │                                                        │
+     │   Inbound Ports            Outbound Ports              │
+     │   (use case contracts)     (8 service interfaces)      │
+     │                                                        │
+     ├────────────────────────────────────────────────────────┤
+     │                   Domain Layer                         │
+     │                                                        │
+     │   BaseEntity, SoftDeletable, DomainException           │
+     │   (entities, value objects, domain rules — when ready) │
+     │                                                        │
+     └────────────────────────────────────────────────────────┘
+```
+
+### Dependency Rules
+
+| Rule | Meaning | Why |
+|------|---------|-----|
+| Domain → nothing | No Spring, no infrastructure, no application imports | Domain logic is portable to any runtime |
+| Application → domain only | Ports reference domain types only | Use cases don't know about Spring or HTTP |
+| Infrastructure → both | Adapters implement ports, config creates beans | Framework coupling is confined to one layer |
+| No Spring in domain | `@Service`, `@Component`, `@Repository` banned | Domain logic deploys to Lambda, Step Functions, gRPC, or plain tests — unchanged |
+| No Spring in ports | Port interfaces are pure Java | Same contracts work across deployment models |
+| Controllers in `web/` only | REST endpoints cannot live elsewhere | Single location for all HTTP concerns |
+| No cycles | Between any top-level packages | Clean, predictable dependency graph |
+
+All 18 rules run on every build. Breaking one fails the build. No exemptions.
+
+---
+
+## Request Lifecycle
+
+Every HTTP request passes through the platform's filter chain before reaching application code. A developer writing a new controller inherits all of this automatically — no configuration, no wiring, no boilerplate.
+
+```
+HTTP Request
 │
-├── application/
-│   ├── port/in/                  # Inbound ports (use cases)
-│   │   └── EventHandler.java     # Domain event handler interface
-│   ├── port/out/                 # Outbound ports (9 interfaces)
-│   │   ├── BiometricVerification # Rekognition face matching
-│   │   ├── CustomerInformationService  # CIF lookup
-│   │   ├── DocumentStorage       # S3 document storage
-│   │   ├── EventPublisher        # Domain event publishing
-│   │   ├── IdempotencyStore      # Request deduplication
-│   │   ├── IdentityVerification  # DHA ID verification
-│   │   ├── NotificationService   # SMS/email notifications
-│   │   ├── SecretsClient         # Secrets management
-│   │   └── VirusScanner          # File scanning
-│   └── service/                  # (empty — services come Day 1)
+├── WebSecurityConfig
+│   ├── Injects OWASP headers (CSP, X-Frame-Options, HSTS, ...)
+│   ├── Applies CORS policy (per-profile allowed origins)
+│   └── Enforces deny-by-default access control
 │
-├── domain/
-│   ├── exception/                # 7 domain exception types
-│   │   ├── DomainException       # Base with errorCode
-│   │   ├── BusinessRuleViolationException
-│   │   ├── DatabaseException     # transient flag for retry
-│   │   ├── DuplicateEntityException
-│   │   ├── EntityNotFoundException
-│   │   ├── IntegrationException  # serviceName + retryable flag
-│   │   └── StorageNotFoundException
-│   └── model/                    # Domain building blocks
-│       ├── BaseEntity            # UUID id, audit fields, optimistic locking
-│       ├── AggregateRoot         # Marker superclass (extends BaseEntity)
-│       ├── DomainEvent           # Interface: eventId, occurredAt, aggregateId
-│       └── SoftDeletable         # deletedAt/deletedBy interface
+├── CorrelationIdFilter
+│   ├── Reads X-Correlation-ID header or generates a UUID
+│   ├── Stores in MDC — every subsequent log line includes it
+│   └── Echoes back in the response header
 │
-├── infrastructure/
-│   ├── adapter/
-│   │   ├── event/                # SpringEventPublisherAdapter
-│   │   └── mock/                 # 8 mock adapters (dev profile)
-│   ├── config/                   # 16 Spring configuration classes
-│   ├── logging/                  # PiiMaskingConverter
-│   ├── persistence/              # (empty — JPA repos come Day 1)
-│   ├── security/                 # AwsSecretsManagerAdapter
-│   ├── validation/               # 4 custom Jakarta validators
-│   │   └── group/                # Validation groups (Create, Update, Consent)
-│   └── web/
-│       ├── CorrelationIdFilter   # UUID per request, MDC propagation
-│       ├── IdempotencyFilter     # POST/PUT/PATCH dedup via header
-│       ├── RequestResponseLoggingFilter  # Structured access logging
-│       └── exception/
-│           └── ApiExceptionHandler  # @ControllerAdvice, 15+ exception types
+├── IdempotencyFilter (POST, PUT, PATCH only)
+│   ├── Checks Idempotency-Key header against the store
+│   ├── Duplicate → returns cached response without reprocessing
+│   └── New → processes request, caches response for future replay
 │
-└── security/                     # Auth context abstractions
-    ├── AuthenticationContext
-    └── SecurityContextHolder
+├── RequestMetricsFilter
+│   └── Records http.server.requests timer (method, normalised URI, status)
+│
+├── RequestResponseLoggingFilter
+│   ├── Logs method, URI, status, and duration at DEBUG
+│   └── PII automatically masked by PiiMaskingConverter
+│
+├── Controller (the developer writes this)
+│   ├── Validates input with @Valid
+│   ├── Delegates to application service
+│   └── Returns ApiResponse<T>
+│
+└── ApiExceptionHandler (if anything throws)
+    ├── Maps exception to HTTP status + ErrorResponse JSON
+    ├── Includes correlation ID, timestamp, and field-level errors
+    └── Stack traces are never exposed to clients
 ```
 
----
-
-## Cross-Cutting Concerns
-
-### Request Pipeline
-
-Every HTTP request flows through:
-
-1. **CorrelationIdFilter** — generates/extracts `X-Correlation-ID`, stores in MDC
-2. **RequestResponseLoggingFilter** — structured log: method, URI, status, duration
-3. **IdempotencyFilter** — for POST/PUT/PATCH: checks `Idempotency-Key` header
-4. **Spring Security** — authentication/authorization (currently permit-all)
-5. **Controller** — (none exist yet)
-6. **ApiExceptionHandler** — catches all exceptions, returns standardised `ErrorResponse`
-
-### Error Handling
-
-`ApiExceptionHandler` maps 15+ exception types to HTTP status codes:
-
-| Exception | HTTP Status | Notes |
-|-----------|------------|-------|
-| `EntityNotFoundException` | 404 | |
-| `DuplicateEntityException` | 409 | |
-| `BusinessRuleViolationException` | 422 | |
-| `IntegrationException` | 502 / 503 | Based on `retryable` flag |
-| `DatabaseException` | 500 / 503 | Based on `transient` flag |
-| `StorageNotFoundException` | 404 | PII-masked key in message |
-| `MethodArgumentNotValid` | 400 | Field-level error details |
-| `ConstraintViolation` | 400 | |
-| `AuthenticationException` | 401 | |
-| `AccessDeniedException` | 403 | |
-
-All error responses include correlation ID and timestamp.
-
-### Logging
-
-- **Format**: Logback with `PiiMaskingConverter` — masks South African ID numbers, phone numbers, emails in log output
-- **MDC fields**: `correlationId` propagated across all log entries for request tracing
-- **Structured logging**: JSON format available via `logstash-logback-encoder` (configurable per profile)
-
-### Resilience
-
-Pre-configured via Resilience4j in `application.yml`:
-
-| Pattern | Config Name | Settings |
-|---------|------------|----------|
-| Circuit Breaker | `default` | 50% failure rate, 10s wait, 10 calls window |
-| Circuit Breaker | `unreliable-provider` | 30% failure rate, 30s wait, 20 calls window |
-| Retry | `default` | 3 attempts, 500ms wait, exponential backoff |
-| Retry | `unreliable-provider` | 5 attempts, 1s wait, exponential backoff |
-| Time Limiter | `default` | 5s timeout |
-| Bulkhead | `default` | 25 concurrent calls, 500ms wait |
-| Rate Limiter | `default` | 100/s limit, 500ms timeout |
-
-### Monitoring
-
-- **Health**: `/actuator/health` with liveness/readiness probes for Kubernetes
-- **Metrics**: `/actuator/metrics` + `/actuator/prometheus` (Micrometer)
-- **Custom health indicators**: External service connectivity checks via `ExternalServiceHealthIndicator`
-- **API docs**: `/swagger-ui.html` (SpringDoc/OpenAPI 3)
+This is what "plug and play" means in practice. The developer writes business logic in the controller and service. The platform wraps it in production-grade infrastructure.
 
 ---
 
-## Outbound Port Interfaces (9 Ports)
+## Adding a Feature
 
-These define the "sockets" where external integrations plug in. All have mock implementations for local development.
+### What the developer creates
 
-| Port Interface | Mock Adapter | Purpose |
-|---------------|-------------|---------|
-| `DocumentStorage` | `MockDocumentStorageAdapter` | S3 file upload/download |
-| `BiometricVerification` | `MockBiometricVerificationAdapter` | Rekognition face matching |
-| `IdentityVerification` | `MockIdentityVerificationAdapter` | DHA ID number validation |
-| `CustomerInformationService` | `MockCustomerInformationServiceAdapter` | CIF customer lookup |
-| `NotificationService` | `MockNotificationServiceAdapter` | SMS/email sending |
-| `VirusScanner` | `MockVirusScannerAdapter` | File malware scanning |
-| `EventPublisher` | `MockEventPublisherAdapter` | Domain event broadcasting |
-| `SecretsClient` | `MockSecretsClientAdapter` | AWS Secrets Manager |
-| `IdempotencyStore` | `MockIdempotencyStoreAdapter` | Request deduplication |
+| Artefact | Location | Typical size | Purpose |
+|----------|----------|-------------|---------|
+| Inbound port | `application/port/in/` | ~5 lines | Use case contract |
+| Request/result records | `domain/model/` | ~10 lines each | Typed input and output |
+| Application service | `application/service/` | 20–50 lines | Business logic |
+| Controller | `infrastructure/web/` | 10–20 lines | HTTP binding |
+| Tests | `test/` | ~100 lines | Unit + integration coverage |
 
----
+### What the platform provides automatically
 
-## Database
+| Capability | Mechanism | Developer effort |
+|-----------|-----------|-----------------|
+| Request correlation | CorrelationIdFilter + MDC | None |
+| PII masking in logs | PiiMaskingConverter | None |
+| Security headers | WebSecurityConfig | None |
+| Error responses | ApiExceptionHandler | Throw `DomainException` or subclass |
+| Input validation | Jakarta Validation | `@Valid` on parameter |
+| SA-specific validation | `@SaIdNumber`, `@SaPhoneNumber` | Annotation on field |
+| Request metrics | RequestMetricsFilter | None |
+| Idempotency on mutations | IdempotencyFilter | None |
+| API versioning | `@ApiVersion` annotation | `@ApiVersion(1)` on controller |
+| Response envelopes | `ApiResponse<T>`, `PagedResponse<T>` | `return ApiResponse.ok(data)` |
+| Audit logging | AuditLogger | `auditLogger.log(event)` |
+| Architecture guardrails | 18 ArchUnit rules | None — violations fail the build |
+| Coverage enforcement | JaCoCo ≥ 90% | Write tests — the build enforces the threshold |
+| Code formatting | Spotless (google-java-format) | None — applied automatically |
 
-- **Engine**: PostgreSQL (H2 for tests in PostgreSQL compatibility mode)
-- **Migration**: Flyway (6 migrations: V001–V004 create infrastructure tables, V005–V006 drop scaffolding tables)
-- **Entity base**: `BaseEntity` provides UUID id, `createdAt`, `updatedAt`, `createdBy`, `updatedBy`, `version` (optimistic locking)
-- **Soft deletes**: `SoftDeletable` interface with `deletedAt`/`deletedBy` + Hibernate `@SQLRestriction`
-- **Connection pool**: HikariCP (Spring Boot default)
-- **Schema**: No business tables exist yet. Tables will be created via new Flyway migrations when the domain model is defined.
-
----
-
-## Validation Framework
-
-Four custom Jakarta Bean Validation annotations, ready for use in future request DTOs:
-
-| Annotation | Validates | Format |
-|-----------|-----------|--------|
-| `@SaIdNumber` | South African ID number | 13-digit, valid checksum (Luhn) |
-| `@SaPhoneNumber` | SA phone number | +27/0 prefix, 10-12 digits |
-| `@Base64Image` | Base64-encoded image | Valid base64, JPEG/PNG header |
-| `@DocumentReference` | Document reference | Valid UUID format |
-
-Validation groups (`CreateGroup`, `UpdateGroup`, `ConsentGroup`) enable different validation rules per use case.
+The developer writes the **what**. The platform enforces the **how**.
 
 ---
 
-## Spring Profiles
+## Integration Points
 
-| Profile | Purpose | Database | AWS |
-|---------|---------|----------|-----|
-| `dev` | Local development | PostgreSQL (Docker) | LocalStack |
-| `staging` | Pre-production | PostgreSQL (RDS) | Real AWS |
-| `prod` | Production | PostgreSQL (RDS) | Real AWS |
-| `test` | Automated tests | H2 in-memory | Mock adapters |
+Eight outbound port interfaces abstract every external dependency. All are pure Java — zero Spring annotations, zero framework imports. This makes them deployable to Lambda, Step Functions, or any other runtime without modification.
 
----
+| Port | What It Abstracts | Dev / Test | Production |
+|------|-------------------|------------|------------|
+| `IdentityVerification` | DHA identity checks | Mock (6 simulated verification outcomes) | Implement when integration is ready |
+| `BiometricVerification` | Face matching + liveness detection | Mock | Implement when integration is ready |
+| `DocumentStorage` | File upload/download (S3) | Mock (in-memory map) | S3 adapter |
+| `CustomerInformationService` | CIF customer lookup | Mock | Implement when integration is ready |
+| `NotificationService` | SMS/email dispatch | Mock (logs output) | SNS/SES adapter |
+| `VirusScanner` | File malware scanning | Mock (always clean) | Implement when integration is ready |
+| `IdempotencyStore` | Request deduplication | Mock (ConcurrentHashMap) | DynamoDB or Redis adapter |
+| `SecretsClient` | Credential retrieval | Mock + AwsSecretsManagerAdapter (LocalStack) | AWS Secrets Manager |
 
-## AWS Integration Points
-
-| Service | Purpose | Region | Local Dev |
-|---------|---------|--------|-----------|
-| S3 | Document storage | af-south-1 | LocalStack |
-| Rekognition | Face matching | af-south-1 | Mock adapter |
-| SNS | Event publishing | af-south-1 | LocalStack |
-| SQS | Event consumption | af-south-1 | LocalStack |
-| Secrets Manager | Credential storage | af-south-1 | Mock adapter |
+When a production adapter is ready, it implements the port interface and registers as a Spring `@Component` with the appropriate `@Profile`. The domain and application layers do not change. No feature code is modified.
 
 ---
 
-## Build Pipeline
+## Error Model
 
 ```
-mvn clean verify
-├── enforcer          # Java 21+, Maven 3.8+, no banned deps
-├── license           # Dependency license whitelist check
-├── compile           # javac with -parameters
-├── test (surefire)   # 408 unit + integration tests
-├── jacoco            # Code coverage ≥ 50% (target: 80%)
-├── spotless          # Code formatting (google-java-format compatible)
-├── spotbugs          # Static bug detection (max effort, low threshold)
-├── pmd               # Best practices + error-prone rules
-└── package           # Fat JAR (~82MB)
+DomainException (sealed, abstract)       → HTTP 400
+└── EntityNotFoundException (final)      → HTTP 404
 ```
+
+`DomainException` is sealed. Adding a new business exception requires:
+
+1. Creating the exception class extending `DomainException`
+2. Adding it to the `permits` clause
+3. Adding a handler method in `ApiExceptionHandler`
+
+This prevents uncontrolled exception growth — every exception type is deliberate and mapped to a specific HTTP response.
+
+All error responses share a consistent JSON structure:
+
+```json
+{
+  "timestamp": "2026-02-13T12:06:39.298Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "SA ID number failed Luhn checksum",
+  "path": "/api/v1/registrations",
+  "correlationId": "d795f90d-1939-4f55-9dd6-30ee74051fa1",
+  "fieldErrors": [
+    { "field": "idNumber", "message": "Invalid SA ID number" }
+  ]
+}
+```
+
+Clients integrate against one error format. Developers throw exceptions. The platform handles the mapping.
 
 ---
 
-## Pending Architectural Decisions
+## Security
 
-| ADR | Question | Status | Impact |
-|-----|----------|--------|--------|
-| ADR-001 | Single vs multi-module Maven? | Proposed | Package organisation |
-| ADR-002 | Exceptions vs Result monad? | Proposed | All error handling patterns |
-| ADR-003 | Anemic vs Rich DDD? | Proposed | How entities behave |
-| ADR-004 | REST vs events? | Proposed | Inter-service communication |
-| ADR-005 | JWT vs session vs IDP? | Proposed | Authentication flow |
+**Pre-authentication state** (authentication strategy pending ADR-005):
 
-All ADRs are documented in `docs/adr/` with options, trade-offs, and evaluation criteria. None are decided — they require team input after the requirements specification.
+- **Deny-by-default** access control — only actuator endpoints (health, info, prometheus) are reachable. All other requests receive a 403 with a JSON `ErrorResponse` including correlation ID.
+- **OWASP headers** on every response: Content-Security-Policy, X-Frame-Options (DENY), Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, Cache-Control.
+- **CORS** deny-by-default — each Spring profile explicitly configures which origins are allowed. An empty list means no cross-origin requests accepted.
+- **PII protection** — SA ID numbers, phone numbers, and email addresses are redacted at the Logback level by `PiiMaskingConverter`. PII never reaches log storage, regardless of what a developer logs.
+- **Audit trail** — `AuditLogger` writes structured events (SUCCESS, FAILURE, DENIED) with action, actor, outcome, and resource metadata.
+
+When the team selects an authentication strategy (ADR-005), the deny-by-default posture means adding authentication opens specific endpoints — rather than the reverse pattern of trying to lock down an open system.
+
+---
+
+## Logging & Observability
+
+All logs are structured JSON via `logstash-logback-encoder`. Every entry includes the correlation ID from MDC. PII is redacted at the Logback level — before any output — meaning redaction is automatic even if a developer accidentally logs sensitive data in plain text.
+
+`AuditLogger` produces structured audit events using Logback `StructuredArguments`. Each event captures: action, actor, outcome (SUCCESS / FAILURE / DENIED), resource type, resource ID, and optional metadata.
+
+`RequestMetricsFilter` records an `http.server.requests` Micrometer timer on every request, tagged with HTTP method, normalised URI (UUIDs and numeric path segments replaced), and response status. Prometheus scrapes metrics from `/actuator/prometheus`.
+
+---
+
+## Deployment
+
+### Environments
+
+| Profile | Database | External Services | CORS Origins | Actuator |
+|---------|----------|-------------------|--------------|----------|
+| `dev` | PostgreSQL (Docker) | LocalStack | localhost:3000 | App port |
+| `staging` | PostgreSQL (RDS) | Real AWS (af-south-1) | Staging domain | Port 9090 |
+| `prod` | PostgreSQL (RDS Multi-AZ) | Real AWS (af-south-1) | capitecbank.co.za | Port 9090 |
+| `test` | H2 (PostgreSQL mode) | Mock adapters only | N/A | App port |
+
+AWS access is gated by `@ConditionalOnProperty(name = "aws.region")`. Only profiles that set `aws.region` load real AWS adapters. Development against LocalStack incurs zero AWS cost.
+
+### Container
+
+3-stage Docker build:
+
+1. **Build** — Full Maven build and tests (`eclipse-temurin:21`)
+2. **JRE** — Custom `jlink` runtime with only required JVM modules (~80MB)
+3. **Runtime** — Alpine 3.21, non-root user, ZGC garbage collector, 75% max RAM
+
+Container health check hits `/actuator/health/liveness` at 30-second intervals.
+
+### CI/CD Quality Gates
+
+| Gate | What Fails The Build |
+|------|---------------------|
+| **Build** | Java < 21, Maven < 3.8, banned dependencies, SNAPSHOT deps in release |
+| **Test** | Any test failure, line coverage below 90% |
+| **Quality** | Formatting violations, SpotBugs findings, PMD rule violations |
+| **Security** | Any dependency with CVSS ≥ 7.0 |
+| **Container** | Docker build failure, Trivy HIGH/CRITICAL findings, startup smoke test failure |
+
+Every gate must pass. The pipeline does not cherry-pick.
+
+---
+
+## Open Decisions
+
+These decisions are documented as Architecture Decision Records and remain open until requirements dictate the answer.
+
+| ADR | Question | Blocked On |
+|-----|----------|-----------|
+| ADR-001 | Single-module vs multi-module Maven | Domain complexity — depends on requirements |
+| ADR-003 | Anemic vs rich domain model | Business rule complexity |
+| ADR-004 | REST-only vs event-driven architecture | Async use case identification |
+| ADR-005 | Authentication (JWT / IDP / hybrid) | Capitec identity provider landscape |
+
+ADR-002 (error handling) is the only decided ADR: sealed exception hierarchy with `ApiExceptionHandler`. The decision is documented with trade-offs and rationale.
+
+---
+
+*For the complete technical inventory — every file, dependency, and configuration parameter — see [Technical Overview](TECHNICAL-OVERVIEW.md).*

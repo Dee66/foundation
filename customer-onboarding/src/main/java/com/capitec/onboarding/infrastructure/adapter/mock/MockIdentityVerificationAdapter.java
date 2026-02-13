@@ -11,16 +11,16 @@ import org.springframework.stereotype.Component;
  * Mock implementation of {@link IdentityVerification} for local development.
  *
  * <p>Simulates DHA identity verification without calling the external API. Returns deterministic
- * results based on simple heuristics:
+ * results based on ID number suffix, allowing developers to test every verification outcome:
  *
  * <ul>
- *   <li>ID numbers ending in "0000": {@code NOT_FOUND}
- *   <li>ID numbers ending in "9999": {@code DECEASED}
+ *   <li>Ending in "0000": {@code NOT_FOUND}
+ *   <li>Ending in "9999": {@code DECEASED}
+ *   <li>Ending in "8888": {@code PROVIDER_UNAVAILABLE}
+ *   <li>Ending in "7777": {@code TIMEOUT}
+ *   <li>Ending in "6666": {@code ERROR}
  *   <li>All others: {@code VERIFIED}
  * </ul>
- *
- * <p>This allows developers to test different verification outcomes locally by varying the ID
- * number suffix.
  */
 @Component
 @Profile("dev")
@@ -32,14 +32,34 @@ public class MockIdentityVerificationAdapter implements IdentityVerification {
   public VerificationResult verifyIdentity(final String idNumber) {
     log.info("MOCK: verifyIdentity - idNumber={}...{}", maskedPrefix(idNumber), lastFour(idNumber));
 
-    if (idNumber != null && idNumber.endsWith("0000")) {
-      return new VerificationResult(false, VerificationStatus.NOT_FOUND, "MOCK-NF-" + idNumber);
-    }
-    if (idNumber != null && idNumber.endsWith("9999")) {
-      return new VerificationResult(false, VerificationStatus.DECEASED, "MOCK-DC-" + idNumber);
+    if (idNumber == null) {
+      return new VerificationResult(
+          false, VerificationStatus.ERROR, "MOCK-ERR-null");
     }
 
-    return new VerificationResult(true, VerificationStatus.VERIFIED, "MOCK-OK-" + idNumber);
+    if (idNumber.endsWith("0000")) {
+      return new VerificationResult(
+          false, VerificationStatus.NOT_FOUND, "MOCK-NF-" + lastFour(idNumber));
+    }
+    if (idNumber.endsWith("9999")) {
+      return new VerificationResult(
+          false, VerificationStatus.DECEASED, "MOCK-DC-" + lastFour(idNumber));
+    }
+    if (idNumber.endsWith("8888")) {
+      return new VerificationResult(
+          false, VerificationStatus.PROVIDER_UNAVAILABLE, "MOCK-PU-" + lastFour(idNumber));
+    }
+    if (idNumber.endsWith("7777")) {
+      return new VerificationResult(
+          false, VerificationStatus.TIMEOUT, "MOCK-TO-" + lastFour(idNumber));
+    }
+    if (idNumber.endsWith("6666")) {
+      return new VerificationResult(
+          false, VerificationStatus.ERROR, "MOCK-ERR-" + lastFour(idNumber));
+    }
+
+    return new VerificationResult(
+        true, VerificationStatus.VERIFIED, "MOCK-OK-" + lastFour(idNumber));
   }
 
   @Override

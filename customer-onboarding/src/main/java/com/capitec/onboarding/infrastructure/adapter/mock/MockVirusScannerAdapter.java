@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Mock virus scanner for development and testing.
+ * Mock implementation of {@link VirusScanner} for local development.
  *
  * <p>Always returns clean unless the filename contains "eicar" (standard anti-virus test pattern
  * name).
@@ -20,9 +20,9 @@ public class MockVirusScannerAdapter implements VirusScanner {
   private static final String SCANNER_NAME = "mock-scanner";
 
   @Override
-  public ScanResult scan(byte[] data, String filename, String contentType) {
-    log.debug(
-        "Mock virus scan: filename={}, contentType={}, size={} bytes",
+  public ScanResult scan(final byte[] data, final String filename, final String contentType) {
+    log.info(
+        "MOCK: scan - filename={}, contentType={}, size={} bytes",
         filename,
         contentType,
         data != null ? data.length : 0);

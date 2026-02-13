@@ -1,12 +1,46 @@
-# Add a .dockerignore to speed up builds by excluding unnecessary files
+# Build outputs
 target/
+
+# Version control
 .git/
 .gitignore
+.gitattributes
+.gitleaks.toml
+
+# IDEs
 .idea/
 .vscode/
+*.iml
+*.iws
+
+# Documentation (not needed in image)
 *.md
 docs/
+AGENTS.md
+CONTRIBUTING.md
+README.md
+checklist.md
+
+# Scripts and CI
 scripts/
-*.iml
+.github/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment and logs
 *.log
+.env*
+!.env.example
+
+# Maven wrapper (using system Maven in build stage)
 .mvn/wrapper/maven-wrapper.jar
+
+# Docker files (avoid recursive builds)
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# SpotBugs exclusions
+spotbugs-exclude.xml

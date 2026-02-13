@@ -2,7 +2,7 @@ package com.capitec.onboarding.infrastructure.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.capitec.onboarding.api.ApiVersionRequestMappingHandler;
+import com.capitec.onboarding.infrastructure.web.ApiVersionRequestMappingHandler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,11 +17,5 @@ class WebMvcConfigTest {
     var result = config.getRequestMappingHandlerMapping();
 
     assertThat(result).isInstanceOf(ApiVersionRequestMappingHandler.class);
-  }
-
-  @Test
-  @DisplayName("getRequestMappingHandlerMapping returns non-null instance")
-  void getRequestMappingHandlerMapping_returnsNonNull() {
-    assertThat(config.getRequestMappingHandlerMapping()).isNotNull();
   }
 }

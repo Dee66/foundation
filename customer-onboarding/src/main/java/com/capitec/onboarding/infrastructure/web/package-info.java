@@ -1,0 +1,9 @@
+/**
+ * Web layer: HTTP filters, API response wrappers, and request/response contracts.
+ *
+ * <p>Contains servlet filters (correlation ID propagation, idempotency, request logging, metrics),
+ * standardised response envelopes ({@link com.capitec.onboarding.infrastructure.web.ApiResponse},
+ * {@link com.capitec.onboarding.infrastructure.web.PagedResponse}), and the {@link
+ * com.capitec.onboarding.infrastructure.web.ErrorResponse} contract returned on all error paths.
+ */
+package com.capitec.onboarding.infrastructure.web;

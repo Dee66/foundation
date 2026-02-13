@@ -64,10 +64,10 @@ class MockNotificationServiceAdapterTest {
   }
 
   @Test
-  @DisplayName("clearSentMessages empties the list")
-  void clearSentMessages_emptiesList() {
+  @DisplayName("clear empties the sent messages list")
+  void clear_emptiesList() {
     adapter.sendEmail(Notification.simple("a@b.com", "Test", "Body"));
-    adapter.clearSentMessages();
+    adapter.clear();
 
     assertThat(adapter.getSentMessages()).isEmpty();
   }

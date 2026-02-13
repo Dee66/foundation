@@ -2,6 +2,7 @@ package com.capitec.onboarding.infrastructure.validation;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
+import java.util.regex.Pattern;
 
 /**
  * Validates SA ID number format and Luhn check digit.
@@ -18,11 +19,7 @@ import jakarta.validation.ConstraintValidatorContext;
  */
 public class SaIdNumberValidator implements ConstraintValidator<SaIdNumber, String> {
 
-  private static final java.util.regex.Pattern ID_NUMBER_PATTERN =
-      java.util.regex.Pattern.compile("^[0-9]{13}$");
-
-  @Override
-  public void initialize(SaIdNumber constraintAnnotation) {}
+  private static final Pattern ID_NUMBER_PATTERN = Pattern.compile("^[0-9]{13}$");
 
   @Override
   public boolean isValid(String value, ConstraintValidatorContext context) {

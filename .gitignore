@@ -14,6 +14,10 @@ buildNumber.properties
 .mvn/timing.properties
 .mvn/wrapper/maven-wrapper.jar
 
+# Gradle
+.gradle/
+build/
+
 # Java
 *.class
 *.jar
@@ -21,6 +25,8 @@ buildNumber.properties
 *.ear
 *.log
 *.ctxt
+hs_err_pid*
+replay_pid*
 
 # IDE
 .idea/
@@ -32,13 +38,36 @@ buildNumber.properties
 .classpath
 .project
 .factorypath
+*.launch
+.metadata/
+nb-configuration.xml
+nbproject/
 
 # OS
 .DS_Store
 Thumbs.db
+Desktop.ini
 *.swp
 *.swo
 *~
+ehthumbs.db
+
+# Python (in case of scripts)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+*.whl
+
+# Node.js (in case of frontend)
+node_modules/
+.npm/
+.pnpm-store/
+package-lock.json
+yarn.lock
 
 # Logs
 *.log
@@ -51,6 +80,24 @@ test-output/
 application-local.yml
 application-local.properties
 *.pid
+
+# Terraform / IaC
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+!*.tfvars.example
+
+# Docker
+*.dockerenv
+
+# Secrets
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.truststore
 
 # Temporary files
 *.tmp

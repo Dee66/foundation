@@ -28,7 +28,7 @@ class MockIdentityVerificationAdapterTest {
 
     assertThat(result.verified()).isTrue();
     assertThat(result.status()).isEqualTo(VerificationStatus.VERIFIED);
-    assertThat(result.referenceNumber()).startsWith("MOCK-OK-");
+    assertThat(result.referenceNumber()).isEqualTo("MOCK-OK-0087");
   }
 
   @Test
@@ -38,7 +38,7 @@ class MockIdentityVerificationAdapterTest {
 
     assertThat(result.verified()).isFalse();
     assertThat(result.status()).isEqualTo(VerificationStatus.NOT_FOUND);
-    assertThat(result.referenceNumber()).startsWith("MOCK-NF-");
+    assertThat(result.referenceNumber()).isEqualTo("MOCK-NF-0000");
   }
 
   @Test
@@ -48,7 +48,47 @@ class MockIdentityVerificationAdapterTest {
 
     assertThat(result.verified()).isFalse();
     assertThat(result.status()).isEqualTo(VerificationStatus.DECEASED);
-    assertThat(result.referenceNumber()).startsWith("MOCK-DC-");
+    assertThat(result.referenceNumber()).isEqualTo("MOCK-DC-9999");
+  }
+
+  @Test
+  @DisplayName("verifyIdentity returns PROVIDER_UNAVAILABLE for IDs ending in 8888")
+  void verifyIdentity_endsWith8888_providerUnavailable() {
+    VerificationResult result = adapter.verifyIdentity("9901015808888");
+
+    assertThat(result.verified()).isFalse();
+    assertThat(result.status()).isEqualTo(VerificationStatus.PROVIDER_UNAVAILABLE);
+    assertThat(result.referenceNumber()).isEqualTo("MOCK-PU-8888");
+  }
+
+  @Test
+  @DisplayName("verifyIdentity returns TIMEOUT for IDs ending in 7777")
+  void verifyIdentity_endsWith7777_timeout() {
+    VerificationResult result = adapter.verifyIdentity("9901015807777");
+
+    assertThat(result.verified()).isFalse();
+    assertThat(result.status()).isEqualTo(VerificationStatus.TIMEOUT);
+    assertThat(result.referenceNumber()).isEqualTo("MOCK-TO-7777");
+  }
+
+  @Test
+  @DisplayName("verifyIdentity returns ERROR for IDs ending in 6666")
+  void verifyIdentity_endsWith6666_error() {
+    VerificationResult result = adapter.verifyIdentity("9901015806666");
+
+    assertThat(result.verified()).isFalse();
+    assertThat(result.status()).isEqualTo(VerificationStatus.ERROR);
+    assertThat(result.referenceNumber()).isEqualTo("MOCK-ERR-6666");
+  }
+
+  @Test
+  @DisplayName("verifyIdentity handles null ID gracefully")
+  void verifyIdentity_nullId_returnsError() {
+    VerificationResult result = adapter.verifyIdentity(null);
+
+    assertThat(result.verified()).isFalse();
+    assertThat(result.status()).isEqualTo(VerificationStatus.ERROR);
+    assertThat(result.referenceNumber()).isEqualTo("MOCK-ERR-null");
   }
 
   @ParameterizedTest
@@ -61,13 +101,4 @@ class MockIdentityVerificationAdapterTest {
     assertThat(result.status()).isEqualTo(VerificationStatus.VERIFIED);
   }
 
-  @Test
-  @DisplayName("checkProviderHealth returns available")
-  void checkProviderHealth_returnsAvailable() {
-    HealthStatus health = adapter.checkProviderHealth();
-
-    assertThat(health.available()).isTrue();
-    assertThat(health.providerName()).contains("MOCK");
-    assertThat(health.lastChecked()).isNotNull();
-  }
 }

@@ -29,14 +29,15 @@ public interface IdempotencyStore {
   Optional<IdempotencyRecord> find(String key);
 
   /**
-   * Updates the response for an existing idempotency record. Called after the operation completes
-   * to cache the response.
+   * Updates the response and request hash for an existing idempotency record. Called after the
+   * operation completes to cache the response.
    *
    * @param key the idempotency key
    * @param responseStatus HTTP status code of the response
    * @param responseBody serialized response body
+   * @param requestHash SHA-256 hash of the request body (for conflict detection)
    */
-  void updateResponse(String key, int responseStatus, String responseBody);
+  void updateResponse(String key, int responseStatus, String responseBody, String requestHash);
 
   /**
    * Removes expired idempotency records. Called by a scheduled cleanup job.

@@ -1,7 +1,9 @@
 package com.capitec.onboarding.infrastructure.adapter.mock;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.capitec.onboarding.domain.exception.EntityNotFoundException;
 import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,11 +49,11 @@ class MockDocumentStorageAdapterTest {
   }
 
   @Test
-  @DisplayName("download returns empty for unknown key")
-  void download_returnsEmptyForUnknownKey() {
-    byte[] downloaded = adapter.download("nonexistent-key");
-
-    assertThat(downloaded).isEmpty();
+  @DisplayName("download throws EntityNotFoundException for unknown key")
+  void download_unknownKey_throwsEntityNotFoundException() {
+    assertThatThrownBy(() -> adapter.download("nonexistent-key"))
+        .isInstanceOf(EntityNotFoundException.class)
+        .hasMessageContaining("nonexistent-key");
   }
 
   @Test

@@ -45,12 +45,4 @@ class MockCustomerInformationServiceAdapterTest {
     assertThat(result).isEmpty();
   }
 
-  @Test
-  @DisplayName("checkHealth returns available")
-  void checkHealth_returnsAvailable() {
-    HealthStatus health = adapter.checkHealth();
-
-    assertThat(health.available()).isTrue();
-    assertThat(health.lastChecked()).isNotNull();
-  }
 }

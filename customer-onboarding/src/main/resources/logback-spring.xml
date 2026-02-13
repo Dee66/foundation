@@ -24,10 +24,6 @@
     </appender>
 
     <!-- ============================================================
-         JSON Appender (Staging/Prod - structured for ELK/CloudWatch)
-         ============================================================ -->
-
-    <!-- ============================================================
          Rolling File Appender (Dev profile - 7-day retention)
          ============================================================ -->
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
@@ -44,23 +40,32 @@
 
     <!-- ============================================================
          JSON Appender (Staging/Prod - structured for ELK/CloudWatch)
+         PII masking applied via %piiMask pattern provider.
          ============================================================ -->
     <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
-        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
-            <!-- Standard fields -->
-            <includeMdcKeyName>correlationId</includeMdcKeyName>
-            <includeMdcKeyName>userId</includeMdcKeyName>
-
-            <!-- Custom fields added to every log entry (hostname resolved at startup) -->
-            <customFields>{"application":"${APP_NAME}","environment":"${SPRING_PROFILES_ACTIVE:-unknown}","hostname":"${HOSTNAME:-${COMPUTERNAME:-unknown}}"}</customFields>
-
-            <!-- Shorten stack traces -->
-            <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
-                <maxDepthPerThrowable>30</maxDepthPerThrowable>
-                <maxLength>2048</maxLength>
-                <shortenedClassNameLength>20</shortenedClassNameLength>
-                <rootCauseFirst>true</rootCauseFirst>
-            </throwableConverter>
+        <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <timestamp/>
+                <logLevel/>
+                <loggerName/>
+                <threadName/>
+                <mdc>
+                    <includeMdcKeyName>correlationId</includeMdcKeyName>
+                    <includeMdcKeyName>userId</includeMdcKeyName>
+                </mdc>
+                <!-- PII masking applied to the message field via custom converter -->
+                <pattern>
+                    <pattern>{"message": "%piiMask", "application": "${APP_NAME}", "environment": "${SPRING_PROFILES_ACTIVE:-unknown}", "hostname": "${HOSTNAME:-${COMPUTERNAME:-unknown}}"}</pattern>
+                </pattern>
+                <stackTrace>
+                    <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                        <maxDepthPerThrowable>30</maxDepthPerThrowable>
+                        <maxLength>2048</maxLength>
+                        <shortenedClassNameLength>20</shortenedClassNameLength>
+                        <rootCauseFirst>true</rootCauseFirst>
+                    </throwableConverter>
+                </stackTrace>
+            </providers>
         </encoder>
     </appender>
 
@@ -75,6 +80,10 @@
             <appender-ref ref="FILE"/>
         </root>
         <logger name="com.capitec.onboarding" level="DEBUG"/>
+        <logger name="AUDIT" level="INFO" additivity="false">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE"/>
+        </logger>
         <logger name="org.springframework.web" level="DEBUG"/>
         <logger name="org.hibernate.SQL" level="DEBUG"/>
         <logger name="org.hibernate.orm.jdbc.bind" level="TRACE"/>
@@ -86,6 +95,9 @@
             <appender-ref ref="JSON"/>
         </root>
         <logger name="com.capitec.onboarding" level="INFO"/>
+        <logger name="AUDIT" level="INFO" additivity="false">
+            <appender-ref ref="JSON"/>
+        </logger>
         <logger name="org.springframework" level="INFO"/>
         <logger name="org.hibernate" level="WARN"/>
     </springProfile>
@@ -96,6 +108,9 @@
             <appender-ref ref="JSON"/>
         </root>
         <logger name="com.capitec.onboarding" level="INFO"/>
+        <logger name="AUDIT" level="INFO" additivity="false">
+            <appender-ref ref="JSON"/>
+        </logger>
         <logger name="org.springframework" level="WARN"/>
         <logger name="org.hibernate" level="ERROR"/>
     </springProfile>

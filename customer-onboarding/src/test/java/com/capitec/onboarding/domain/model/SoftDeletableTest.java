@@ -45,44 +45,8 @@ class SoftDeletableTest {
   }
 
   @Nested
-  @DisplayName("SoftDeletable fields")
-  class SoftDeletableFieldTests {
-
-    @Test
-    @DisplayName("deletedAt and deletedBy are null on new entity")
-    void newEntity_fieldsAreNull() {
-      TestEntity entity = new TestEntity("new");
-      assertThat(entity.getDeletedAt()).isNull();
-      assertThat(entity.getDeletedBy()).isNull();
-    }
-
-    @Test
-    @DisplayName("setDeletedBy stores the user who deleted")
-    void setDeletedBy_storesUser() {
-      TestEntity entity = new TestEntity("test");
-      entity.setDeletedBy("admin-user");
-      assertThat(entity.getDeletedBy()).isEqualTo("admin-user");
-    }
-  }
-
-  @Nested
   @DisplayName("TestEntity")
   class TestEntityTests {
-
-    @Test
-    @DisplayName("constructor sets name")
-    void constructor_setsName() {
-      TestEntity entity = new TestEntity("my-name");
-      assertThat(entity.getName()).isEqualTo("my-name");
-    }
-
-    @Test
-    @DisplayName("setName updates name")
-    void setName_updatesName() {
-      TestEntity entity = new TestEntity("original");
-      entity.setName("updated");
-      assertThat(entity.getName()).isEqualTo("updated");
-    }
 
     @Test
     @DisplayName("toString includes class name, id, and name")

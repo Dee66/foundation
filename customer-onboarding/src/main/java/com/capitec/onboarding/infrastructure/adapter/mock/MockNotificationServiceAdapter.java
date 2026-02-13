@@ -54,8 +54,13 @@ public class MockNotificationServiceAdapter implements NotificationService {
     return Collections.unmodifiableList(sentMessages);
   }
 
-  /** Clears the sent messages (for test isolation). */
-  void clearSentMessages() {
+  /** Returns the number of sent messages (visible for testing). */
+  int size() {
+    return sentMessages.size();
+  }
+
+  /** Clears all sent messages (for test isolation). */
+  void clear() {
     sentMessages.clear();
   }
 

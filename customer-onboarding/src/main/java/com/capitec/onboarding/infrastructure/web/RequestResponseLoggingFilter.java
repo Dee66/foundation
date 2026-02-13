@@ -16,14 +16,8 @@ import org.springframework.web.util.ContentCachingRequestWrapper;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 
 /**
- * Filter that logs HTTP request and response details with PII sanitization.
- *
- * <p>Logs request method, URI, headers, and body at DEBUG level on entry. Logs response status and
- * body at DEBUG level on exit. All log messages are sanitized through {@link PiiMaskingConverter}
- * to prevent accidental PII leakage to log files.
- *
- * <p>Runs after the {@link CorrelationIdFilter} so that correlation IDs are already available in
- * MDC for log correlation.
+ * Logs HTTP request/response details at DEBUG level with PII sanitization via {@link
+ * PiiMaskingConverter}. Runs after {@link CorrelationIdFilter} so correlation IDs are available.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
@@ -126,7 +120,6 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     String path = request.getRequestURI();
-    // Skip logging for health checks and metrics (noisy endpoints)
     return path.startsWith("/actuator/health")
         || path.startsWith("/actuator/prometheus")
         || path.startsWith("/actuator/metrics");

@@ -1,6 +1,7 @@
 package com.capitec.onboarding.infrastructure.adapter.mock;
 
 import com.capitec.onboarding.application.port.out.IdempotencyStore;
+import com.capitec.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -10,7 +11,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * In-memory idempotency store for development and testing.
+ * Mock implementation of {@link IdempotencyStore} for local development.
  *
  * <p>Uses a ConcurrentHashMap for thread safety. Not suitable for multi-instance production
  * deployments. Use a database or Redis-backed implementation instead.
@@ -23,24 +24,30 @@ public class MockIdempotencyStoreAdapter implements IdempotencyStore {
   private final ConcurrentHashMap<String, IdempotencyRecord> store = new ConcurrentHashMap<>();
 
   @Override
-  public boolean tryStore(IdempotencyRecord record) {
+  public boolean tryStore(final IdempotencyRecord record) {
     IdempotencyRecord existing = store.putIfAbsent(record.key(), record);
     if (existing != null) {
       log.info(
-          "Idempotency key already exists: key={}, endpoint={}", record.key(), record.endpoint());
+          "MOCK: tryStore - key already exists: key={}, endpoint={}",
+          record.key(),
+          record.endpoint());
       return false;
     }
-    log.debug("Stored idempotency record: key={}, endpoint={}", record.key(), record.endpoint());
+    log.info("MOCK: tryStore - stored: key={}, endpoint={}", record.key(), record.endpoint());
     return true;
   }
 
   @Override
-  public Optional<IdempotencyRecord> find(String key) {
+  public Optional<IdempotencyRecord> find(final String key) {
     return Optional.ofNullable(store.get(key));
   }
 
   @Override
-  public void updateResponse(String key, int responseStatus, String responseBody) {
+  public void updateResponse(
+      final String key,
+      final int responseStatus,
+      final String responseBody,
+      final String requestHash) {
     store.computeIfPresent(
         key,
         (k, existing) ->
@@ -48,37 +55,29 @@ public class MockIdempotencyStoreAdapter implements IdempotencyStore {
                 existing.key(),
                 existing.endpoint(),
                 existing.method(),
-                existing.requestHash(),
+                requestHash,
                 responseStatus,
                 responseBody,
                 existing.createdAt()));
-    log.debug("Updated idempotency response: key={}, status={}", key, responseStatus);
+    log.info("MOCK: updateResponse - key={}, status={}", key, responseStatus);
   }
 
   @Override
-  public int deleteExpired(Instant olderThan) {
-    var count = new java.util.concurrent.atomic.AtomicInteger(0);
-    store
-        .entrySet()
-        .removeIf(
-            entry -> {
-              boolean expired = entry.getValue().createdAt().isBefore(olderThan);
-              if (expired) {
-                count.incrementAndGet();
-              }
-              return expired;
-            });
-    log.debug("Deleted {} expired idempotency records older than {}", count.get(), olderThan);
-    return count.get();
+  public int deleteExpired(final Instant olderThan) {
+    int sizeBefore = store.size();
+    store.entrySet().removeIf(entry -> entry.getValue().createdAt().isBefore(olderThan));
+    int removed = sizeBefore - store.size();
+    log.info("MOCK: deleteExpired - removed {} records older than {}", removed, olderThan);
+    return removed;
   }
 
-  /** Returns the current store size for test assertions. */
-  public int size() {
+  /** Returns the current store size (visible for testing). */
+  int size() {
     return store.size();
   }
 
-  /** Clears all stored records. Call in test setup. */
-  public void clear() {
+  /** Clears all stored records (for test isolation). */
+  void clear() {
     store.clear();
   }
 }

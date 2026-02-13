@@ -18,8 +18,8 @@ import org.springframework.test.context.ActiveProfiles;
  * Integration tests that start the full server and verify security headers, CORS, and the Spring
  * Security filter chain are wired correctly.
  *
- * <p>These complement the unit tests in {@code SecurityHeadersConfigTest} and {@code
- * WebSecurityConfigTest} by proving the entire filter chain is active on real HTTP responses.
+ * <p>These complement the unit tests in {@code WebSecurityConfigTest} by proving the entire filter
+ * chain is active on real HTTP responses.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -105,21 +105,19 @@ class SecurityIntegrationTest {
     }
 
     @Test
-    @DisplayName("unknown endpoint does not return 401 or 403 (permitAll works)")
-    void unknownEndpoint_noAuth_notBlockedBySecurity() {
+    @DisplayName("unknown endpoint returns 403 (deny-by-default)")
+    void unknownEndpoint_noAuth_deniedBySecurity() {
       var response = restTemplate.getForEntity("/api/v1/nonexistent", String.class);
 
-      // Security should not intercept — no 401 UNAUTHORIZED or 403 FORBIDDEN
-      assertThat(response.getStatusCode()).isNotIn(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN);
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
     @Test
-    @DisplayName("POST request without CSRF token is not rejected")
-    void postRequest_noCsrf_isNotRejected() {
+    @DisplayName("POST request to unknown endpoint is denied by security")
+    void postRequest_unknownEndpoint_isDenied() {
       var response = restTemplate.postForEntity("/api/v1/test", "{}", String.class);
 
-      // If CSRF were enabled, this would return 403 FORBIDDEN
-      assertThat(response.getStatusCode()).isNotEqualTo(HttpStatus.FORBIDDEN);
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
   }
 
@@ -147,6 +145,39 @@ class SecurityIntegrationTest {
       var response = restTemplate.getForEntity("/actuator/health", String.class);
 
       assertThat(response.getHeaders().getFirst("X-Correlation-ID")).isNotBlank();
+    }
+  }
+
+  @Nested
+  @DisplayName("CORS enforcement")
+  class CorsTests {
+
+    @Test
+    @DisplayName("CORS preflight from disallowed origin is rejected")
+    void corsPreflight_disallowedOrigin_rejected() {
+      var headers = new HttpHeaders();
+      headers.set("Origin", "https://evil.example.com");
+      headers.set("Access-Control-Request-Method", "POST");
+
+      var response =
+          restTemplate.exchange(
+              "/api/v1/test", HttpMethod.OPTIONS, new HttpEntity<>(headers), String.class);
+
+      // No Access-Control-Allow-Origin header => CORS rejected
+      assertThat(response.getHeaders().getFirst("Access-Control-Allow-Origin")).isNull();
+    }
+
+    @Test
+    @DisplayName("simple cross-origin request from disallowed origin gets no CORS headers")
+    void simpleRequest_disallowedOrigin_noCorsHeaders() {
+      var headers = new HttpHeaders();
+      headers.set("Origin", "https://attacker.com");
+
+      var response =
+          restTemplate.exchange(
+              "/actuator/health", HttpMethod.GET, new HttpEntity<>(headers), String.class);
+
+      assertThat(response.getHeaders().getFirst("Access-Control-Allow-Origin")).isNull();
     }
   }
 }

@@ -1,6 +1,6 @@
 package com.capitec.onboarding.infrastructure.config;
 
-import com.capitec.onboarding.api.ApiVersionRequestMappingHandler;
+import com.capitec.onboarding.infrastructure.web.ApiVersionRequestMappingHandler;
 import org.springframework.boot.autoconfigure.web.servlet.WebMvcRegistrations;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -10,7 +10,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  *
  * <p>Replaces the default {@link RequestMappingHandlerMapping} with {@link
  * ApiVersionRequestMappingHandler}, which prepends {@code /api/v{version}} to controllers annotated
- * with {@link com.capitec.onboarding.api.ApiVersion @ApiVersion}.
+ * with {@link com.capitec.onboarding.infrastructure.web.ApiVersion @ApiVersion}.
  */
 @Configuration
 public class WebMvcConfig implements WebMvcRegistrations {
