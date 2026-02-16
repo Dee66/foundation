@@ -12,7 +12,7 @@ import com.acmebank.onboarding.infrastructure.security.SecurityContextHolder;
 import net.logstash.logback.argument.StructuredArguments;
 
 /**
- * Writes structured audit entries to the {@code AUDIT} logger for compliance and traceability.
+ * Writes structured audit entries to the {@code AUDIT} logger.
  *
  * <p>Usage:
  *
@@ -27,16 +27,12 @@ public class AuditLogger {
   private static final Logger audit = LoggerFactory.getLogger("AUDIT");
   private final Clock clock;
 
-  /** Default constructor for Spring DI — uses system UTC clock. */
+  /** Uses system UTC clock. */
   public AuditLogger() {
     this(Clock.systemUTC());
   }
 
-  /**
-   * Constructor with explicit clock for testability.
-   *
-   * @param clock clock for audit event timestamp resolution
-   */
+  /** @param clock clock for timestamp resolution */
   public AuditLogger(Clock clock) {
     this.clock = clock;
   }

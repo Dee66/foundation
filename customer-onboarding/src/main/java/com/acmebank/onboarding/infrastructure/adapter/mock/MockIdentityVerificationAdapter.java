@@ -1,17 +1,16 @@
 package com.acmebank.onboarding.infrastructure.adapter.mock;
 
-import com.acmebank.onboarding.application.port.out.IdentityVerification;
 import java.time.Instant;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import com.acmebank.onboarding.application.port.out.IdentityVerification;
+
 /**
- * Mock implementation of {@link IdentityVerification} for local development.
- *
- * <p>Simulates DHA identity verification without calling the external API. Returns deterministic
- * results based on ID number suffix, allowing developers to test every verification outcome:
+ * Dev-profile stub for {@link IdentityVerification}. Returns status based on ID number suffix:
  *
  * <ul>
  *   <li>Ending in "0000": {@code NOT_FOUND}

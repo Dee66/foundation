@@ -99,7 +99,7 @@
 - [x] Virtual threads enabled
 - [x] OSIV disabled
 - [x] HTTP response compression (JSON/XML, min 1KB)
-- [ ] Resilience library (circuit breaker + retry) — add when outbound adapters have real implementations
+- [ ] Resilience library (circuit breaker + retry); add when outbound adapters have real implementations
 - [x] HTTP client config (JdkClientHttpRequestFactory, connect=5s, read=10s)
 - [x] Actuator: health, info, metrics, prometheus (port 9090 in staging/prod)
 - [x] `ProfileConfigurationTest` validates all 5 YAML configs

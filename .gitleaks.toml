@@ -1,5 +1,5 @@
 # =============================================================================
-# Gitleaks Configuration — Acmebank Customer Onboarding
+# Gitleaks Configuration: Acmebank Customer Onboarding
 # =============================================================================
 # Custom rules and allowlists for secret detection.
 # See: https://github.com/gitleaks/gitleaks#configuration

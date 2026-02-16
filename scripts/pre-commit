@@ -73,7 +73,7 @@ fi
 # ─── Summary ─────────────────────────────────────────────────────────────────
 echo ""
 if [[ $FAILED -ne 0 ]]; then
-    echo "❌ PRE-COMMIT CHECKS FAILED — commit blocked"
+    echo "❌ PRE-COMMIT CHECKS FAILED, commit blocked"
     echo "   Fix the above issues and try again."
     echo "   Emergency skip: SKIP_HOOKS=1 git commit -m '...'"
     exit 1

@@ -9,10 +9,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Mock implementation of {@link CustomerInformationService} for local development.
- *
- * <p>Simulates CIF lookups without connecting to the core banking system. Returns deterministic
- * results:
+ * Dev-profile stub for {@link CustomerInformationService}.
  *
  * <ul>
  *   <li>ID numbers ending in "1111": existing customer with CIF number

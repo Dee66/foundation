@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — awaiting Day 1 requirements to finalise.
+Proposed. Awaiting Day 1 requirements to finalise.
 
 ## Context
 
@@ -13,8 +13,8 @@ dependencies in a single module (18 rules, all passing).
 
 ## Options
 
-1. **Single module** — simpler build, ArchUnit enforces boundaries, split later if needed.
-2. **Multi-module** — compile-time boundary enforcement, slower builds, merge conflicts.
+1. **Single module**: simpler build, ArchUnit enforces boundaries, split later if needed.
+2. **Multi-module**: compile-time boundary enforcement, slower builds, merge conflicts.
 
 ## Decision
 

@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * Port for querying the Customer Information File (CIF) — the master customer record system. Used
+ * Port for querying the Customer Information File (CIF), the master customer record system. Used
  * during onboarding to check for existing customers and retrieve reference data. Read-only for now;
  * write operations deferred until the domain model is defined.
  */

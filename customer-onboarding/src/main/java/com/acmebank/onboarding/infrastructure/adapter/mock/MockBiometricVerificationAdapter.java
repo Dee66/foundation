@@ -1,24 +1,21 @@
 package com.acmebank.onboarding.infrastructure.adapter.mock;
 
-import com.acmebank.onboarding.application.port.out.BiometricVerification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import com.acmebank.onboarding.application.port.out.BiometricVerification;
+
 /**
- * Mock implementation of {@link BiometricVerification} for local development.
- *
- * <p>Returns configurable, deterministic results without calling AWS Rekognition. Activated only
- * under the {@code dev} profile. Logs every invocation so developers can see the flow in console
- * output.
+ * Dev-profile stub for {@link BiometricVerification}. Always returns a successful match at 95%
+ * confidence with one face detected.
  */
 @Component
 @Profile("dev")
 public class MockBiometricVerificationAdapter implements BiometricVerification {
 
   private static final Logger log = LoggerFactory.getLogger(MockBiometricVerificationAdapter.class);
-
   private static final double DEFAULT_CONFIDENCE = 0.95;
 
   @Override

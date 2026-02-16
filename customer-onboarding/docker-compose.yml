@@ -1,5 +1,5 @@
 # ===========================================================================
-# Docker Compose — Acmebank Customer Onboarding (Local Dev)
+# Docker Compose: Acmebank Customer Onboarding (Local Dev)
 # ===========================================================================
 # Usage:
 #   docker compose up -d          Start PostgreSQL + LocalStack
@@ -14,7 +14,7 @@
 services:
 
   # -------------------------------------------------------------------------
-  # PostgreSQL 16 — Primary database
+  # PostgreSQL 16: Primary database
   # -------------------------------------------------------------------------
   postgres:
     image: postgres:16-alpine
@@ -37,7 +37,7 @@ services:
       - onboarding-net
 
   # -------------------------------------------------------------------------
-  # LocalStack — AWS service mocks (S3, Secrets Manager)
+  # LocalStack: AWS service mocks (S3, Secrets Manager)
   # -------------------------------------------------------------------------
   localstack:
     image: localstack/localstack:3
@@ -59,7 +59,7 @@ services:
       - onboarding-net
 
   # -------------------------------------------------------------------------
-  # pgAdmin 4 — Database UI (optional, start with: docker compose --profile tools up -d)
+  # pgAdmin 4: Database UI (optional, start with: docker compose --profile tools up -d)
   # -------------------------------------------------------------------------
   pgadmin:
     image: dpage/pgadmin4

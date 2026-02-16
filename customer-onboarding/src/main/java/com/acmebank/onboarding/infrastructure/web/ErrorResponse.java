@@ -6,8 +6,7 @@ import java.util.List;
 /**
  * Standard error response envelope used by both {@link
  * com.acmebank.onboarding.infrastructure.web.exception.ApiExceptionHandler ApiExceptionHandler} and
- * servlet filters. Ensures every error — regardless of where it originates — has the same JSON
- * shape.
+ * servlet filters. Every error, regardless of origin, has the same JSON shape.
  *
  * @param timestamp when the error occurred
  * @param status HTTP status code
@@ -26,7 +25,7 @@ public record ErrorResponse(
     String correlationId,
     List<FieldError> fieldErrors) {
 
-  /** Defensive compact constructor: guarantees fieldErrors is never null. */
+  /** Normalizes null fieldErrors to empty list. */
   public ErrorResponse {
     fieldErrors = fieldErrors != null ? List.copyOf(fieldErrors) : List.of();
   }

@@ -88,7 +88,7 @@
       NullAssignment: Excluded.
       Record compact constructors use null-safe ternaries to preserve null values
       for Jakarta Validation (@NotNull) to detect. Assigning null in this context
-      is intentional — it allows validation to report the error rather than
+      is intentional; it allows validation to report the error rather than
       the constructor throwing NPE.
     -->
     <exclude name="NullAssignment"/>

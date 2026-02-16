@@ -19,7 +19,7 @@ import jakarta.validation.constraints.NotNull;
 @Validated
 @ConfigurationProperties(prefix = "cors")
 public record CorsProperties(@NotNull @DefaultValue({}) List<String> allowedOrigins) {
-  /** Compact constructor — defensive copy prevents external mutation of allowed origins. */
+  /** Copies allowedOrigins on construction. */
   public CorsProperties {
     allowedOrigins = allowedOrigins != null ? List.copyOf(allowedOrigins) : null;
   }

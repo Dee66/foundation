@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** — implemented in code.
+**Accepted**, implemented in code.
 
 ## Context
 
@@ -22,7 +22,7 @@ Use an **exception-based hierarchy** rooted at `DomainException`:
 ## Consequences
 
 ### Positive
-- Simple, idiomatic Java — no new abstractions to learn.
+- Simple, idiomatic Java, no new abstractions to learn.
 - Clean separation: domain throws, API layer translates.
 - Correlation ID propagation via MDC for traceability.
 
@@ -31,5 +31,5 @@ Use an **exception-based hierarchy** rooted at `DomainException`:
 - Requires discipline to not use exceptions for control flow.
 
 ### Risks
-- New team members may throw raw `RuntimeException` — mitigated by ArchUnit rule
+- New team members may throw raw `RuntimeException`, mitigated by ArchUnit rule
   enforcing `DomainException` hierarchy for domain layer throws.

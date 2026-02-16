@@ -2,7 +2,7 @@
 
 **Date:** 2026-02-12  
 **Audience:** Development team, architects, product owner  
-**Status:** Research only — no implementation decisions until ADR review  
+**Status:** Research only; no implementation decisions until ADR review  
 **Sources:** AWS documentation, POPIA Act, FIC (Financial Intelligence Centre), Acmebank public website, ISO standards references, AWS sample repositories
 
 ---
@@ -44,7 +44,7 @@ Modern banking onboarding combines **document verification** (ID document OCR), 
 
 ### What This Means for Our Codebase
 
-Our existing `BiometricVerification` port interface already models the right abstractions (`compareFaces`, `detectLiveness`). The `IdentityVerification` port covers DHA integration. The `DocumentStorage` port covers S3 image storage. **No new ports are needed** — the current architecture anticipated this workflow correctly.
+Our existing `BiometricVerification` port interface already models the right abstractions (`compareFaces`, `detectLiveness`). The `IdentityVerification` port covers DHA integration. The `DocumentStorage` port covers S3 image storage. **No new ports are needed**. The current architecture anticipated this workflow correctly.
 
 ---
 
@@ -99,7 +99,7 @@ The standard pattern used by banks (AU Small Finance Bank, Aella Credit, Carbon/
 ### 2.3 Real-World Benchmarks
 
 - **AU Small Finance Bank** (India): 2.7M+ customers onboarded via video KYC using Rekognition
-- **Aella Credit** (West Africa): "Reduced verification errors significantly" — specifically noted Rekognition's accuracy across diverse skin tones
+- **Aella Credit** (West Africa): "Reduced verification errors significantly." Specifically noted Rekognition's accuracy across diverse skin tones
 - **Q5id**: False acceptance rate of 1 in 933 billion using Rekognition
 - **Software Colombia**: Reduced identity spoofing fraud by 95% using Face Liveness
 
@@ -151,10 +151,10 @@ The standard pattern used by banks (AU Small Finance Bank, Aella Credit, Carbon/
 | 1 | Submit personal info | `POST /api/v1/onboarding/start` | None | `onboardingId` |
 | 2 | Upload ID document photo | `POST /api/v1/onboarding/{id}/document` | VirusScanner, S3 | `documentId` |
 | 3 | Request liveness session | `POST /api/v1/onboarding/{id}/liveness` | Rekognition | `sessionId` |
-| 4 | Complete liveness (client-side SDK) | — (direct to AWS) | Rekognition Streaming | — |
+| 4 | Complete liveness (client-side SDK) | - (direct to AWS) | Rekognition Streaming | - |
 | 5 | Notify backend liveness done | `POST /api/v1/onboarding/{id}/liveness/{sessionId}/complete` | Rekognition (get results) | Liveness score |
-| 6 | — (backend auto) | — | Rekognition CompareFaces | Similarity score |
-| 7 | — (backend auto) | — | Textract + DHA | Extracted data + verification |
+| 6 | - (backend auto) | - | Rekognition CompareFaces | Similarity score |
+| 7 | - (backend auto) | - | Textract + DHA | Extracted data + verification |
 | 8 | Poll for result | `GET /api/v1/onboarding/{id}/status` | None | Status + next steps |
 
 ### 3.3 Image Quality Requirements
@@ -413,14 +413,14 @@ AWS Rekognition Face Liveness detects:
 ### 6.2 Why React is the Strongest Choice
 
 1. **AWS Amplify FaceLivenessDetector is a React component.** This is the decisive factor. AWS provides:
-   - `@aws-amplify/ui-react-liveness` — pre-built liveness UI
+   - `@aws-amplify/ui-react-liveness`: pre-built liveness UI
    - Handles camera access, video streaming, result display
    - Tested across device types and browsers
    - No need to build camera/liveness UI from scratch
 
-2. **React Native for mobile** — shared React knowledge, code reuse potential
-3. **Amplify React sample app exists** — [rekognition-identity-verification](https://github.com/aws-samples/rekognition-identity-verification) uses React frontend
-4. **Acmebank's existing app** is mobile-first — React Native gives native performance
+2. **React Native for mobile:** shared React knowledge, code reuse potential
+3. **Amplify React sample app exists:** [rekognition-identity-verification](https://github.com/aws-samples/rekognition-identity-verification) uses React frontend
+4. **Acmebank's existing app** is mobile-first; React Native gives native performance
 
 ### 6.3 Mobile Framework Comparison
 
@@ -516,13 +516,13 @@ POPIA is South Africa's data protection law (analogous to GDPR), fully enforceab
 **Biometric data is classified as "special personal information" under Section 26.**
 
 This means:
-1. **Explicit consent required** — user must actively opt in to biometric processing
-2. **Purpose limitation** — biometric data can only be used for the purpose stated (identity verification)
-3. **Data minimisation** — only collect what's necessary
-4. **Storage limitation** — delete when no longer needed
-5. **Security safeguards** — "appropriate, reasonable technical and organisational measures"
-6. **Data subject rights** — users can request access, correction, deletion
-7. **Breach notification** — notify Information Regulator and affected persons
+1. **Explicit consent required:** user must actively opt in to biometric processing
+2. **Purpose limitation:** biometric data can only be used for the purpose stated (identity verification)
+3. **Data minimisation:** only collect what's necessary
+4. **Storage limitation:** delete when no longer needed
+5. **Security safeguards:** "appropriate, reasonable technical and organisational measures"
+6. **Data subject rights:** users can request access, correction, deletion
+7. **Breach notification:** notify Information Regulator and affected persons
 
 **Penalties for non-compliance:**
 - Fines: R1 million to R10 million
@@ -555,9 +555,9 @@ Biometric images sent to AWS Rekognition may cross borders. POPIA Section 72 all
 - Transfer is necessary for contract performance, OR
 - Binding corporate rules are in place
 
-**Mitigation:** Use AWS af-south-1 (Cape Town) region. Rekognition Face Liveness is available in select regions — if not available in af-south-1, data may route through us-east-1. This needs verification and explicit consent from the user.
+**Mitigation:** Use AWS af-south-1 (Cape Town) region. Rekognition Face Liveness is available in select regions; if not available in af-south-1, data may route through us-east-1. This needs verification and explicit consent from the user.
 
-**Current Rekognition Face Liveness regions:** us-east-1, us-west-2, eu-west-1, ap-south-1, ap-northeast-1. **Not yet available in af-south-1.** This is a critical finding — see [Open Questions](#11-open-questions-for-adrs).
+**Current Rekognition Face Liveness regions:** us-east-1, us-west-2, eu-west-1, ap-south-1, ap-northeast-1. **Not yet available in af-south-1.** This is a critical finding; see [Open Questions](#11-open-questions-for-adrs).
 
 ### 7.5 DHA (Department of Home Affairs) Integration
 
@@ -913,9 +913,9 @@ This maps cleanly to:
 
 Before implementing any biometric functionality:
 
-1. **ADR-006: Biometric Data Residency** — Resolve the af-south-1 gap for Face Liveness
-2. **ADR-007: Frontend Technology** — React (Amplify) vs custom integration vs existing Acmebank app
-3. **ADR-008: DHA Verification Provider** — XDS vs Experian vs TransUnion
+1. **ADR-006: Biometric Data Residency:** Resolve the af-south-1 gap for Face Liveness
+2. **ADR-007: Frontend Technology:** React (Amplify) vs custom integration vs existing Acmebank app
+3. **ADR-008: DHA Verification Provider:** XDS vs Experian vs TransUnion
 4. Get **product owner sign-off** on thresholds and retry policies
 5. Conduct **Data Protection Impact Assessment** (POPIA requirement before processing special personal information)
 
@@ -1009,12 +1009,12 @@ These are managed by the AWS BOM (`software.amazon.awssdk:bom`) which should alr
 
 ## References
 
-1. [AWS Rekognition Face Liveness](https://aws.amazon.com/rekognition/face-liveness/) — Product page
-2. [AWS Blog: Detect real and live users](https://aws.amazon.com/blogs/machine-learning/detect-real-and-live-users-and-deter-bad-actors-using-amazon-rekognition-face-liveness/) — Technical deep dive
-3. [AWS Identity Verification with Rekognition](https://aws.amazon.com/rekognition/identity-verification/) — Use cases and case studies
-4. [AWS Rekognition Identity Verification Sample](https://github.com/aws-samples/rekognition-identity-verification) — Reference implementation (React + Python Lambda)
-5. [POPIA (Protection of Personal Information Act)](https://popia.co.za/) — Full act text
-6. [POPIA Summary (Michalsons)](https://www.michalsons.com/focus-areas/privacy-and-data-protection/protection-of-personal-information-act-popia) — Plain language summary
-7. [Financial Intelligence Centre](https://www.fic.gov.za/) — FICA regulatory body
-8. [ISO/IEC 30107-3](https://www.iso.org/standard/67381.html) — Biometric presentation attack detection
-9. [Acmebank Bank](https://www.acmebankbank.co.za/) — Current digital banking offerings
+1. [AWS Rekognition Face Liveness](https://aws.amazon.com/rekognition/face-liveness/), product page
+2. [AWS Blog: Detect real and live users](https://aws.amazon.com/blogs/machine-learning/detect-real-and-live-users-and-deter-bad-actors-using-amazon-rekognition-face-liveness/), technical deep dive
+3. [AWS Identity Verification with Rekognition](https://aws.amazon.com/rekognition/identity-verification/), use cases and case studies
+4. [AWS Rekognition Identity Verification Sample](https://github.com/aws-samples/rekognition-identity-verification), reference implementation (React + Python Lambda)
+5. [POPIA (Protection of Personal Information Act)](https://popia.co.za/), full act text
+6. [POPIA Summary (Michalsons)](https://www.michalsons.com/focus-areas/privacy-and-data-protection/protection-of-personal-information-act-popia), plain language summary
+7. [Financial Intelligence Centre](https://www.fic.gov.za/), FICA regulatory body
+8. [ISO/IEC 30107-3](https://www.iso.org/standard/67381.html), biometric presentation attack detection
+9. [Acmebank Bank](https://www.acmebankbank.co.za/), current digital banking offerings

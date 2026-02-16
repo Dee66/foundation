@@ -18,5 +18,5 @@ updates:
       include: "scope"
     allow:
       - dependency-type: "all"
-    # Major version updates are NOT ignored — team reviews case-by-case.
+    # Major version updates are NOT ignored; team reviews case-by-case.
     # Dependabot security alerts trigger regardless of version update rules.

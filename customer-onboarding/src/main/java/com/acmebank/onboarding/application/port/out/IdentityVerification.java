@@ -5,7 +5,7 @@ import java.time.Instant;
 /**
  * Identity verification via the DHA national population register.
  *
- * <p>Expect intermittent DHA downtime — implementations need circuit breakers and retries. Every
+ * <p>Expect intermittent DHA downtime; implementations need circuit breakers and retries. Every
  * verification attempt must be audit-logged with a correlation ID.
  */
 public interface IdentityVerification {

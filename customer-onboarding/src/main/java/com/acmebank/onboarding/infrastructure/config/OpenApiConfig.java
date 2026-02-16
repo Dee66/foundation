@@ -1,5 +1,10 @@
 package com.acmebank.onboarding.infrastructure.config;
 
+import java.util.List;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
@@ -7,9 +12,6 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
-import java.util.List;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 
 /**
  * OpenAPI 3.0 metadata, security scheme placeholder, and server definitions.
@@ -38,7 +40,7 @@ public class OpenApiConfig {
     return List.of(new Server().url("/").description("Current server"));
   }
 
-  /** Bearer JWT placeholder — may become OAuth2 after ADR-005. */
+  /** Bearer JWT placeholder; may become OAuth2 after ADR-005. */
   private Components securityComponents() {
     return new Components()
         .addSecuritySchemes(

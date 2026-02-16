@@ -89,7 +89,7 @@
       <groupId>software.amazon.awssdk</groupId>
       <artifactId>secretsmanager</artifactId>
     </dependency>
-    <!-- API Documentation — OpenAPI 3.0 / Swagger UI -->
+    <!-- API Documentation: OpenAPI 3.0 / Swagger UI -->
     <dependency>
       <groupId>org.springdoc</groupId>
       <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
@@ -146,7 +146,7 @@
       <scope>test</scope>
     </dependency>
 
-    <!-- DevTools — Auto-restart in dev (optional at runtime) -->
+    <!-- DevTools: Auto-restart in dev (optional at runtime) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-devtools</artifactId>

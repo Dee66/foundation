@@ -9,26 +9,26 @@
 
 ### Solve Once, Enforce Always
 
-Every cross-cutting concern in this codebase is solved exactly once and enforced by the build pipeline. Security headers are not optional. PII masking does not depend on code review. Architecture boundaries are not documented guidelines — they are ArchUnit rules that fail the build on violation.
+Every cross-cutting concern in this codebase is solved exactly once and enforced by the build pipeline. Security headers are not optional. PII masking does not depend on code review. Architecture boundaries are not documented guidelines. They are ArchUnit rules that fail the build on violation.
 
-This eliminates the most common failure mode in multi-developer projects: inconsistency. When four developers solve error handling independently, you get four error response formats, four logging approaches, and four ways of handling correlation IDs. When the platform solves each concern once, you get one — tested, documented, and unchangeable without deliberate effort.
+This eliminates the most common failure mode in multi-developer projects: inconsistency. When four developers solve error handling independently, you get four error response formats, four logging approaches, and four ways of handling correlation IDs. When the platform solves each concern once, you get one: tested, documented, and unchangeable without deliberate effort.
 
 ### Hexagonal Architecture
 
-The codebase uses Ports & Adapters (hexagonal architecture), separating business logic from infrastructure through explicit interfaces. Eighteen ArchUnit rules enforce this on every build — it is not an aspiration, it is a constraint.
+The codebase uses Ports & Adapters (hexagonal architecture), separating business logic from infrastructure through explicit interfaces. Eighteen ArchUnit rules enforce this on every build. It is not an aspiration; it is a constraint.
 
 Why this matters for customer onboarding:
 
-- **Swappable adapters** — Mock adapters handle all external calls in development. Real adapters (DHA, S3, Rekognition) plug in when their integrations are ready. The domain never knows the difference.
-- **Testable without infrastructure** — The full test suite runs with no AWS accounts, no third-party APIs, and no network access. Mock adapters make every path testable.
-- **Contained blast radius** — Regulatory changes (FICA amendments, POPIA updates) affect adapters, not business logic. A new DHA API version requires swapping one adapter, not rewriting domain code.
-- **Parallel development** — One developer builds registration while another builds document verification. They share port interfaces, not implementations. Merge conflicts stay rare.
+- **Swappable adapters**: Mock adapters handle all external calls in development. Real adapters (DHA, S3, Rekognition) plug in when their integrations are ready. The domain never knows the difference.
+- **Testable without infrastructure**: The full test suite runs with no AWS accounts, no third-party APIs, and no network access. Mock adapters make every path testable.
+- **Contained blast radius**: Regulatory changes (FICA amendments, POPIA updates) affect adapters, not business logic. A new DHA API version requires swapping one adapter, not rewriting domain code.
+- **Parallel development**: One developer builds registration while another builds document verification. They share port interfaces, not implementations. Merge conflicts stay rare.
 
 ### No Speculative Code
 
 Nothing in this repository guesses at business requirements. There are no placeholder entities, no hypothetical API contracts, no "we'll probably need this" modules. Every file solves a real infrastructure concern verified by the test suite.
 
-If a decision requires business input — domain model style, authentication strategy, module structure — it is documented as a pending Architecture Decision Record and left unimplemented. The cost of guessing wrong and refactoring production code with real data is always higher than the cost of waiting for confirmed requirements.
+If a decision requires business input (domain model style, authentication strategy, module structure), it is documented as a pending Architecture Decision Record and left unimplemented. The cost of guessing wrong and refactoring production code with real data is always higher than the cost of waiting for confirmed requirements.
 
 ---
 
@@ -53,7 +53,7 @@ If a decision requires business input — domain model style, authentication str
      │                   Domain Layer                         │
      │                                                        │
      │   BaseEntity, SoftDeletable, DomainException           │
-     │   (entities, value objects, domain rules — when ready) │
+     │   (entities, value objects, domain rules, added when ready) │
      │                                                        │
      └────────────────────────────────────────────────────────┘
 ```
@@ -65,7 +65,7 @@ If a decision requires business input — domain model style, authentication str
 | Domain → nothing | No Spring, no infrastructure, no application imports | Domain logic is portable to any runtime |
 | Application → domain only | Ports reference domain types only | Use cases don't know about Spring or HTTP |
 | Infrastructure → both | Adapters implement ports, config creates beans | Framework coupling is confined to one layer |
-| No Spring in domain | `@Service`, `@Component`, `@Repository` banned | Domain logic deploys to Lambda, Step Functions, gRPC, or plain tests — unchanged |
+| No Spring in domain | `@Service`, `@Component`, `@Repository` banned | Domain logic deploys to Lambda, Step Functions, gRPC, or plain tests without changes |
 | No Spring in ports | Port interfaces are pure Java | Same contracts work across deployment models |
 | Controllers in `web/` only | REST endpoints cannot live elsewhere | Single location for all HTTP concerns |
 | No cycles | Between any top-level packages | Clean, predictable dependency graph |
@@ -76,7 +76,7 @@ All 18 rules run on every build. Breaking one fails the build. No exemptions.
 
 ## Request Lifecycle
 
-Every HTTP request passes through the platform's filter chain before reaching application code. A developer writing a new controller inherits all of this automatically — no configuration, no wiring, no boilerplate.
+Every HTTP request passes through the platform's filter chain before reaching application code. A developer writing a new controller inherits all of this automatically. No configuration, no wiring, no boilerplate.
 
 ```
 HTTP Request
@@ -88,7 +88,7 @@ HTTP Request
 │
 ├── CorrelationIdFilter
 │   ├── Reads X-Correlation-ID header or generates a UUID
-│   ├── Stores in MDC — every subsequent log line includes it
+│   ├── Stores in MDC so every subsequent log line includes it
 │   └── Echoes back in the response header
 │
 ├── IdempotencyFilter (POST, PUT, PATCH only)
@@ -145,9 +145,9 @@ This is what "plug and play" means in practice. The developer writes business lo
 | API versioning | `@ApiVersion` annotation | `@ApiVersion(1)` on controller |
 | Response envelopes | `ApiResponse<T>`, `PagedResponse<T>` | `return ApiResponse.ok(data)` |
 | Audit logging | AuditLogger | `auditLogger.log(event)` |
-| Architecture guardrails | 18 ArchUnit rules | None — violations fail the build |
-| Coverage enforcement | JaCoCo ≥ 90% | Write tests — the build enforces the threshold |
-| Code formatting | Spotless (google-java-format) | None — applied automatically |
+| Architecture guardrails | 18 ArchUnit rules | None; violations fail the build |
+| Coverage enforcement | JaCoCo ≥ 90% | Write tests; the build enforces the threshold |
+| Code formatting | Spotless (google-java-format) | None; applied automatically |
 
 The developer writes the **what**. The platform enforces the **how**.
 
@@ -155,7 +155,7 @@ The developer writes the **what**. The platform enforces the **how**.
 
 ## Integration Points
 
-Eight outbound port interfaces abstract every external dependency. All are pure Java — zero Spring annotations, zero framework imports. This makes them deployable to Lambda, Step Functions, or any other runtime without modification.
+Eight outbound port interfaces abstract every external dependency. All are pure Java: zero Spring annotations, zero framework imports. This makes them deployable to Lambda, Step Functions, or any other runtime without modification.
 
 | Port | What It Abstracts | Dev / Test | Production |
 |------|-------------------|------------|------------|
@@ -185,7 +185,7 @@ DomainException (sealed, abstract)       → HTTP 400
 2. Adding it to the `permits` clause
 3. Adding a handler method in `ApiExceptionHandler`
 
-This prevents uncontrolled exception growth — every exception type is deliberate and mapped to a specific HTTP response.
+This prevents uncontrolled exception growth. Every exception type is deliberate and mapped to a specific HTTP response.
 
 All error responses share a consistent JSON structure:
 
@@ -211,19 +211,19 @@ Clients integrate against one error format. Developers throw exceptions. The pla
 
 **Pre-authentication state** (authentication strategy pending ADR-005):
 
-- **Deny-by-default** access control — only actuator endpoints (health, info, prometheus) are reachable. All other requests receive a 403 with a JSON `ErrorResponse` including correlation ID.
+- **Deny-by-default** access control. Only actuator endpoints (health, info, prometheus) are reachable. All other requests receive a 403 with a JSON `ErrorResponse` including correlation ID.
 - **OWASP headers** on every response: Content-Security-Policy, X-Frame-Options (DENY), Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, Cache-Control.
-- **CORS** deny-by-default — each Spring profile explicitly configures which origins are allowed. An empty list means no cross-origin requests accepted.
-- **PII protection** — SA ID numbers, phone numbers, and email addresses are redacted at the Logback level by `PiiMaskingConverter`. PII never reaches log storage, regardless of what a developer logs.
-- **Audit trail** — `AuditLogger` writes structured events (SUCCESS, FAILURE, DENIED) with action, actor, outcome, and resource metadata.
+- **CORS** deny-by-default. Each Spring profile explicitly configures which origins are allowed. An empty list means no cross-origin requests accepted.
+- **PII protection**: SA ID numbers, phone numbers, and email addresses are redacted at the Logback level by `PiiMaskingConverter`. PII never reaches log storage, regardless of what a developer logs.
+- **Audit trail**: `AuditLogger` writes structured events (SUCCESS, FAILURE, DENIED) with action, actor, outcome, and resource metadata.
 
-When the team selects an authentication strategy (ADR-005), the deny-by-default posture means adding authentication opens specific endpoints — rather than the reverse pattern of trying to lock down an open system.
+When the team selects an authentication strategy (ADR-005), the deny-by-default posture means adding authentication opens specific endpoints, rather than the reverse pattern of trying to lock down an open system.
 
 ---
 
 ## Logging & Observability
 
-All logs are structured JSON via `logstash-logback-encoder`. Every entry includes the correlation ID from MDC. PII is redacted at the Logback level — before any output — meaning redaction is automatic even if a developer accidentally logs sensitive data in plain text.
+All logs are structured JSON via `logstash-logback-encoder`. Every entry includes the correlation ID from MDC. PII is redacted at the Logback level, before any output, meaning redaction is automatic even if a developer accidentally logs sensitive data in plain text.
 
 `AuditLogger` produces structured audit events using Logback `StructuredArguments`. Each event captures: action, actor, outcome (SUCCESS / FAILURE / DENIED), resource type, resource ID, and optional metadata.
 
@@ -248,9 +248,9 @@ AWS access is gated by `@ConditionalOnProperty(name = "aws.region")`. Only profi
 
 3-stage Docker build:
 
-1. **Build** — Full Maven build and tests (`eclipse-temurin:21`)
-2. **JRE** — Custom `jlink` runtime with only required JVM modules (~80MB)
-3. **Runtime** — Alpine 3.21, non-root user, ZGC garbage collector, 75% max RAM
+1. **Build**: Full Maven build and tests (`eclipse-temurin:21`)
+2. **JRE**: Custom `jlink` runtime with only required JVM modules (~80MB)
+3. **Runtime**: Alpine 3.21, non-root user, ZGC garbage collector, 75% max RAM
 
 Container health check hits `/actuator/health/liveness` at 30-second intervals.
 
@@ -274,7 +274,7 @@ These decisions are documented as Architecture Decision Records and remain open 
 
 | ADR | Question | Blocked On |
 |-----|----------|-----------|
-| ADR-001 | Single-module vs multi-module Maven | Domain complexity — depends on requirements |
+| ADR-001 | Single-module vs multi-module Maven | Domain complexity, depends on requirements |
 | ADR-003 | Anemic vs rich domain model | Business rule complexity |
 | ADR-004 | REST-only vs event-driven architecture | Async use case identification |
 | ADR-005 | Authentication (JWT / IDP / hybrid) | Acmebank identity provider landscape |
@@ -283,4 +283,4 @@ ADR-002 (error handling) is the only decided ADR: sealed exception hierarchy wit
 
 ---
 
-*For the complete technical inventory — every file, dependency, and configuration parameter — see [Technical Overview](TECHNICAL-OVERVIEW.md).*
+*For the complete technical inventory, every file, dependency, and configuration parameter, see [Technical Overview](TECHNICAL-OVERVIEW.md).*
