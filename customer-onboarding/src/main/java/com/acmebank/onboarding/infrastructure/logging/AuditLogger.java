@@ -1,12 +1,15 @@
 package com.acmebank.onboarding.infrastructure.logging;
 
-import com.acmebank.onboarding.infrastructure.security.SecurityContextHolder;
 import java.time.Clock;
-import net.logstash.logback.argument.StructuredArguments;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
+
+import com.acmebank.onboarding.infrastructure.security.SecurityContextHolder;
+
+import net.logstash.logback.argument.StructuredArguments;
 
 /**
  * Writes structured audit entries to the {@code AUDIT} logger for compliance and traceability.
