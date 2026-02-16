@@ -8,6 +8,9 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.capitec.onboarding.infrastructure.security.AuthenticationContext;
 import com.capitec.onboarding.infrastructure.security.SecurityContextHolder;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,7 +23,10 @@ import org.slf4j.MDC;
 @DisplayName("AuditLogger")
 class AuditLoggerTest {
 
-  private final AuditLogger auditLogger = new AuditLogger();
+  private static final Instant FIXED_TIME = Instant.parse("2026-02-16T12:00:00Z");
+  private static final Clock FIXED_CLOCK = Clock.fixed(FIXED_TIME, ZoneOffset.UTC);
+
+  private final AuditLogger auditLogger = new AuditLogger(FIXED_CLOCK);
   private ListAppender<ILoggingEvent> listAppender;
 
   @BeforeEach
@@ -78,7 +84,7 @@ class AuditLoggerTest {
       ILoggingEvent event = listAppender.list.getFirst();
       Object[] args = event.getArgumentArray();
       assertThat(args).isNotNull().isNotEmpty();
-      assertThat(args[0].toString()).contains("timestamp=");
+      assertThat(args[0].toString()).contains("timestamp=2026-02-16T12:00:00Z");
     }
   }
 

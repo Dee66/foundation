@@ -1,13 +1,9 @@
 package com.capitec.onboarding.infrastructure.web.exception;
 
-import com.capitec.onboarding.domain.exception.DomainException;
-import com.capitec.onboarding.domain.exception.EntityNotFoundException;
-import com.capitec.onboarding.infrastructure.web.CorrelationIdFilter;
-import com.capitec.onboarding.infrastructure.web.ErrorResponse;
-import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -25,6 +21,13 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import com.capitec.onboarding.domain.exception.DomainException;
+import com.capitec.onboarding.domain.exception.EntityNotFoundException;
+import com.capitec.onboarding.infrastructure.web.CorrelationIdFilter;
+import com.capitec.onboarding.infrastructure.web.ErrorResponse;
+
+import jakarta.validation.ConstraintViolationException;
 
 /**
  * Translates exceptions into standardized ErrorResponse payloads.
@@ -112,11 +115,13 @@ public class ApiExceptionHandler {
   public ResponseEntity<ErrorResponse> handleTypeMismatch(
       MethodArgumentTypeMismatchException ex, WebRequest request) {
 
+    Class<?> requiredType = ex.getRequiredType();
+    String typeName = requiredType != null ? requiredType.getSimpleName() : "unknown";
     log.warn(
         "Type mismatch on {}: parameter '{}' expected type '{}'",
         extractPath(request),
         ex.getName(),
-        ex.getRequiredType() != null ? ex.getRequiredType().getSimpleName() : "unknown");
+        typeName);
     return respond(
         HttpStatus.BAD_REQUEST,
         "Type Mismatch",

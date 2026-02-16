@@ -1,5 +1,6 @@
 package com.capitec.onboarding.infrastructure.logging;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
 
@@ -25,6 +26,10 @@ public record AuditEvent(
     String resourceType,
     String resourceId,
     Map<String, String> metadata) {
+  /** Compact constructor — defensive copy prevents external mutation of metadata. */
+  public AuditEvent {
+    metadata = metadata != null ? Map.copyOf(metadata) : Map.of();
+  }
 
   public enum Outcome {
     SUCCESS,
@@ -35,8 +40,19 @@ public record AuditEvent(
   /** Creates a success audit event with minimal metadata. */
   public static AuditEvent success(
       String correlationId, String userId, String action, String resourceType, String resourceId) {
+    return success(correlationId, userId, action, resourceType, resourceId, Clock.systemUTC());
+  }
+
+  /** Creates a success audit event using the supplied clock for timestamp resolution. */
+  public static AuditEvent success(
+      String correlationId,
+      String userId,
+      String action,
+      String resourceType,
+      String resourceId,
+      Clock clock) {
     return new AuditEvent(
-        Instant.now(),
+        clock.instant(),
         correlationId,
         userId,
         action,
@@ -54,8 +70,21 @@ public record AuditEvent(
       String resourceType,
       String resourceId,
       String reason) {
+    return failure(correlationId, userId, action, resourceType, resourceId, reason,
+        Clock.systemUTC());
+  }
+
+  /** Creates a failure audit event using the supplied clock for timestamp resolution. */
+  public static AuditEvent failure(
+      String correlationId,
+      String userId,
+      String action,
+      String resourceType,
+      String resourceId,
+      String reason,
+      Clock clock) {
     return new AuditEvent(
-        Instant.now(),
+        clock.instant(),
         correlationId,
         userId,
         action,
@@ -68,7 +97,20 @@ public record AuditEvent(
   /** Creates a denied audit event (authorization failure). */
   public static AuditEvent denied(
       String correlationId, String userId, String action, String resourceType) {
+    return denied(correlationId, userId, action, resourceType, Clock.systemUTC());
+  }
+
+  /** Creates a denied audit event using the supplied clock for timestamp resolution. */
+  public static AuditEvent denied(
+      String correlationId, String userId, String action, String resourceType, Clock clock) {
     return new AuditEvent(
-        Instant.now(), correlationId, userId, action, Outcome.DENIED, resourceType, null, Map.of());
+        clock.instant(),
+        correlationId,
+        userId,
+        action,
+        Outcome.DENIED,
+        resourceType,
+        null,
+        Map.of());
   }
 }

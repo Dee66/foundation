@@ -1,12 +1,5 @@
 package com.capitec.onboarding.infrastructure.web;
 
-import com.capitec.onboarding.application.port.out.IdempotencyStore;
-import com.capitec.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -18,6 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -29,6 +23,15 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingRequestWrapper;
 import org.springframework.web.util.ContentCachingResponseWrapper;
+
+import com.capitec.onboarding.application.port.out.IdempotencyStore;
+import com.capitec.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Enforces request idempotency for mutating operations (POST, PUT, PATCH).
@@ -191,7 +194,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
-    return SAFE_METHODS.contains(request.getMethod().toUpperCase());
+    return SAFE_METHODS.contains(request.getMethod().toUpperCase(java.util.Locale.ROOT));
   }
 
   /** Writes a JSON error response matching the {@link ErrorResponse} shape exactly. */

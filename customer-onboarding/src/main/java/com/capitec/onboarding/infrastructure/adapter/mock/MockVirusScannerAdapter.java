@@ -1,10 +1,11 @@
 package com.capitec.onboarding.infrastructure.adapter.mock;
 
-import com.capitec.onboarding.application.port.out.VirusScanner;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+
+import com.capitec.onboarding.application.port.out.VirusScanner;
 
 /**
  * Mock implementation of {@link VirusScanner} for local development.
@@ -27,7 +28,7 @@ public class MockVirusScannerAdapter implements VirusScanner {
         contentType,
         data != null ? data.length : 0);
 
-    if (filename != null && filename.toLowerCase().contains("eicar")) {
+    if (filename != null && filename.toLowerCase(java.util.Locale.ROOT).contains("eicar")) {
       log.warn("Mock virus scanner detected EICAR test pattern in filename: {}", filename);
       return ScanResult.infected("EICAR-Test-File", SCANNER_NAME);
     }

@@ -4,7 +4,18 @@
     OWASP Dependency-Check Suppressions
     ====================================
     Add false-positive CVE suppressions here with justification.
-    Run: mvn verify -Psecurity-check
+    Run: mvn verify -Psecurity-check -DnvdApiKey=YOUR_KEY
     Docs: https://jeremylong.github.io/DependencyCheck/general/suppression.html
   -->
+
+  <!--
+    False positive: angus-activation (Jakarta Activation implementation) is
+    incorrectly matched to Eclipse Angus Mail CPE. This is the activation
+    framework, not the mail library. CVE-2025-7962 does not apply.
+  -->
+  <suppress>
+    <notes><![CDATA[angus-activation != angus-mail; incorrect CPE match]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.eclipse\.angus/angus\-activation@.*$</packageUrl>
+    <cpe>cpe:/a:eclipse:angus_mail</cpe>
+  </suppress>
 </suppressions>

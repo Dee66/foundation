@@ -39,6 +39,12 @@ public interface NotificationService {
       String templateName,
       Map<String, String> templateVariables,
       String body) {
+    /** Compact constructor — defensive copy prevents external mutation of template variables. */
+    public Notification {
+      templateVariables =
+          templateVariables != null ? Map.copyOf(templateVariables) : Map.of();
+    }
+
     /** Simple notification with pre-rendered body (no template). */
     public static Notification simple(String recipient, String subject, String body) {
       return new Notification(recipient, subject, null, Map.of(), body);

@@ -1,10 +1,12 @@
 package com.capitec.onboarding.infrastructure.config;
 
-import jakarta.validation.constraints.NotNull;
 import java.util.List;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.constraints.NotNull;
 
 /**
  * CORS configuration properties bound from the {@code cors.*} prefix.
@@ -16,4 +18,9 @@ import org.springframework.validation.annotation.Validated;
  */
 @Validated
 @ConfigurationProperties(prefix = "cors")
-public record CorsProperties(@NotNull @DefaultValue({}) List<String> allowedOrigins) {}
+public record CorsProperties(@NotNull @DefaultValue({}) List<String> allowedOrigins) {
+  /** Compact constructor — defensive copy prevents external mutation of allowed origins. */
+  public CorsProperties {
+    allowedOrigins = allowedOrigins != null ? List.copyOf(allowedOrigins) : null;
+  }
+}

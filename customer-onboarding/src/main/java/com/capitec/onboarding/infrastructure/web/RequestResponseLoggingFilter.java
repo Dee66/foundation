@@ -1,11 +1,7 @@
 package com.capitec.onboarding.infrastructure.web;
 
-import com.capitec.onboarding.infrastructure.logging.PiiMaskingConverter;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
@@ -14,6 +10,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingRequestWrapper;
 import org.springframework.web.util.ContentCachingResponseWrapper;
+
+import com.capitec.onboarding.infrastructure.logging.PiiMaskingConverter;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Logs HTTP request/response details at DEBUG level with PII sanitization via {@link
@@ -102,7 +105,7 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
       return "[binary: " + content.length + " bytes]";
     }
     int length = Math.min(content.length, MAX_BODY_LOG_LENGTH);
-    String body = new String(content, 0, length);
+    String body = new String(content, 0, length, java.nio.charset.StandardCharsets.UTF_8);
     if (content.length > MAX_BODY_LOG_LENGTH) {
       body += "...[truncated]";
     }
