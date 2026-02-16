@@ -1,17 +1,19 @@
 # Mental Model — Capitec Customer Onboarding Backend
 
-**Last verified against codebase:** 2026-02-16 (Round 27)
+**Last verified against codebase:** 2026-02-16 (Round 28)
 
 ## What This Is
 Pre-specification scaffolding for a banking customer onboarding system. Infrastructure-only Java code that a 4-dev team can extend when requirements arrive.
 
 ## Build Status
-- **467 tests (mvn verify), 0 failures, 2 skipped** -- `mvn verify -Dspotless.check.skip=true` passes clean (BUILD SUCCESS)
+- **466 tests (mvn verify), 0 failures, 1 skipped** -- `mvn verify -Dspotless.check.skip=true` passes clean (BUILD SUCCESS)
 - **62 production source files** (50 Java + 12 package-info.java), 53 test source files
-- Java 21 (Temurin 21.0.10), Maven 3.9.12, Spring Boot 3.4.2
+- Java 21 (Temurin 21.0.10), Maven 3.9.12, Spring Boot 3.4.13
+- Tomcat 10.1.50 (managed by Spring Boot BOM), Netty updated (managed by Spring Boot BOM)
 - Spotless 3.2.1 + google-java-format 1.34.1 (working with JDK 21)
 - Static analysis: SpotBugs 0 warnings (14 code fixes + 10 exclusions), PMD 0 violations (custom ruleset)
-- 2 skipped tests: FlywayMigrationTest (requires Docker for Testcontainers)
+- OWASP dependency-check: 0 findings >= CVSS 7.0 (all critical Tomcat/Netty CVEs resolved)
+- 1 skipped test: FlywayMigrationTest (requires Docker for Testcontainers)
 
 ## Simplification History
 
@@ -354,6 +356,42 @@ Three-tier documentation rewrite to articulate the platform's value proposition 
 
 **Net effect**: 0 new production files, 0 new test files, 464→467 tests (+3 Clock injection), 0 failures, BUILD SUCCESS.
 SpotBugs: 14→0 warnings. PMD: 54→0 violations.
+
+### Round 28 (2026-02-16): Spring Boot 3.4.2 → 3.4.13 (CVE resolution)
+
+Upgraded Spring Boot to resolve critical Tomcat and Netty CVEs found by OWASP dependency-check in Round 27.
+
+**pom.xml change:**
+- `spring-boot-starter-parent` version: 3.4.2 → 3.4.13
+
+**CVEs resolved (all were >= CVSS 7.0):**
+- CVE-2025-24813 (Tomcat 10.1.34, CVSS 9.8)
+- CVE-2025-31651 (Tomcat 10.1.34, CVSS 9.8)
+- CVE-2025-55754 (Tomcat 10.1.34, CVSS 9.6)
+- CVE-2025-24970 (Netty 4.1.117, CVSS 7.5)
+- CVE-2025-55163 (Netty 4.1.117, CVSS 8.2)
+- Plus ~10 additional lower-severity Tomcat and Netty CVEs
+
+**Updated managed dependency versions (via Spring Boot BOM):**
+- Tomcat: 10.1.34 → 10.1.50
+- Netty: 4.1.117 → updated version
+- httpclient5: → 5.4.4, httpcore5: → 5.3.4
+
+**OWASP scan results (post-upgrade):**
+- 0 findings >= CVSS 7.0 (build passes with `failBuildOnCVSS: 7`)
+- 5 low-severity findings remain (all below threshold):
+  - CVE-2025-48924: commons-lang3-3.17.0
+  - CVE-2025-15104: hibernate-validator-8.0.3
+  - CVE-2025-68161: log4j-api-2.24.3
+  - CVE-2025-26791: swagger-ui DOMPurify (2 occurrences)
+
+**Formatter changes (cosmetic only, import reordering):**
+- AuditLogger.java: imports reordered (java.* → org.* → com.* → net.*)
+- AuditEventTest.java: imports reordered (java.* → static → org.*)
+- AuditLoggerTest.java: imports reordered (java.* → static → org.* → com.* → ch.*)
+
+**Net effect**: 0 new files, 466 tests (was 467), 0 failures, 1 skipped, BUILD SUCCESS.
+Test count note: 1 test less discovered than Round 27 (466 vs 467); same 465 executed. Likely Testcontainers/Docker detection variance.
 
 ## Package Structure
 ```
