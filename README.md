@@ -1,6 +1,6 @@
 # Customer Onboarding Backend
 
-Production-ready backend platform for Acmebank's customer onboarding system. Hexagonal architecture, banking-grade infrastructure, and operational tooling — built for a 4-developer team to ship features the moment requirements are confirmed.
+Production-ready backend platform for customer onboarding system. Hexagonal architecture, banking-grade infrastructure, and operational tooling — built for a 4-developer team to ship features the moment requirements are confirmed.
 
 ---
 

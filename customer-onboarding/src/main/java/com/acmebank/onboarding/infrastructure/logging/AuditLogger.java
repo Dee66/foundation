@@ -1,6 +1,7 @@
 package com.acmebank.onboarding.infrastructure.logging;
 
 import com.acmebank.onboarding.infrastructure.security.SecurityContextHolder;
+import java.time.Clock;
 import net.logstash.logback.argument.StructuredArguments;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,13 +22,29 @@ import org.springframework.stereotype.Component;
 public class AuditLogger {
 
   private static final Logger audit = LoggerFactory.getLogger("AUDIT");
+  private final Clock clock;
+
+  /** Default constructor for Spring DI — uses system UTC clock. */
+  public AuditLogger() {
+    this(Clock.systemUTC());
+  }
+
+  /**
+   * Constructor with explicit clock for testability.
+   *
+   * @param clock clock for audit event timestamp resolution
+   */
+  public AuditLogger(Clock clock) {
+    this.clock = clock;
+  }
 
   /** Logs a successful audit event as structured JSON. */
   public void log(String action, String resourceType, String resourceId) {
     String userId = SecurityContextHolder.get().userId();
     String correlationId = MDC.get("correlationId");
 
-    AuditEvent event = AuditEvent.success(correlationId, userId, action, resourceType, resourceId);
+    AuditEvent event =
+        AuditEvent.success(correlationId, userId, action, resourceType, resourceId, clock);
     audit.info("Audit event", StructuredArguments.fields(event));
   }
 
@@ -37,7 +54,8 @@ public class AuditLogger {
     String correlationId = MDC.get("correlationId");
 
     AuditEvent event =
-        AuditEvent.failure(correlationId, userId, action, resourceType, resourceId, reason);
+        AuditEvent.failure(
+            correlationId, userId, action, resourceType, resourceId, reason, clock);
     audit.warn("Audit event", StructuredArguments.fields(event));
   }
 
@@ -46,7 +64,7 @@ public class AuditLogger {
     String userId = SecurityContextHolder.get().userId();
     String correlationId = MDC.get("correlationId");
 
-    AuditEvent event = AuditEvent.denied(correlationId, userId, action, resourceType);
+    AuditEvent event = AuditEvent.denied(correlationId, userId, action, resourceType, clock);
     audit.warn("Audit event", StructuredArguments.fields(event));
   }
 }

@@ -10,5 +10,40 @@
     <Package name="~.*\.generated\..*" />
   </Match>
 
-  <!-- Add more exclusions as needed based on false positives -->
+  <!--
+    Records with defensive-copy compact constructors (List.copyOf / Map.copyOf).
+    SpotBugs bytecode analysis cannot determine that copyOf returns an unmodifiable
+    collection with no reference back to the original, so it flags EI_EXPOSE_REP
+    and EI_EXPOSE_REP2 on every record with a Collection/Map component.
+  -->
+  <Match>
+    <Class name="com.acmebank.onboarding.application.port.out.NotificationService$Notification" />
+    <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+  </Match>
+  <Match>
+    <Class name="com.acmebank.onboarding.infrastructure.logging.AuditEvent" />
+    <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+  </Match>
+  <Match>
+    <Class name="com.acmebank.onboarding.infrastructure.config.CorsProperties" />
+    <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+  </Match>
+  <Match>
+    <Class name="com.acmebank.onboarding.infrastructure.web.PagedResponse" />
+    <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+  </Match>
+
+  <!--
+    Spring-injected singletons: storing the constructor-injected reference is the
+    standard Spring DI pattern. These are framework-managed beans whose lifecycle
+    Spring controls — the "external mutability" SpotBugs warns about does not apply.
+  -->
+  <Match>
+    <Class name="com.acmebank.onboarding.infrastructure.adapter.aws.AwsSecretsManagerAdapter" />
+    <Bug pattern="EI_EXPOSE_REP2" />
+  </Match>
+  <Match>
+    <Class name="com.acmebank.onboarding.infrastructure.web.RequestMetricsFilter" />
+    <Bug pattern="EI_EXPOSE_REP2" />
+  </Match>
 </FindBugsFilter>

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="Acmebank Onboarding"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0
+                             https://pmd.github.io/schema/report_2_0_0.xsd">
+
+  <description>
+    PMD ruleset for Acmebank Customer Onboarding Backend.
+    Includes bestpractices and errorprone categories with documented exclusions
+    for false positives and intentional patterns.
+  </description>
+
+  <!-- ================================================================== -->
+  <!-- Best Practices (with targeted exclusions)                          -->
+  <!-- ================================================================== -->
+  <rule ref="category/java/bestpractices.xml">
+
+    <!--
+      GuardLogStatement: Excluded.
+      SLF4J parameterized logging ({} placeholders) defers argument evaluation
+      when the log level is disabled. Guard statements (if logger.isDebugEnabled())
+      are unnecessary overhead for simple arguments. The structured logging library
+      (logstash-logback-encoder) handles this efficiently.
+      Review: Re-enable if expensive computations appear in log arguments.
+    -->
+    <exclude name="GuardLogStatement"/>
+
+    <!--
+      UnusedAssignment: Excluded.
+      PMD 7.8.0 false positive: assignments in Java record compact constructors
+      (e.g. "field = List.copyOf(field)") are incorrectly flagged as unused.
+      The compact constructor assigns to the record component, which IS the field.
+      Tracked: https://github.com/pmd/pmd/issues/4603
+      Review: Re-enable when PMD fixes compact constructor analysis.
+    -->
+    <exclude name="UnusedAssignment"/>
+
+    <!--
+      AbstractClassWithoutAbstractMethod: Excluded.
+      BaseEntity is an abstract JPA mapped superclass providing common fields
+      (id, version, audit timestamps) without requiring abstract methods.
+      This is an intentional and standard JPA inheritance pattern.
+    -->
+    <exclude name="AbstractClassWithoutAbstractMethod"/>
+
+    <!--
+      LooseCoupling: Excluded.
+      ConcurrentHashMap is used in mock adapters where the concrete type's
+      thread-safety guarantees (putIfAbsent atomicity) are required.
+      The mock adapters are dev-profile only and not part of production contracts.
+    -->
+    <exclude name="LooseCoupling"/>
+
+  </rule>
+
+  <!-- ================================================================== -->
+  <!-- Error Prone (with targeted exclusions)                             -->
+  <!-- ================================================================== -->
+  <rule ref="category/java/errorprone.xml">
+
+    <!--
+      MissingSerialVersionUID: Excluded.
+      DomainException (sealed) and EntityNotFoundException (final) are never
+      serialized across JVM boundaries. Adding serialVersionUID to a sealed
+      exception hierarchy adds noise without value. These exceptions exist
+      purely for in-process error handling mapped to HTTP responses.
+    -->
+    <exclude name="MissingSerialVersionUID"/>
+
+    <!--
+      AvoidLiteralsInIfCondition: Excluded.
+      The Luhn checksum algorithm in SaIdNumberValidator uses numeric literals
+      (0, 9) that are intrinsic to the algorithm specification, not magic numbers.
+      Extracting them to constants would reduce readability of the algorithm.
+    -->
+    <exclude name="AvoidLiteralsInIfCondition"/>
+
+    <!--
+      CloseResource: Excluded.
+      HttpClient instances created in @Bean factory methods are managed by the
+      Spring IoC container, which handles their lifecycle. PMD cannot detect
+      that the resource is container-managed.
+    -->
+    <exclude name="CloseResource"/>
+
+    <!--
+      NullAssignment: Excluded.
+      Record compact constructors use null-safe ternaries to preserve null values
+      for Jakarta Validation (@NotNull) to detect. Assigning null in this context
+      is intentional — it allows validation to report the error rather than
+      the constructor throwing NPE.
+    -->
+    <exclude name="NullAssignment"/>
+
+  </rule>
+
+</ruleset>

@@ -1,8 +1,10 @@
 package com.acmebank.onboarding.infrastructure.web;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
+
 import org.springframework.data.domain.Page;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
  * Generic paginated response wrapper for list endpoints.
@@ -53,6 +55,10 @@ public record PagedResponse<T>(
     int totalPages,
     boolean first,
     boolean last) {
+  /** Compact constructor — defensive copy prevents external mutation of page content. */
+  public PagedResponse {
+    content = content != null ? List.copyOf(content) : List.of();
+  }
 
   /**
    * Converts a Spring Data {@code Page<T>} into this response shape.
