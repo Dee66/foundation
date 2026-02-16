@@ -10,11 +10,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Mock implementation of {@link SecretsClient} for local development.
- *
- * <p>Stores secrets in-memory using a {@link ConcurrentHashMap}. Activated only under the {@code
- * dev} profile when no real AWS Secrets Manager is configured. Pre-loads common development
- * credentials.
+ * In-memory {@link SecretsClient} for the dev profile. Pre-loads one default secret
+ * ({@code db-credentials}). No real AWS calls.
  */
 @Component
 @Profile("dev")
@@ -45,12 +42,10 @@ public class MockSecretsClientAdapter implements SecretsClient {
     store.put(secretName, value);
   }
 
-  /** Returns the number of stored secrets (visible for testing). */
   int size() {
     return store.size();
   }
 
-  /** Clears all stored secrets (for test isolation). */
   void clear() {
     store.clear();
   }

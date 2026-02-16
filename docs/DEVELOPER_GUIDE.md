@@ -32,13 +32,13 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 curl http://localhost:8080/actuator/health
 ```
 
-VS Code: Press **F5** — launch.json is pre-configured with the dev profile and database credentials.
+VS Code: Press **F5**. launch.json is pre-configured with the dev profile and database credentials.
 
 ### Swagger UI
 
 Once running: [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
 
-No endpoints exist yet — you'll see the OpenAPI shell only.
+No endpoints exist yet; you'll see the OpenAPI shell only.
 
 ---
 
@@ -77,7 +77,7 @@ mvn clean verify
 com.capitec.onboarding
 ├── application/
 │   └── port/
-│       ├── in/                    # Inbound ports — awaiting Day 1
+│       ├── in/                    # Inbound ports (awaiting Day 1)
 │       └── out/                   # 8 outbound port interfaces
 ├── domain/
 │   ├── exception/                 # DomainException (sealed), EntityNotFoundException (final)
@@ -155,7 +155,7 @@ class CreditCheckServiceTest {
 `DomainException` is sealed. You must update the `permits` clause:
 
 ```java
-// In DomainException.java — add your new exception to permits
+// In DomainException.java: add your new exception to permits
 public sealed class DomainException extends RuntimeException
     permits EntityNotFoundException, YourNewException {
 ```
@@ -329,16 +329,16 @@ class CustomerServiceTest {
 | Property | Base | Dev | Staging | Prod |
 |----------|------|-----|---------|------|
 | `server.port` | 8080 | 8080 | 8080 | 8080 |
-| `management.server.port` | — | — | 9090 | 9090 |
-| `spring.threads.virtual.enabled` | true | — | — | — |
-| `spring.datasource.hikari.maximum-pool-size` | — | 10 | 50 | 100 |
+| `management.server.port` | - | - | 9090 | 9090 |
+| `spring.threads.virtual.enabled` | true | - | - | - |
+| `spring.datasource.hikari.maximum-pool-size` | - | 10 | 50 | 100 |
 | `cors.allowed-origins` | [] | localhost:3000 | staging domain | capitecbank.co.za |
-| `aws.region` | — | af-south-1 | (real) | (real) |
-| `aws.endpoint` | — | localhost:4566 | (real) | (real) |
+| `aws.region` | - | af-south-1 | (real) | (real) |
+| `aws.endpoint` | - | localhost:4566 | (real) | (real) |
 
 ### Environment Variables
 
-Required at runtime (not in dev — launch.json provides them):
+Required at runtime (not in dev; launch.json provides them):
 
 | Variable | Purpose |
 |----------|---------|

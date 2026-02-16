@@ -1,9 +1,9 @@
 # ===========================================================================
-# Multi-Stage Dockerfile — Capitec Customer Onboarding Backend
+# Multi-Stage Dockerfile: Capitec Customer Onboarding Backend
 # ===========================================================================
 # Stage 1 (build):   Maven build using JDK 21
 # Stage 2 (jre):     Custom minimal JRE via jlink (~80MB vs ~190MB)
-# Stage 3 (runtime): Alpine with custom JRE — minimal attack surface
+# Stage 3 (runtime): Alpine with custom JRE, minimal attack surface
 #
 # Build:  docker build -t customer-onboarding .
 # Run:    docker run -p 8080:8080 --env-file .env customer-onboarding
@@ -49,7 +49,7 @@ jdk.crypto.ec,jdk.jfr,jdk.management,jdk.unsupported,jdk.zipfs \
     --output /custom-jre
 
 # ---------------------------------------------------------------------------
-# Stage 3: Runtime — minimal Alpine base with custom JRE
+# Stage 3: Runtime, minimal Alpine base with custom JRE
 # ---------------------------------------------------------------------------
 FROM alpine:3.21 AS runtime
 

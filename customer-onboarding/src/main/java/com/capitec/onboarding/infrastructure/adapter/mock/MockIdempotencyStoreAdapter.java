@@ -1,20 +1,20 @@
 package com.capitec.onboarding.infrastructure.adapter.mock;
 
-import com.capitec.onboarding.application.port.out.IdempotencyStore;
-import com.capitec.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import com.capitec.onboarding.application.port.out.IdempotencyStore;
+import com.capitec.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
+
 /**
- * Mock implementation of {@link IdempotencyStore} for local development.
- *
- * <p>Uses a ConcurrentHashMap for thread safety. Not suitable for multi-instance production
- * deployments. Use a database or Redis-backed implementation instead.
+ * In-memory {@link IdempotencyStore} for the dev profile. Uses a ConcurrentHashMap; not suitable
+ * for multi-instance production deployments.
  */
 @Component
 @Profile("dev")
@@ -71,12 +71,10 @@ public class MockIdempotencyStoreAdapter implements IdempotencyStore {
     return removed;
   }
 
-  /** Returns the current store size (visible for testing). */
   int size() {
     return store.size();
   }
 
-  /** Clears all stored records (for test isolation). */
   void clear() {
     store.clear();
   }

@@ -1,5 +1,5 @@
 # ============================================================================
-# Makefile — Capitec Customer Onboarding
+# Makefile: Capitec Customer Onboarding
 # ============================================================================
 # Common commands for development. Run `make help` for available targets.
 # ============================================================================

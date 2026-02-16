@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — awaiting security team input.
+Proposed. Awaiting security team input.
 
 ## Context
 
@@ -11,15 +11,15 @@ permits all requests with a documented placeholder pending this decision.
 
 ## Options
 
-1. **JWT (self-issued)** — stateless, fast validation, requires key management.
-2. **OAuth2/OIDC (external IDP)** — Keycloak, Auth0, or AWS Cognito.
-3. **mTLS** — certificate-based, suitable for service-to-service.
-4. **Hybrid** — IDP for user auth, mTLS for internal services.
+1. **JWT (self-issued)**: stateless, fast validation, requires key management.
+2. **OAuth2/OIDC (external IDP)**: Keycloak, Auth0, or AWS Cognito.
+3. **mTLS**: certificate-based, suitable for service-to-service.
+4. **Hybrid**: IDP for user auth, mTLS for internal services.
 
 ## Decision
 
 Deferred. The `SecurityFilterChain` is configured for stateless sessions with
-`permitAll()` and comprehensive OWASP security headers. `AuthenticationContext`
+`permitAll()` and full OWASP security headers. `AuthenticationContext`
 and `SecurityContextHolder` are scaffolded for whichever strategy is chosen.
 
 ## Consequences

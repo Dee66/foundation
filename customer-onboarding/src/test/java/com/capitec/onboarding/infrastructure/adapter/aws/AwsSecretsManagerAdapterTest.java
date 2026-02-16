@@ -114,7 +114,7 @@ class AwsSecretsManagerAdapterTest {
   @Test
   @DisplayName("getSecret_expiredCache_fetchesAgain")
   void getSecret_expiredCache_fetchesAgain() {
-    // Use evict as a proxy for cache expiry — same codepath (cache miss → fetch)
+    // Use evict as a proxy for cache expiry -- same codepath (cache miss -> fetch)
     when(secretsManagerClient.getSecretValue(any(GetSecretValueRequest.class)))
         .thenReturn(GetSecretValueResponse.builder().secretString(SECRET_VALUE).build());
 
@@ -164,7 +164,7 @@ class AwsSecretsManagerAdapterTest {
   @Test
   @DisplayName("getSecret_awsExceptionWithCachedValue_returnsCachedValue")
   void getSecret_awsExceptionWithCachedValue_returnsCachedValue() {
-    // First call succeeds — populates cache
+    // First call succeeds, populates cache
     when(secretsManagerClient.getSecretValue(any(GetSecretValueRequest.class)))
         .thenReturn(GetSecretValueResponse.builder().secretString(SECRET_VALUE).build());
     adapter.getSecret(SECRET_NAME);
@@ -175,7 +175,7 @@ class AwsSecretsManagerAdapterTest {
     // Re-populate cache, then evict and fail
     adapter.getSecret(SECRET_NAME);
 
-    // Now the value is cached — verify it's returned from cache (not AWS)
+    // Now the value is cached -- verify it's returned from cache (not AWS)
     Optional<String> result = adapter.getSecret(SECRET_NAME);
     assertThat(result).isPresent().contains(SECRET_VALUE);
   }

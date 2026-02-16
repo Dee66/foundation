@@ -1,21 +1,21 @@
 package com.capitec.onboarding.infrastructure.adapter.mock;
 
-import com.capitec.onboarding.application.port.out.DocumentStorage;
-import com.capitec.onboarding.domain.exception.EntityNotFoundException;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import com.capitec.onboarding.application.port.out.DocumentStorage;
+import com.capitec.onboarding.domain.exception.EntityNotFoundException;
+
 /**
- * Mock implementation of {@link DocumentStorage} for local development.
- *
- * <p>Stores documents in-memory using a {@link ConcurrentHashMap} instead of S3. Activated only
- * under the {@code dev} profile. Data is lost on restart; this is intentional for a dev mock.
+ * In-memory {@link DocumentStorage} for the dev profile. Uses a ConcurrentHashMap instead of S3;
+ * data doesn't survive restarts.
  */
 @Component
 @Profile("dev")
@@ -61,12 +61,10 @@ public class MockDocumentStorageAdapter implements DocumentStorage {
     return "https://mock-s3.local/" + storageKey + "?expires=" + expiry.toSeconds();
   }
 
-  /** Returns the current number of stored documents (visible for testing). */
   int size() {
     return store.size();
   }
 
-  /** Clears all stored documents (for test isolation). */
   void clear() {
     store.clear();
   }

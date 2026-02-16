@@ -11,16 +11,10 @@ import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
 import org.springframework.core.io.FileSystemResource;
 
 /**
- * Validates that all profile-specific YAML configuration files parse correctly and contain the
- * expected values for their target environment.
- *
- * <p>Uses {@link YamlPropertiesFactoryBean} to load YAML files directly from the filesystem,
- * bypassing Spring context startup entirely. This approach is fast (no application context),
- * focused (tests our config, not Spring Boot's overlay mechanism), and avoids classpath shadowing
- * between main and test resources.
- *
- * <p>These tests catch YAML syntax errors, typos, missing properties, and configuration drift
- * between environments <em>before</em> deployment.
+ * Validates that all profile-specific YAML configuration files parse correctly and contain expected
+ * values. Loads YAML directly via {@link YamlPropertiesFactoryBean}, bypassing Spring context
+ * startup. Catches syntax errors, typos, missing properties, and configuration drift between
+ * environments before deployment.
  */
 @DisplayName("Profile configuration")
 class ProfileConfigurationTest {

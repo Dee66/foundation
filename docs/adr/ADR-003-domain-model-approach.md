@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — awaiting Day 1 requirements.
+Proposed. Awaiting Day 1 requirements.
 
 ## Context
 
@@ -12,9 +12,9 @@ test strategy, code organisation, and onboarding complexity.
 
 ## Options
 
-1. **Anemic model** — entities are data holders, business logic in application services.
-2. **Rich DDD** — aggregates enforce invariants, value objects for identity concepts.
-3. **Hybrid** — start anemic, promote to rich DDD as invariants emerge.
+1. **Anemic model**: entities are data holders, business logic in application services.
+2. **Rich DDD**: aggregates enforce invariants, value objects for identity concepts.
+3. **Hybrid**: start anemic, promote to rich DDD as invariants emerge.
 
 ## Decision
 

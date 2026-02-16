@@ -1,19 +1,19 @@
 package com.capitec.onboarding.infrastructure.adapter.mock;
 
-import com.capitec.onboarding.application.port.out.NotificationService;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import com.capitec.onboarding.application.port.out.NotificationService;
+
 /**
- * Mock implementation of {@link NotificationService} for local development.
- *
- * <p>Logs all email and SMS requests instead of sending them. Keeps an in-memory list of sent
- * messages so integration tests can assert on notification behaviour.
+ * Dev-profile stub for {@link NotificationService}. Logs email/SMS to console instead of sending.
+ * Keeps an in-memory list for integration test assertions.
  */
 @Component
 @Profile("dev")
@@ -49,17 +49,14 @@ public class MockNotificationServiceAdapter implements NotificationService {
     sentMessages.add(new SentMessage(MessageType.SMS, notification.recipient(), null, body));
   }
 
-  /** Returns an unmodifiable view of all sent messages (visible for testing). */
   List<SentMessage> getSentMessages() {
     return Collections.unmodifiableList(sentMessages);
   }
 
-  /** Returns the number of sent messages (visible for testing). */
   int size() {
     return sentMessages.size();
   }
 
-  /** Clears all sent messages (for test isolation). */
   void clear() {
     sentMessages.clear();
   }

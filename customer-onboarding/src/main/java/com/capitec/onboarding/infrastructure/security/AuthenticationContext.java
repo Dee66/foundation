@@ -4,8 +4,8 @@ import java.time.Instant;
 import java.util.Set;
 
 /**
- * Immutable authentication context decoupled from Spring Security. Populated from JWT/IDP tokens
- * after ADR-005; until then, {@link SecurityContextHolder} provides {@link #ANONYMOUS}.
+ * Authentication context passed through the request lifecycle. Token-populated after ADR-005;
+ * until then, {@link SecurityContextHolder} provides {@link #ANONYMOUS}.
  *
  * @param userId unique user identifier (from IDP or JWT sub claim)
  * @param displayName human-readable name (for logging, NOT for authz decisions)
@@ -20,7 +20,6 @@ public record AuthenticationContext(
     Set<String> permissions,
     Instant authenticatedAt) {
 
-  /** Defensive copy: ensures immutability even when constructed directly. */
   public AuthenticationContext {
     roles = roles != null ? Set.copyOf(roles) : Set.of();
     permissions = permissions != null ? Set.copyOf(permissions) : Set.of();
@@ -42,17 +41,14 @@ public record AuthenticationContext(
     return new AuthenticationContext(userId, displayName, roles, permissions, Instant.now());
   }
 
-  /** Checks if the user has the given role. */
   public boolean hasRole(String role) {
     return roles.contains(role);
   }
 
-  /** Checks if the user has the given permission. */
   public boolean hasPermission(String permission) {
     return permissions.contains(permission);
   }
 
-  /** Returns true if this is not the anonymous context. */
   public boolean isAuthenticated() {
     return !"anonymous".equals(userId);
   }

@@ -1,6 +1,6 @@
-# Mental Model — Capitec Customer Onboarding Backend
+# Mental Model: Capitec Customer Onboarding Backend
 
-**Last verified against codebase:** 2026-02-16 (Round 28)
+**Last verified against codebase:** 2026-02-16 (Round 30)
 
 ## What This Is
 Pre-specification scaffolding for a banking customer onboarding system. Infrastructure-only Java code that a 4-dev team can extend when requirements arrive.
@@ -93,13 +93,13 @@ Full codebase audit (50 production files). 12 issues found, all resolved:
 ### Round 17 (2026-02-13): Deep codebase audit + hardening sweep
 20-item improvement list across 4 tiers, all implemented. 505->519 tests (+14 net).
 
-**Tier 1 — Correctness fixes:**
+**Tier 1: Correctness fixes:**
 - `DomainException` made sealed (`permits EntityNotFoundException`), null-guard on message parameter
 - `EntityNotFoundException` made final, null-guards on entityType/identifier via `Objects.requireNonNull`
 - `MockDocumentStorageAdapter.download()` throws `EntityNotFoundException` instead of returning `byte[0]`
 - `SecurityContextHolder` package-info corrected (was falsely claiming `InheritableThreadLocal`)
 
-**Tier 2 — Code quality:**
+**Tier 2: Code quality:**
 - `AuditLogger` uses `StructuredArguments.fields(event)` instead of individual field extraction
 - `IdempotencyFilter.shouldNotFilter()` uses `Set<String> SAFE_METHODS` instead of chained `equalsIgnoreCase`
 - `OpenApiConfig` server URL changed from hardcoded `localhost:8080` to `"/"` (relative, portable)
@@ -109,7 +109,7 @@ Full codebase audit (50 production files). 12 issues found, all resolved:
 - `AwsSecretsManagerAdapter` accepts `Clock` parameter (testable TTL, no `Thread.sleep` in tests)
 - `AwsSecretsManagerAdapter.maskSecretName` changed to package-private for direct test coverage
 
-**Tier 4 — Polish:**
+**Tier 4: Polish:**
 - Dead `spring.devtools.restart.enabled: false` removed from application-prod.yml
 - `DomainException` Javadoc updated (removed stale "pending" ADR-002 reference)
 
@@ -161,7 +161,7 @@ Two-pass session: closed remaining test gaps, removed dead code, then polished e
 - `// Utility class` (SecurityContextHolder)
 
 **New files:**
-- `AwsPropertiesTest.java` (9 tests — Jakarta validation + record semantics)
+- `AwsPropertiesTest.java` (9 tests, Jakarta validation + record semantics)
 - `Makefile` (DX targets: build, test, format, check, security, run, up, down, clean, verify)
 
 **Maven simplification:**
@@ -213,8 +213,8 @@ Full documentation audit across all markdown files. Deep code review scored 225/
 Systematic removal of 86 filler tests across 21 files. 1 test file deleted entirely.
 
 **Filler patterns removed:**
-- 30 record accessor tests (assert `record.field()` returns constructor arg — guaranteed by Java spec)
-- 27 record equals/hashCode tests (compiler-generated — not application logic)
+- 30 record accessor tests (assert `record.field()` returns constructor arg; guaranteed by Java spec)
+- 27 record equals/hashCode tests (compiler-generated; not application logic)
 - 8 getter/setter round-trip tests (test that setter then getter returns the value)
 - 4 mock-returns-mock tests (assert a mock adapter returns its hardcoded value)
 - Additional: 17 redundant property storage, toString, and field preservation tests
@@ -223,12 +223,12 @@ Systematic removal of 86 filler tests across 21 files. 1 test file deleted entir
 BiometricVerificationTest, CustomerInformationServiceTest, IdentityVerificationTest, IdempotencyStoreTest, VirusScannerTest, NotificationServiceTest, EntityNotFoundExceptionTest, BaseEntityTest, SoftDeletableTest, MockCustomerInformationServiceAdapterTest, MockIdentityVerificationAdapterTest, AwsConfigTest, AwsPropertiesTest, CorsPropertiesTest, HttpClientPropertiesTest, HttpClientConfigTest, AuditEventTest, AuthenticationContextTest, ApiResponseTest, ErrorResponseTest
 
 **File deleted (1):**
-MockBiometricVerificationAdapterTest.java (entire file — all 4 tests were mock-returns-mock pattern)
+MockBiometricVerificationAdapterTest.java (entire file: all 4 tests were mock-returns-mock pattern)
 
-**Unused imports cleaned:** CustomerInformationServiceTest (re-added Instant — still needed by LambdaImplementationTest), IdentityVerificationTest (removed Instant), AuthenticationContextTest (removed Instant), AuditEventTest (removed Map)
+**Unused imports cleaned:** CustomerInformationServiceTest (re-added Instant, still needed by LambdaImplementationTest), IdentityVerificationTest (removed Instant), AuthenticationContextTest (removed Instant), AuditEventTest (removed Map)
 
 **New documentation:**
-- `docs/TESTING_STRATEGY.md`: Comprehensive testing playbook covering unit, integration, E2E, contract, performance, and security testing layers. Includes tooling recommendations, tagging conventions, CI pipeline integration, and coverage policy.
+- `docs/TESTING_STRATEGY.md`: Complete testing playbook covering unit, integration, E2E, contract, performance, and security testing layers. Includes tooling recommendations, tagging conventions, CI pipeline integration, and coverage policy.
 
 **Net effect**: -1 test file (54->53), 688->603 tests (-85), 0 failures, BUILD SUCCESS.
 
@@ -277,14 +277,14 @@ MockBiometricVerificationAdapterTest.java (entire file — all 4 tests were mock
 
 Three-tier documentation rewrite to articulate the platform's value proposition for stakeholder review.
 
-**README.md** — Complete rewrite as an elevator pitch:
-- Leads with "Why Platform First" — the strategic case for building infrastructure before features
+**README.md**: Complete rewrite as an elevator pitch:
+- Leads with "Why Platform First", the strategic case for building infrastructure before features
 - "What the Platform Delivers" table mapping each concern to its solution and enforcement mechanism
 - "How Features Plug In" with 3 concrete code examples showing the plug-and-play pattern
 - Removed: internal file inventory, agents/mental-model links, stale test counts
 - Tone: confident, specific, no defensive framing
 
-**ARCHITECTURE.md** — Complete rewrite as a design document:
+**ARCHITECTURE.md**: Complete rewrite as a design document:
 - "Design Principles" section: Solve Once Enforce Always, Hexagonal Architecture, No Speculative Code
 - Layer diagram with dependency rules table (7 rules, all enforced by ArchUnit)
 - "Request Lifecycle" showing the full filter chain with what each layer does
@@ -293,7 +293,7 @@ Three-tier documentation rewrite to articulate the platform's value proposition 
 - Error model with JSON example, Security section, Logging & Observability, Deployment, CI/CD gates
 - Open decisions (4 ADRs) with what each is blocked on
 
-**TECHNICAL-OVERVIEW.md** — Targeted updates (not a full rewrite):
+**TECHNICAL-OVERVIEW.md**: Targeted updates (not a full rewrite):
 - Added context line linking to README and Architecture docs
 - Fixed stale numbers: 682→464 tests, 49+13→50+12 files, 54→53 test files
 - Updated security section: "permissive (permit-all)" → deny-by-default with custom error handlers
@@ -309,7 +309,7 @@ Three-tier documentation rewrite to articulate the platform's value proposition 
 
 ### Round 27 (2026-02-16): SpotBugs zero, PMD ruleset, Clock-testable AuditLogger
 
-**Task 2 — SpotBugs 14→0 warnings:**
+**Task 2: SpotBugs 14→0 warnings:**
 4 code fixes + 10 exclusions in spotbugs-exclude.xml.
 
 *Code fixes (4):*
@@ -328,11 +328,11 @@ Three-tier documentation rewrite to articulate the platform's value proposition 
 - 8 EI_EXPOSE_REP/REP2 for record compact constructors (SpotBugs can't see `List.copyOf()` / `Map.copyOf()` returns unmodifiable)
 - 2 EI_EXPOSE_REP2 for Spring DI singletons (AwsSecretsManagerAdapter, RequestMetricsFilter)
 
-**Task 3 — Clock-testable AuditEvent/AuditLogger:**
+**Task 3: Clock-testable AuditEvent/AuditLogger:**
 - `AuditEvent`: All 3 factory methods (`success`, `failure`, `denied`) now have `Clock` parameter overloads. Original methods delegate with `Clock.systemUTC()`.
 - `AuditLogger`: Added `Clock` field. Default constructor passes `Clock.systemUTC()`, test constructor accepts injected `Clock`. All methods propagate clock to `AuditEvent` factories.
 - `AuditEventTest`: New `ClockInjectionTests` nested class with 3 deterministic timestamp assertions.
-- `AuditLoggerTest`: Uses `Clock.fixed()` — exact timestamp verification instead of `contains("timestamp=")`.
+- `AuditLoggerTest`: Uses `Clock.fixed()`, exact timestamp verification instead of `contains("timestamp=")`.
 
 **PMD ruleset (pre-existing 54 violations, never caught because PMD only runs in verify phase):**
 - Created `pmd-ruleset.xml` with documented exclusions for 8 false-positive rules:
@@ -350,8 +350,8 @@ Three-tier documentation rewrite to articulate the platform's value proposition 
 - Upgraded from v11.1.1 to v12.1.0 (v11 had NVD processing bug causing H2 database corruption)
 - NVD API key configured: scan takes ~2 min with key vs ~15-20 min without
 - Scan completed successfully: found CVEs in Spring Boot 3.4.2 managed dependencies:
-  - tomcat-embed-core 10.1.34: 12 CVEs (max CVSS 9.8) — resolved by Spring Boot upgrade
-  - netty-transport 4.1.117: 4 CVEs (max CVSS 8.2) — resolved by Spring Boot upgrade
+  - tomcat-embed-core 10.1.34: 12 CVEs (max CVSS 9.8); resolved by Spring Boot upgrade
+  - netty-transport 4.1.117: 4 CVEs (max CVSS 8.2); resolved by Spring Boot upgrade
   - 1 false positive suppressed (angus-activation != angus-mail CPE mismatch)
 
 **Net effect**: 0 new production files, 0 new test files, 464→467 tests (+3 Clock injection), 0 failures, BUILD SUCCESS.
@@ -392,6 +392,102 @@ Upgraded Spring Boot to resolve critical Tomcat and Netty CVEs found by OWASP de
 
 **Net effect**: 0 new files, 466 tests (was 467), 0 failures, 1 skipped, BUILD SUCCESS.
 Test count note: 1 test less discovered than Round 27 (466 vs 467); same 465 executed. Likely Testcontainers/Docker detection variance.
+
+### Round 29 (2026-02-16): AI footprint removal + Day 1 preparation documents
+
+Full-repo AI footprint scan and removal. Zero em-dashes (U+2014) remain in the codebase.
+
+**AI footprint removal (production Java, 33 replacements across 20+ files):**
+- 4 identical "Compact constructor -- defensive copy prevents external mutation of X" comments rewritten with varied, concise phrasing
+- 8 mock adapter Javadocs rewritten (all had identical "Mock implementation of {@link X} for local development" template)
+- 4 "(visible for testing)" / "(for test isolation)" comments removed from mock adapters
+- 3 verbose package-info files trimmed (port/in, security, domain/exception)
+- 3 trivial method Javadocs removed from AuthenticationContext
+- "for compliance and traceability" removed from AuditLogger
+- "decoupled from" explanatory framing rewritten in AuthenticationContext and PagedResponse
+- Em-dashes replaced with commas, colons, semicolons, or periods throughout
+
+**AI footprint removal (test Java, 4 replacements):**
+- 3 em-dashes in AwsSecretsManagerAdapterTest
+- ProfileConfigurationTest class Javadoc trimmed from 3 paragraphs to 1
+
+**AI footprint removal (markdown, ~100 replacements across 14 files):**
+- README.md: 16 em-dashes, Spring Boot version 3.4.2 -> 3.4.13, smart quote fixed
+- ARCHITECTURE.md: ~28 em-dashes + "**Bold** --" definition list pattern varied
+- TECHNICAL-OVERVIEW.md: 13 em-dashes
+- DEVELOPER_GUIDE.md: 13 em-dashes + table cell "--" -> "-" (hyphen)
+- TESTING_STRATEGY.md: 13 em-dashes + table cell "--" -> "-"
+- RESEARCH-facial-recognition-ekyc.md: 34 em-dashes
+- mental_model.md: 28 em-dashes + "comprehensive" -> "complete"
+- checklist.md: 1 em-dash
+- ADR-001 through ADR-005: 18 em-dashes total + "comprehensive" -> "full"
+- copilot-instructions.md: 1 em-dash
+
+**AI footprint removal (config/scripts, ~25 replacements):**
+- docker-compose.yml: 4 em-dashes
+- pom.xml: 2 em-dashes
+- application-staging.yml, application-prod.yml: 1 each
+- Dockerfile: 3 em-dashes
+- Makefile, .gitleaks.toml, .env.example: 1-2 each
+- pmd-ruleset.xml, spotbugs-exclude.xml: 1 each
+- localstack-init.sh, init-db.sql: 1 each
+- commit-msg script: 11 em-dashes (help text alignment)
+- pre-commit script: 1 em-dash
+- dependabot.yml: 1 em-dash
+
+**Verification:** `grep -r "—"` returns 0 results across entire codebase.
+
+**Net effect**: 0 new files, 0 deleted files, 62 production files, 53 test files, 466 tests, 0 failures, BUILD SUCCESS.
+
+### Round 30 (2026-02-16): Day 1 document revisions
+
+Reviewed all 4 Day 1 documents against feedback. Triaged 21 suggested changes; implemented 17, discarded 4.
+
+**Discarded (with rationale):**
+- "Create QUICK_REFERENCE.md" -- already exists (126 lines, created Round 29)
+- "Replace Health Check with Echo Service" -- current tutorial already uses RegisterCustomer with outbound ports, which is a better hexagonal demonstration than an echo endpoint
+- "Fix ArchUnit violation example" -- the cited `import Component; // FAILS BUILD` line does not exist in the document; current ArchUnit table is correct
+- "Add config property howto" -- already exists in Section 5 with a full record + YAML example
+
+**EXECUTIVE_OVERVIEW.md (6 changes):**
+- Added "Why Now?" timeline comparison (traditional 10-week vs platform-first 4-week)
+- Added Platform File Inventory table (11-row breakdown of all 62 production files)
+- Extended electrical outlet metaphor with ArchUnit enforcement angle
+- Added "Risks Already Mitigated" section (7 structurally-eliminated risks) before risk register
+- Replaced optimistic single-sprint estimate with conservative graduated timeline (1-2 days / 1 week / 3-4 weeks)
+- Fixed "466 passing tests" to "466 tests (1 skipped, 0 failures)" to match mental model
+
+**TECHNICAL_WALKTHROUGH.md (4 changes):**
+- Fixed test count from "466 tests" to "466 tests (1 skipped, 0 failures)"
+- Replaced 3-line test runner commands with 6 specific commands (class, method, package, ArchUnit, coverage)
+- Added OWASP security headers to local dev smoke test curl output
+- Added 7-row metrics inventory table to Observability section
+
+**DAY1_REQUIREMENTS_QUESTIONS.md (5 changes):**
+- Added "Priority Questions for Day 1" section (7 must-answer items) at the top
+- Rewrote question 4.2 (Rekognition) with plain-English POPIA explanation instead of AWS region codes
+- Rewrote question 3.6 with FICA compliance framing and "default to full audit trail" guidance
+- Added question 6.8 (infrastructure budget / cost vs reliability trade-off)
+- Split Section 7: moved 7.4/7.5/7.6 to new "Week 1 Logistics" section to reduce Day 1 overload
+
+**KICKOFF_PRESENTATION.md (7 changes):**
+- Added "Why This Approach?" slide (slide 2) with risk framing
+- Fixed "Passing tests: 466" to "Tests: 466 (1 skipped, 0 failures)"
+- Replaced skeleton code slide with before/after comparison (without-platform vs with-platform)
+- Added mock adapter value callout (speed, offline dev, zero AWS cost, parallel work)
+- Replaced "Who decides" column with "Cost of Delay" column + "resolve authentication first" call-to-action
+- Rewrote sprint plan: audience-appropriate homework, clearer sprint goals, staging deployment target
+- Added structured discussion prompts by audience (team / product owner / tech leadership)
+
+**Net effect**: 0 new files, 0 deleted files, 4 documents improved. No Java changes.
+
+### Round 31 (2026-02-16): AI context sync + git push
+- Updated AGENTS.md: test count 464 -> 466 (0 failures, 1 skipped)
+- Updated .github/copilot-instructions.md: Spring Boot 3.4.2 -> 3.4.13, test count 464 -> 466 (0 failures, 1 skipped)
+- Confirmed 6 previously-reported Java file errors were phantom VS Code Language Server diagnostics (Maven compile clean, VS Code restart cleared them)
+- All changes from Rounds 29-31 committed and pushed to origin/main
+
+**Net effect**: 0 new Java files, 0 deleted files, 2 AI context docs updated. Build unchanged.
 
 ## Package Structure
 ```
@@ -500,7 +596,7 @@ TestEntity.java -- concrete entity for BaseEntity/SoftDeletable tests.
 V001__create_audit_log.sql (audit_log table with UUID PK, JSONB data, check constraints, indexes)
 
 ## Key Configuration
-- Resilience: no library included yet — add circuit breakers/retry when outbound adapters have real implementations
+- Resilience: no library included yet; add circuit breakers/retry when outbound adapters have real implementations
 - HTTP client: connect=5s, read=10s
 - Virtual threads enabled
 - JPA: ddl-auto=validate, OSIV disabled
@@ -519,7 +615,7 @@ V001__create_audit_log.sql (audit_log table with UUID PK, JSONB data, check cons
 - No JPA repositories, database schema beyond audit_log
 - No real AWS adapters (mock-only, conditional guards)
 - No business logic, validation rules, or workflows
-- No resilience library (removed Resilience4j — add when real adapters exist)
+- No resilience library (removed Resilience4j; add when real adapters exist)
 - Spring Security chain is deny-by-default (only actuator endpoints allowed, pending ADR-005 for authentication)
 
 ## Known Issues
@@ -564,7 +660,7 @@ V001__create_audit_log.sql (audit_log table with UUID PK, JSONB data, check cons
 - **Documentation refreshed**: Updated test counts (406->446), file counts (48->51 prod, 48->50 test), JaCoCo threshold, CI gate count across README.md, ARCHITECTURE.md, DEVELOPER_GUIDE.md, EXECUTIVE_SUMMARY.md, PITCH.md, TECHNICAL-OVERVIEW.md, AGENTS.md, copilot-instructions.md. README.md rewritten (removed 6 broken doc links). ARCHITECTURE.md rewritten (removed 15+ phantom class references).
 - **Step Functions readiness confirmed**: All 8 port interfaces are pure Java (zero Spring imports). Each maps cleanly to a Step Functions task. No architectural blockers for Lambda deployment.
 
-### Round 11 (2026-02-12): Fat-trimming — 84/100 → 95/100 target
+### Round 11 (2026-02-12): Fat-trimming, 84/100 → 95/100 target
 - **Dead code removed**: Deleted SnsClientConfig, SqsClientConfig + their tests (6 files). No code used them.
 - **Unused dependencies removed from pom.xml**: spring-cloud-aws-starter-sqs, spring-cloud-aws-dependencies BOM, software.amazon.awssdk:sns, software.amazon.awssdk:sqs, rest-assured, awaitility. Dropped spring-cloud-aws.version property.
 - **Security layer consolidated**: Merged SecurityHeadersConfig (raw Filter + CorsFilter beans) into WebSecurityConfig via Spring Security's `.headers()` DSL (contentTypeOptions, frameOptions, xssProtection, httpStrictTransportSecurity, contentSecurityPolicy, cacheControl, permissionsPolicy, referrerPolicy) and `.cors()` DSL. Deleted SecurityHeadersConfig + test (3 files). HSTS uses `AnyRequestMatcher.INSTANCE` for TLS-terminating load balancers.
@@ -594,14 +690,14 @@ Prior session created RequestMetricsFilter, AuditEvent, AuditLogger, FilterChain
 - OpenApiConfigTest assertion updated to match shortened description.
 - FilterChainEndToEndTest rewritten from MockMvc to TestRestTemplate (RANDOM_PORT). Added management endpoint config to test application.yml. Removed flaky prometheus test (covered by unit test).
 - ApiExceptionHandler: Added `NoResourceFoundException` handler (404 instead of 500 for unknown URLs).
-- Static resource serving disabled (`spring.web.resources.add-mappings: false`) — banking API should never serve static files.
+- Static resource serving disabled (`spring.web.resources.add-mappings: false`). Banking API should never serve static files.
 
 **Code review (bug fixes + AI footprint removal):**
 - **UUID regex bug (CRITICAL)**: `RequestMetricsFilter.normalizeUri()` only matched lowercase hex `[0-9a-f]`. Uppercase UUIDs (valid per RFC 4122) would not normalize, causing metric cardinality explosion. Fixed to `[0-9a-fA-F]`.
 - **Performance**: `normalizeUri()` called `String.replaceAll()` (recompiles regex each time). Pre-compiled both patterns as `static final Pattern` fields.
 - **FQN imports fixed**: `IdempotencyFilter` used `java.util.regex.Pattern` FQN; `ResilienceConfig` used FQN for `EntryRemovedEvent`/`EntryReplacedEvent`. All now properly imported.
 - **Redundant code**: `CorrelationIdFilter.MAX_CORRELATION_ID_LENGTH` constant removed (the pattern `{1,64}` already enforces it).
-- **Inaccurate comment**: `HttpClientConfig` stated "JDK 11+" — we're on Java 21.
+- **Inaccurate comment**: `HttpClientConfig` stated "JDK 11+"; we're on Java 21.
 - **AI footprint pass**: Tightened Javadoc across 10+ files. Removed verbose `@param`/`@return` restating the obvious, AI-style explanatory prose ("This ensures end-to-end traceability: inbound request → MDC → outbound call → downstream service logs"), redundant implementation details.
 
 **Dependency upgrade:**
@@ -610,8 +706,8 @@ Prior session created RequestMetricsFilter, AuditEvent, AuditLogger, FilterChain
 - SpringDoc 2.6.0 stays (2.8.x pulls in Spring 6.3.x transitive deps, incompatible with Boot 3.4.2 enforcer rules).
 
 **Scalability (1M-10M signups/month):**
-- Enabled HTTP response compression (JSON/XML, min 1KB) — 60-80% bandwidth reduction.
-- Production HikariCP `connection-timeout` reduced from 30s to 5s — fail fast under load.
+- Enabled HTTP response compression (JSON/XML, min 1KB): 60-80% bandwidth reduction.
+- Production HikariCP `connection-timeout` reduced from 30s to 5s: fail fast under load.
 - Added `leak-detection-threshold: 60s` to production HikariCP.
 
 **Net effect**: 53 production files, 52 test files, 465 tests, 0 failures, BUILD SUCCESS.
@@ -628,20 +724,20 @@ Scored 170/250 across 9 categories. 4-part request: root cleanup, DDD restructur
 - `security/` package (2 files) → `infrastructure/security/`: AuthenticationContext, SecurityContextHolder. Security utilities belong in infrastructure.
 - `infrastructure/security/AwsSecretsManagerAdapter` → `infrastructure/adapter/aws/AwsSecretsManagerAdapter`. Follows adapter pattern consistently.
 - Deleted 5 empty speculative directories: `application/port/in/`, `application/service/`, `infrastructure/adapter/event/`, `infrastructure/persistence/`, `infrastructure/validation/group/`
-- ArchUnit `allClasses_inKnownPackages` rule tightened: removed `api..`, `exception..`, `security..`, `validation..` — now only allows `domain..`, `application..`, `infrastructure..` (pure hexagonal)
+- ArchUnit `allClasses_inKnownPackages` rule tightened: removed `api..`, `exception..`, `security..`, `validation..`; now only allows `domain..`, `application..`, `infrastructure..` (pure hexagonal)
 - Updated imports in 8+ files (WebMvcConfig, AwsConfig, JpaAuditingConfig, AuditLogger + their tests)
 
 **Request/response hardening:**
 - Extracted `ErrorResponse` record from nested class inside `ApiExceptionHandler` to standalone `infrastructure/web/ErrorResponse.java`. Now reusable by filters.
 - `IdempotencyFilter.writeJsonError()` updated to produce full ErrorResponse-compatible JSON shape: timestamp, status, error (mapped via `statusText()`), message, path, correlationId, fieldErrors. Previously produced minimal JSON.
-- Added `NoHandlerFoundException` handler to `ApiExceptionHandler` (was only handling `NoResourceFoundException` — Spring Boot 3.4.2 throws `NoHandlerFoundException` for unmapped URLs)
+- Added `NoHandlerFoundException` handler to `ApiExceptionHandler` (was only handling `NoResourceFoundException`; Spring Boot 3.4.2 throws `NoHandlerFoundException` for unmapped URLs)
 - `FilterChainEndToEndTest` strengthened: exact 404 status check, full JSON shape verification, correlationId header-body match test
 - `IdempotencyFilterTest` strengthened: full ErrorResponse shape verification
 - `ApiExceptionHandlerTest`: added NoHandlerFoundTests and NoResourceFoundTests nested classes
 
 **Net effect**: 54 production files (+1 ErrorResponse.java), 52 test files, 468 tests (+3 new), 0 failures, BUILD SUCCESS.
 
-### Round 15 (2026-02-13): Quality hardening — 170/250 → 200+/250 target
+### Round 15 (2026-02-13): Quality hardening, 170/250 → 200+/250 target
 
 **Documentation cleanup (-189KB):**
 - Deleted `docs/checklist.md` (155KB), `docs/EXECUTIVE_SUMMARY.md` (4.5KB), `docs/PITCH.md` (4.7KB), `docs/AUDIT_REPORT.md` (24.2KB). These were business/planning docs, stale references, or AI artifacts inflating the doc:code ratio to 3:1.

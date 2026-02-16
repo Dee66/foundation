@@ -8,10 +8,7 @@ import org.springframework.stereotype.Component;
 import com.capitec.onboarding.application.port.out.VirusScanner;
 
 /**
- * Mock implementation of {@link VirusScanner} for local development.
- *
- * <p>Always returns clean unless the filename contains "eicar" (standard anti-virus test pattern
- * name).
+ * Dev-profile stub for {@link VirusScanner}. Returns clean unless the filename contains "eicar".
  */
 @Component
 @Profile("dev")

@@ -12,7 +12,7 @@ server:
     include-stacktrace: never
     include-message: never
 
-# Actuator on separate port — not exposed to public load balancer
+# Actuator on separate port, not exposed to public load balancer
 management:
   server:
     port: 9090

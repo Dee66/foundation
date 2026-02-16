@@ -1,5 +1,5 @@
 -- ===========================================================================
--- PostgreSQL Initialization Script — Capitec Customer Onboarding
+-- PostgreSQL Initialization Script: Capitec Customer Onboarding
 -- ===========================================================================
 -- Runs automatically on first container startup via docker-entrypoint-initdb.d
 -- The 'onboarding' database is created by POSTGRES_DB env var.

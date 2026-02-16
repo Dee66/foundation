@@ -77,7 +77,7 @@ customer-onboarding/
 
 ## Outbound Ports
 
-All 8 port interfaces live in `application.port.out`. They are pure Java — zero Spring annotations, zero framework dependencies.
+All 8 port interfaces live in `application.port.out`. They are pure Java: zero Spring annotations, zero framework dependencies.
 
 | Port | Adapter | Purpose |
 |------|---------|---------|
@@ -150,9 +150,9 @@ HTTP Request
 
 ### Response Envelopes
 
-- **`ApiResponse<T>`** — wraps successful responses with `status`, `message`, `data`, `timestamp`
-- **`PagedResponse<T>`** — extends with `page`, `size`, `totalElements`, `totalPages`
-- **`ErrorResponse`** — error responses with `status`, `error`, `message`, `path`, `correlationId`, `timestamp`, `fieldErrors`
+- **`ApiResponse<T>`**: wraps successful responses with `status`, `message`, `data`, `timestamp`
+- **`PagedResponse<T>`**: extends with `page`, `size`, `totalElements`, `totalPages`
+- **`ErrorResponse`**: error responses with `status`, `error`, `message`, `path`, `correlationId`, `timestamp`, `fieldErrors`
 
 All use compact constructors with validation. `ApiResponse` validates status 100-599. `PagedResponse` uses `List.copyOf`. `ErrorResponse` uses `List.copyOf` for `fieldErrors`.
 
@@ -167,7 +167,7 @@ All use compact constructors with validation. `ApiResponse` validates status 100
 ### Current State
 Spring Security is **deny-by-default**. Only actuator endpoints (`/actuator/health`, `/actuator/info`, `/actuator/prometheus`) are accessible. All other requests receive a 403 Forbidden with a JSON `ErrorResponse` including correlation ID. Full authentication/authorization is pending ADR-005.
 
-Custom `AccessDeniedHandler` and `AuthenticationEntryPoint` produce error responses matching the standard `ErrorResponse` shape — clients see the same JSON format for security errors as for validation errors.
+Custom `AccessDeniedHandler` and `AuthenticationEntryPoint` produce error responses matching the standard `ErrorResponse` shape. Clients see the same JSON format for security errors as for validation errors.
 
 ### What's in Place
 - **Deny-by-default access control**: Only explicitly allowed endpoints are reachable
@@ -206,7 +206,7 @@ All log output uses `logstash-logback-encoder` for machine-parseable JSON. Every
 - Phone numbers (+27/0 prefix patterns) → `[PHONE:REDACTED]`
 - Email addresses → `[EMAIL:REDACTED]`
 
-Applied at the log encoder level — PII never reaches log storage.
+Applied at the log encoder level. PII never reaches log storage.
 
 ### Audit Trail
 
@@ -257,7 +257,7 @@ No resilience library is included yet. Add circuit breakers and retry policies (
 
 All AWS access is gated by `@ConditionalOnProperty(name = "aws.region")`. Only the `dev` profile sets `aws.region` (pointing to LocalStack). Mock adapters substitute in test profile. **Zero AWS costs.**
 
-SNS and SQS dependencies were removed — no event infrastructure exists yet.
+SNS and SQS dependencies were removed; no event infrastructure exists yet.
 
 ---
 
@@ -274,7 +274,7 @@ SNS and SQS dependencies were removed — no event infrastructure exists yet.
 
 Actuator runs on the application port in dev, isolated on port 9090 in staging/prod.
 
-`RequestMetricsFilter` records `http.server.requests` timer with tags: method, URI (normalized — UUIDs and numeric path segments replaced), status.
+`RequestMetricsFilter` records `http.server.requests` timer with tags: method, URI (normalized, UUIDs and numeric path segments replaced), status.
 
 ---
 
@@ -290,8 +290,8 @@ Stage 3: alpine:3.21                 → Runtime (non-root user, ZGC, MaxRAMPerc
 
 ### docker-compose
 
-- **PostgreSQL 16** (Alpine) — port 5432, hardcoded dev credentials (no .env needed)
-- **LocalStack 3** — port 4566, Secrets Manager service
+- **PostgreSQL 16** (Alpine), port 5432, hardcoded dev credentials (no .env needed)
+- **LocalStack 3**, port 4566, Secrets Manager service
 
 Run with: `docker-compose up -d`
 
@@ -308,7 +308,7 @@ Container health check uses `wget` against `/actuator/health/liveness` (30s inte
 | Gate | What It Does |
 |------|-------------|
 | Build | Maven compile, enforcer (Java 21+, Maven 3.8+), license check |
-| Test | `mvn test` — 464 tests, JaCoCo coverage >= 90% |
+| Test | `mvn test`, 464 tests, JaCoCo coverage >= 90% |
 | Quality | Spotless format check, SpotBugs, PMD |
 | Security | OWASP dependency-check (CVSS >= 7 fails build) |
 | Container | Docker build, Trivy image scan, container smoke test (PostgreSQL) |
@@ -332,7 +332,7 @@ Container health check uses `wget` against `/actuator/health/liveness` (30s inte
 | SpotBugs | (plugin) | Static bug analysis |
 | PMD | (plugin) | Code quality rules |
 
-SpringDoc pinned at 2.6.0 — version 2.8.x pulls Spring 6.3.x transitive dependencies incompatible with Boot 3.4.2 enforcer rules.
+SpringDoc pinned at 2.6.0. Version 2.8.x pulls Spring 6.3.x transitive dependencies incompatible with Boot 3.4.2 enforcer rules.
 
 ---
 
@@ -359,4 +359,4 @@ SpringDoc pinned at 2.6.0 — version 2.8.x pulls Spring 6.3.x transitive depend
 - Workflow / state machine
 - Real AWS adapters beyond SecretsClient
 - Authentication provider integration (deny-by-default is in place; authentication strategy pending ADR-005)
-- Resilience library (circuit breakers, retry — add when real adapters exist and failure modes are understood)
+- Resilience library (circuit breakers, retry; add when real adapters exist and failure modes are understood)

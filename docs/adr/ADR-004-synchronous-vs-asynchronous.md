@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — REST confirmed as primary; async scope TBD.
+Proposed. REST confirmed as primary; async scope TBD.
 
 ## Context
 
@@ -12,9 +12,9 @@ biometric matching, document scanning, CIF lookup). These can be handled synchro
 
 ## Options
 
-1. **Fully synchronous** — REST endpoints, virtual threads handle I/O blocking.
-2. **Fully asynchronous** — event-driven with SNS/SQS, eventual consistency.
-3. **Hybrid** — REST for user-facing APIs, SNS/SQS for background processing
+1. **Fully synchronous**: REST endpoints, virtual threads handle I/O blocking.
+2. **Fully asynchronous**: event-driven with SNS/SQS, eventual consistency.
+3. **Hybrid**: REST for user-facing APIs, SNS/SQS for background processing
    (virus scanning, notification delivery, audit logging).
 
 ## Decision

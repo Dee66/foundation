@@ -36,7 +36,7 @@
   <!--
     Spring-injected singletons: storing the constructor-injected reference is the
     standard Spring DI pattern. These are framework-managed beans whose lifecycle
-    Spring controls — the "external mutability" SpotBugs warns about does not apply.
+    Spring controls; the "external mutability" SpotBugs warns about does not apply.
   -->
   <Match>
     <Class name="com.capitec.onboarding.infrastructure.adapter.aws.AwsSecretsManagerAdapter" />

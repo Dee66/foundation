@@ -26,7 +26,7 @@ public record AuditEvent(
     String resourceType,
     String resourceId,
     Map<String, String> metadata) {
-  /** Compact constructor — defensive copy prevents external mutation of metadata. */
+  /** Copies metadata map on construction. */
   public AuditEvent {
     metadata = metadata != null ? Map.copyOf(metadata) : Map.of();
   }

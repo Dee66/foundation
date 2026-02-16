@@ -9,9 +9,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 /**
  * Generic paginated response wrapper for list endpoints.
  *
- * <p>Provides a consistent pagination structure that React frontends can consume with a single
- * paginated list component. Compatible with Spring Data's {@code Page<T>} but decoupled from it;
- * the controller or application service maps {@code Page<T>} to this record.
+ * <p>Controllers map Spring Data's {@code Page<T>} into this record for a consistent JSON shape
+ * that frontends can consume with a single paginated list component.
  *
  * <h3>JSON shape:</h3>
  *
@@ -55,7 +54,7 @@ public record PagedResponse<T>(
     int totalPages,
     boolean first,
     boolean last) {
-  /** Compact constructor — defensive copy prevents external mutation of page content. */
+  /** Copies content list on construction. */
   public PagedResponse {
     content = content != null ? List.copyOf(content) : List.of();
   }
