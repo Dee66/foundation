@@ -105,19 +105,19 @@ class SecurityIntegrationTest {
     }
 
     @Test
-    @DisplayName("unknown endpoint returns 403 (deny-by-default)")
+    @DisplayName("unknown endpoint returns 401 (unauthenticated)")
     void unknownEndpoint_noAuth_deniedBySecurity() {
       var response = restTemplate.getForEntity("/api/v1/nonexistent", String.class);
 
-      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
-    @DisplayName("POST request to unknown endpoint is denied by security")
+    @DisplayName("POST request to unknown endpoint is denied (unauthenticated)")
     void postRequest_unknownEndpoint_isDenied() {
       var response = restTemplate.postForEntity("/api/v1/test", "{}", String.class);
 
-      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
   }
 

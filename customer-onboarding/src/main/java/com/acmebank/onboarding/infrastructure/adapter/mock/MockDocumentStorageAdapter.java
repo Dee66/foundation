@@ -29,7 +29,7 @@ public class MockDocumentStorageAdapter implements DocumentStorage {
   public String upload(
       final byte[] data, final String contentType, final Map<String, String> metadata) {
     String key = "mock-" + UUID.randomUUID();
-    store.put(key, data != null ? data : new byte[0]);
+    store.put(key, data != null ? data.clone() : new byte[0]);
     log.info(
         "MOCK: upload - key={}, contentType={}, size={} bytes, metadata={}",
         key,
@@ -46,26 +46,32 @@ public class MockDocumentStorageAdapter implements DocumentStorage {
     if (data == null) {
       throw new EntityNotFoundException("Document", storageKey);
     }
-    return data;
+    return data.clone();
   }
 
   @Override
   public void delete(final String storageKey) {
     log.info("MOCK: delete - key={}", storageKey);
-    store.remove(storageKey);
+    byte[] removed = store.remove(storageKey);
+    if (removed == null) {
+      // Real S3 adapters throw on missing keys; mirror that behaviour so callers are tested
+      // against the real contract rather than silently succeeding.
+      throw new EntityNotFoundException("Document", storageKey);
+    }
   }
 
   @Override
   public String generatePresignedUrl(final String storageKey, final Duration expiry) {
     log.info("MOCK: generatePresignedUrl - key={}, expiry={}", storageKey, expiry);
+    if (!store.containsKey(storageKey)) {
+      log.warn("MOCK: generatePresignedUrl - key does not exist: {}", storageKey);
+    }
     return "https://mock-s3.local/" + storageKey + "?expires=" + expiry.toSeconds();
   }
 
+  /** Returns the number of stored documents. Test assertion helper. */
   int size() {
     return store.size();
   }
 
-  void clear() {
-    store.clear();
-  }
 }

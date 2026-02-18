@@ -16,7 +16,7 @@ When requirements arrive, developers write features. The platform handles everyt
 
 ## What the Platform Delivers
 
-62 production files. 464 tests. 90% code coverage. No speculative business logic.
+62 production files. 493 tests. 90% code coverage. No speculative business logic.
 
 | Concern | Solution | Enforcement |
 |---------|----------|-------------|
@@ -27,7 +27,7 @@ When requirements arrive, developers write features. The platform handles everyt
 | **Request tracing** | Correlation ID on every request, log entry, and error response | Filter chain + MDC propagation, fully automatic |
 | **Idempotency** | POST/PUT/PATCH deduplication via `Idempotency-Key` header | Filter with pluggable backend store |
 | **Observability** | Structured JSON logs, Micrometer metrics, Prometheus endpoint | Every request metered, every log line machine-parseable |
-| **Validation** | SA ID numbers (Luhn checksum), SA phone numbers | Reusable Jakarta constraint annotations |
+| **Validation** | SA ID numbers (13 digits, date of birth, citizenship digit, Luhn mod-10 checksum), SA phone numbers | Reusable Jakarta constraint annotations |
 | **Database** | PostgreSQL 16, Flyway migrations, connection pooling, audit fields | BaseEntity with UUID PK, optimistic locking, soft deletes |
 | **Container** | 3-stage Docker build, ~80MB Alpine image, non-root user | CI gate: Docker build → Trivy scan → smoke test |
 | **CI/CD** | 5 quality gates (build, test, quality, security, container) | GitHub Actions; every gate must pass |
@@ -76,7 +76,7 @@ From the first request, that endpoint has correlation tracking, PII-masked loggi
 ```bash
 cd customer-onboarding
 docker compose up -d                                  # PostgreSQL + LocalStack
-mvn clean verify                                      # 464 tests + all quality gates
+mvn clean verify                                      # 493 tests + all quality gates
 mvn spring-boot:run -Dspring-boot.run.profiles=dev    # Run locally
 curl http://localhost:8080/actuator/health             # Verify
 ```
@@ -87,7 +87,7 @@ curl http://localhost:8080/actuator/health             # Verify
 |----------|----------|-------|
 | **This file** | Everyone | Value proposition and approach |
 | [Architecture](docs/ARCHITECTURE.md) | Tech leads, architects | Design decisions, request lifecycle, integration points |
-| [Technical Overview](docs/TECHNICAL-OVERVIEW.md) | Developers | Complete technical reference, every component and configuration |
+| [Technical Overview](docs/TECHNICAL_OVERVIEW.md) | Developers | Complete technical reference, every component and configuration |
 | [Developer Guide](docs/DEVELOPER_GUIDE.md) | Contributors | Local setup, conventions, day-to-day workflows |
 
 ## Technology

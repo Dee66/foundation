@@ -68,10 +68,30 @@ class MockDocumentStorageAdapterTest {
   }
 
   @Test
+  @DisplayName("delete throws EntityNotFoundException for unknown key")
+  void delete_unknownKey_throwsEntityNotFoundException() {
+    assertThatThrownBy(() -> adapter.delete("nonexistent-key"))
+        .isInstanceOf(EntityNotFoundException.class)
+        .hasMessageContaining("nonexistent-key");
+  }
+
+  @Test
   @DisplayName("generatePresignedUrl returns URL with key and expiry")
   void generatePresignedUrl_returnsUrl() {
-    String url = adapter.generatePresignedUrl("test-key", Duration.ofMinutes(15));
+    // Upload first so the key exists — presigned URL for a real key.
+    String key = adapter.upload(new byte[] {1, 2}, "image/png", Map.of());
 
-    assertThat(url).contains("test-key").contains("expires=900");
+    String url = adapter.generatePresignedUrl(key, Duration.ofMinutes(15));
+
+    assertThat(url).contains(key).contains("expires=900");
+  }
+
+  @Test
+  @DisplayName("generatePresignedUrl returns URL even for missing key (with warning)")
+  void generatePresignedUrl_missingKey_returnsUrlWithWarning() {
+    // Real S3 presigned URLs work even for non-existent keys; mock mirrors that but logs a warning.
+    String url = adapter.generatePresignedUrl("ghost-key", Duration.ofHours(1));
+
+    assertThat(url).contains("ghost-key").contains("expires=3600");
   }
 }

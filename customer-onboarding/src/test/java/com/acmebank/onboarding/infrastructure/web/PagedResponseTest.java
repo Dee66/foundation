@@ -1,6 +1,7 @@
 package com.acmebank.onboarding.infrastructure.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -57,13 +58,11 @@ class PagedResponseTest {
     }
 
     @Test
-    @DisplayName("handles zero size without division error")
-    void of_zeroSize_noError() {
-      PagedResponse<String> response = PagedResponse.of(List.of(), 0, 0, 0);
-
-      assertThat(response.totalPages()).isZero();
-      assertThat(response.first()).isTrue();
-      assertThat(response.last()).isTrue();
+    @DisplayName("rejects zero size")
+    void of_zeroSize_throwsIllegalArgument() {
+      assertThatThrownBy(() -> PagedResponse.of(List.of(), 0, 0, 0))
+          .isInstanceOf(IllegalArgumentException.class)
+          .hasMessageContaining("size");
     }
 
     @Test
@@ -108,6 +107,35 @@ class PagedResponseTest {
 
       assertThat(response.content()).hasSize(1);
       assertThat(response.content().getFirst().name()).isEqualTo("test");
+    }
+  }
+
+  @Nested
+  @DisplayName("input validation")
+  class ValidationTests {
+
+    @Test
+    @DisplayName("rejects negative page number")
+    void of_negativePage_throwsIllegalArgument() {
+      assertThatThrownBy(() -> PagedResponse.of(List.of(), -1, 10, 0))
+          .isInstanceOf(IllegalArgumentException.class)
+          .hasMessageContaining("page");
+    }
+
+    @Test
+    @DisplayName("rejects negative size")
+    void of_negativeSize_throwsIllegalArgument() {
+      assertThatThrownBy(() -> PagedResponse.of(List.of(), 0, -1, 0))
+          .isInstanceOf(IllegalArgumentException.class)
+          .hasMessageContaining("size");
+    }
+
+    @Test
+    @DisplayName("rejects negative totalElements")
+    void of_negativeTotalElements_throwsIllegalArgument() {
+      assertThatThrownBy(() -> PagedResponse.of(List.of(), 0, 10, -5))
+          .isInstanceOf(IllegalArgumentException.class)
+          .hasMessageContaining("totalElements");
     }
   }
 }

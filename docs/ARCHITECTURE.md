@@ -34,7 +34,7 @@ If a decision requires business input (domain model style, authentication strate
 
 ## Layers
 
-```
+```text
      ┌─────────────────────────────────────────────────────┐
      │                 Infrastructure Layer                  │
      │                                                       │
@@ -61,7 +61,7 @@ If a decision requires business input (domain model style, authentication strate
 ### Dependency Rules
 
 | Rule | Meaning | Why |
-|------|---------|-----|
+| ------ | --------- | ----- |
 | Domain → nothing | No Spring, no infrastructure, no application imports | Domain logic is portable to any runtime |
 | Application → domain only | Ports reference domain types only | Use cases don't know about Spring or HTTP |
 | Infrastructure → both | Adapters implement ports, config creates beans | Framework coupling is confined to one layer |
@@ -78,7 +78,7 @@ All 18 rules run on every build. Breaking one fails the build. No exemptions.
 
 Every HTTP request passes through the platform's filter chain before reaching application code. A developer writing a new controller inherits all of this automatically. No configuration, no wiring, no boilerplate.
 
-```
+```text
 HTTP Request
 │
 ├── WebSecurityConfig
@@ -123,7 +123,7 @@ This is what "plug and play" means in practice. The developer writes business lo
 ### What the developer creates
 
 | Artefact | Location | Typical size | Purpose |
-|----------|----------|-------------|---------|
+| ---------- | ---------- | ------------- | --------- |
 | Inbound port | `application/port/in/` | ~5 lines | Use case contract |
 | Request/result records | `domain/model/` | ~10 lines each | Typed input and output |
 | Application service | `application/service/` | 20–50 lines | Business logic |
@@ -133,7 +133,7 @@ This is what "plug and play" means in practice. The developer writes business lo
 ### What the platform provides automatically
 
 | Capability | Mechanism | Developer effort |
-|-----------|-----------|-----------------|
+| ----------- | ----------- | ----------------- |
 | Request correlation | CorrelationIdFilter + MDC | None |
 | PII masking in logs | PiiMaskingConverter | None |
 | Security headers | WebSecurityConfig | None |
@@ -158,7 +158,7 @@ The developer writes the **what**. The platform enforces the **how**.
 Eight outbound port interfaces abstract every external dependency. All are pure Java: zero Spring annotations, zero framework imports. This makes them deployable to Lambda, Step Functions, or any other runtime without modification.
 
 | Port | What It Abstracts | Dev / Test | Production |
-|------|-------------------|------------|------------|
+| ------ | ------------------- | ------------ | ------------ |
 | `IdentityVerification` | DHA identity checks | Mock (6 simulated verification outcomes) | Implement when integration is ready |
 | `BiometricVerification` | Face matching + liveness detection | Mock | Implement when integration is ready |
 | `DocumentStorage` | File upload/download (S3) | Mock (in-memory map) | S3 adapter |
@@ -174,7 +174,7 @@ When a production adapter is ready, it implements the port interface and registe
 
 ## Error Model
 
-```
+```text
 DomainException (sealed, abstract)       → HTTP 400
 └── EntityNotFoundException (final)      → HTTP 404
 ```
@@ -236,7 +236,7 @@ All logs are structured JSON via `logstash-logback-encoder`. Every entry include
 ### Environments
 
 | Profile | Database | External Services | CORS Origins | Actuator |
-|---------|----------|-------------------|--------------|----------|
+| --------- | ---------- | ------------------- | -------------- | ---------- |
 | `dev` | PostgreSQL (Docker) | LocalStack | localhost:3000 | App port |
 | `staging` | PostgreSQL (RDS) | Real AWS (af-south-1) | Staging domain | Port 9090 |
 | `prod` | PostgreSQL (RDS Multi-AZ) | Real AWS (af-south-1) | acmebankbank.co.za | Port 9090 |
@@ -257,7 +257,7 @@ Container health check hits `/actuator/health/liveness` at 30-second intervals.
 ### CI/CD Quality Gates
 
 | Gate | What Fails The Build |
-|------|---------------------|
+| ------ | --------------------- |
 | **Build** | Java < 21, Maven < 3.8, banned dependencies, SNAPSHOT deps in release |
 | **Test** | Any test failure, line coverage below 90% |
 | **Quality** | Formatting violations, SpotBugs findings, PMD rule violations |
@@ -273,7 +273,7 @@ Every gate must pass. The pipeline does not cherry-pick.
 These decisions are documented as Architecture Decision Records and remain open until requirements dictate the answer.
 
 | ADR | Question | Blocked On |
-|-----|----------|-----------|
+| ----- | ---------- | ----------- |
 | ADR-001 | Single-module vs multi-module Maven | Domain complexity, depends on requirements |
 | ADR-003 | Anemic vs rich domain model | Business rule complexity |
 | ADR-004 | REST-only vs event-driven architecture | Async use case identification |
@@ -283,4 +283,4 @@ ADR-002 (error handling) is the only decided ADR: sealed exception hierarchy wit
 
 ---
 
-*For the complete technical inventory, every file, dependency, and configuration parameter, see [Technical Overview](TECHNICAL-OVERVIEW.md).*
+*For the complete technical inventory, every file, dependency, and configuration parameter, see [Technical Overview](TECHNICAL_OVERVIEW.md).*

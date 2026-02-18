@@ -49,7 +49,11 @@ public class RequestMetricsFilter extends OncePerRequestFilter {
       long durationNanos = System.nanoTime() - start;
       String method = request.getMethod();
       String uri = normalizeUri(request.getRequestURI());
+      // Tomcat defaults response status to 0 until the first write; treat 0 as 500 for metrics.
       int status = response.getStatus();
+      if (status == 0) {
+        status = 500;
+      }
       String outcome = statusOutcome(status);
 
       Timer.builder("http.server.requests")

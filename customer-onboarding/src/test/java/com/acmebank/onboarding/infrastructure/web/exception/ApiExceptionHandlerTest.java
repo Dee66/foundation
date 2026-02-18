@@ -487,7 +487,10 @@ class ApiExceptionHandlerTest {
       ErrorResponse body = Objects.requireNonNull(response.getBody());
       assertThat(body.status()).isEqualTo(400);
       assertThat(body.error()).isEqualTo("Invalid Argument");
-      assertThat(body.message()).contains("confidence");
+      // Internal exception detail must NOT be exposed to the client (information-disclosure risk)
+      assertThat(body.message())
+          .isEqualTo("Request contains an invalid value")
+          .doesNotContain("confidence");
     }
 
     @Test

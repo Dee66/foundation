@@ -24,9 +24,11 @@ Re-evaluate once the number of domain aggregates and team size are known.
 ## Consequences
 
 ### If single module
+
 - Faster builds, simpler CI
 - Risk of accidental layer violation (mitigated by ArchUnit)
 
 ### If multi-module
+
 - Hard compile-time boundaries
 - More complex dependency management

@@ -22,8 +22,8 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>21</maven.compiler.release>
     <java.version>21</java.version>
-    <testcontainers.version>1.20.6</testcontainers.version>
-    <aws.sdk.version>2.25.70</aws.sdk.version>
+    <testcontainers.version>1.21.4</testcontainers.version>
+    <aws.sdk.version>2.41.25</aws.sdk.version>
     <springdoc.version>2.6.0</springdoc.version>
   </properties>
 
@@ -100,7 +100,7 @@
     <dependency>
       <groupId>net.logstash.logback</groupId>
       <artifactId>logstash-logback-encoder</artifactId>
-      <version>8.0</version>
+      <version>8.1</version>
     </dependency>
 
     <!-- Metrics: Micrometer Prometheus registry -->

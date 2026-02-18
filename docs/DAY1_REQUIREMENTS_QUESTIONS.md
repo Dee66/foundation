@@ -26,7 +26,7 @@ Everything else can be clarified in subsequent sessions.
 These questions determine ADR-005 (authentication strategy) and define the security model for every endpoint.
 
 | # | Question | Notes / Answer |
-|---|----------|----------------|
+| --- | ---------- | ---------------- |
 | 1.1 | What identity provider does Acmebank use for internal services today? Is there an existing OAuth2/OIDC provider, or do teams issue their own JWT tokens? | |
 | 1.2 | Will the onboarding API be called directly by a mobile app, by a BFF (backend-for-frontend), or by another internal service? | |
 | 1.3 | How should we identify the customer before they are fully onboarded? They do not have credentials yet. Walk us through what the mobile app sends on the first request. | |
@@ -41,7 +41,7 @@ These questions determine ADR-005 (authentication strategy) and define the secur
 These questions define the state machine, the happy path, and the failure modes.
 
 | # | Question | Notes / Answer |
-|---|----------|----------------|
+| --- | ---------- | ---------------- |
 | 2.1 | Walk us through the onboarding journey from the customer's perspective. What screens do they see, in what order? | |
 | 2.2 | Which steps must happen in sequence, and which can happen in parallel? For example, can document upload start before identity verification completes? | |
 | 2.3 | What happens when a step fails? Does the customer retry immediately, get a notification to come back later, or does a human reviewer intervene? | |
@@ -57,7 +57,7 @@ These questions define the state machine, the happy path, and the failure modes.
 These questions shape the domain entities, database schema, and data retention rules.
 
 | # | Question | Notes / Answer |
-|---|----------|----------------|
+| --- | ---------- | ---------------- |
 | 3.1 | What personal information do we collect from the customer? List every field. | |
 | 3.2 | Which of those fields are mandatory at submission vs. collected progressively during the journey? | |
 | 3.3 | What documents does the customer upload? Are there different document types (ID book, smart ID card, proof of address)? What formats and size limits apply? | |
@@ -73,7 +73,7 @@ These questions shape the domain entities, database schema, and data retention r
 These questions determine the adapter implementations, SLAs, and fallback behaviour.
 
 | # | Question | Notes / Answer |
-|---|----------|----------------|
+| --- | ---------- | ---------------- |
 | 4.1 | Which provider do we use for DHA identity verification? Is it XDS, Home Affairs direct API, or another provider? What is the expected response time, and what is the SLA? | |
 | 4.2 | For biometric liveness detection, are we using AWS Rekognition, a third-party provider, or Acmebank's own solution? **Compliance note:** AWS Rekognition is not available in the Cape Town (South Africa) region, which means biometric data would need to leave South Africa for processing. POPIA restricts cross-border data transfers. What is the approved approach? | |
 | 4.3 | Where are uploaded documents stored? S3 in af-south-1? Is there a separate document management system? | |
@@ -90,7 +90,7 @@ These questions determine the adapter implementations, SLAs, and fallback behavi
 These questions validate FICA/POPIA implementation and audit requirements.
 
 | # | Question | Notes / Answer |
-|---|----------|----------------|
+| --- | ---------- | ---------------- |
 | 5.1 | What specific FICA checks must pass before a customer is considered verified? List each check and its data source. | |
 | 5.2 | Does POPIA require explicit consent for biometric data collection? If so, what is the consent flow, and where do we record it? | |
 | 5.3 | What data may leave the af-south-1 region, and what must stay? Biometric templates, personal information, verification results? | |
@@ -106,7 +106,7 @@ These questions validate FICA/POPIA implementation and audit requirements.
 These questions set performance budgets, availability targets, and operational constraints.
 
 | # | Question | Notes / Answer |
-|---|----------|----------------|
+| --- | ---------- | ---------------- |
 | 6.1 | How many concurrent onboarding sessions do we expect at peak? What is the expected daily volume? | |
 | 6.2 | What response time is acceptable for each step? For example: identity check < 5 seconds, document upload < 10 seconds, full journey < 10 minutes. | |
 | 6.3 | What is the availability target? 99.9% (8.7 hours downtime/year) or higher? | |
@@ -123,7 +123,7 @@ These questions set performance budgets, availability targets, and operational c
 These questions align working practices for the 4-developer team.
 
 | # | Question | Notes / Answer |
-|---|----------|----------------|
+| --- | ---------- | ---------------- |
 | 7.1 | What is the sprint cadence? One-week, two-week, or continuous delivery? | |
 | 7.2 | Who is the product owner, and how available are they for daily clarifications? | |
 | 7.3 | How do we prioritise the first features? Is it "thinnest possible slice" (one journey, end to end) or "all endpoints, then integrations"? | |
@@ -136,7 +136,7 @@ These questions align working practices for the 4-developer team.
 These questions are important but do not block coding:
 
 | # | Question | Notes / Answer |
-|---|----------|----------------|
+| --- | ---------- | ---------------- |
 | 7.4 | Do we have staging and production environments ready, or does the team need to provision them? | |
 | 7.5 | Is there a QA team, or does this team own testing end-to-end? | |
 | 7.6 | What is the deployment approval process? Can the team deploy to staging autonomously, or does every deployment require sign-off? | |

@@ -150,5 +150,25 @@ class SaPhoneNumberValidatorTest {
     assertThat(violations).hasSize(1);
   }
 
+  @Test
+  void isValid_internationalDiallingPrefix00x_fails() {
+    // SA numbers starting with 00 are invalid: 00 is the international dialling prefix
+    TestRecord record = new TestRecord("0012345678");
+
+    Set<ConstraintViolation<TestRecord>> violations = validator.validate(record);
+
+    assertThat(violations).hasSize(1);
+  }
+
+  @Test
+  void isValid_localFormatFirstSubscriberDigitZero_fails() {
+    // First subscriber digit (after leading 0) must be 1-9; 00x is not a valid SA area code
+    TestRecord record = new TestRecord("0001234567");
+
+    Set<ConstraintViolation<TestRecord>> violations = validator.validate(record);
+
+    assertThat(violations).hasSize(1);
+  }
+
   record TestRecord(@SaPhoneNumber String phoneNumber) {}
 }

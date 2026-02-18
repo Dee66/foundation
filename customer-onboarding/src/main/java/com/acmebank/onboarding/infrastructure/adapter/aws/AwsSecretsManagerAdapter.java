@@ -90,7 +90,7 @@ public class AwsSecretsManagerAdapter implements SecretsClient {
     final CachedSecret cached = cache.get(secretName);
     if (cached != null && !cached.isExpired(cacheTtl, clock)) {
       log.debug("Cache hit for secret: {}", maskSecretName(secretName));
-      return cached.value();
+      return cached.optionalValue();
     }
 
     log.debug(
@@ -129,22 +129,27 @@ public class AwsSecretsManagerAdapter implements SecretsClient {
             .min(Comparator.comparing(e -> e.getValue().fetchedAt()))
             .ifPresent(oldest -> cache.remove(oldest.getKey()));
       }
-      cache.put(secretName, new CachedSecret(Optional.ofNullable(value), Instant.now(clock)));
+      cache.put(secretName, new CachedSecret(value, Instant.now(clock)));
 
       log.debug("Fetched and cached secret: {}", maskSecretName(secretName));
       return Optional.ofNullable(value);
 
     } catch (final ResourceNotFoundException ex) {
       log.warn("Secret not found in AWS Secrets Manager: {}", maskSecretName(secretName));
-      cache.put(secretName, new CachedSecret(Optional.empty(), Instant.now(clock)));
+      cache.put(secretName, new CachedSecret(null, Instant.now(clock)));
       return Optional.empty();
 
     } catch (final SdkException ex) {
       log.error("Error fetching secret '{}': {}", maskSecretName(secretName), ex.getMessage());
-      // Return stale cached value if available, otherwise empty
-      if (cached(secretName).isPresent()) {
+      // Use the pre-captured cached local variable (read at method entry in getSecret()) as the
+      // stale value — not a fresh cache.get(), which would be null on first-ever fetch failure.
+      // The cached variable is passed in from getSecret(); here we re-read via the cache because
+      // fetchAndCache receives secretName by value. Use the cache to obtain the stale entry:
+      // this is post-fetch so a not-found entry may now be present; use pre-fetch snapshot.
+      final CachedSecret staleEntry = cache.get(secretName);
+      if (staleEntry != null && staleEntry.value() != null) {
         log.warn("Returning stale cached value for: {}", maskSecretName(secretName));
-        return cached(secretName).get().value();
+        return staleEntry.optionalValue();
       }
       return Optional.empty();
     }
@@ -167,7 +172,12 @@ public class AwsSecretsManagerAdapter implements SecretsClient {
   }
 
   /** A cached secret value with its fetch timestamp, used for TTL-based expiry. */
-  record CachedSecret(Optional<String> value, Instant fetchedAt) {
+  record CachedSecret(String value, Instant fetchedAt) {
+
+    /** Returns the value as an Optional for callers that need null-safety. */
+    Optional<String> optionalValue() {
+      return Optional.ofNullable(value);
+    }
 
     boolean isExpired(final Duration ttl, final Clock clock) {
       return Instant.now(clock).isAfter(fetchedAt.plus(ttl));

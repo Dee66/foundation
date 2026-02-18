@@ -32,7 +32,7 @@ Modern banking onboarding combines **document verification** (ID document OCR), 
 ### Key Findings
 
 | Area | Recommendation | Confidence |
-|------|---------------|------------|
+| ------ | --------------- | ------------ |
 | Biometric engine | AWS Rekognition (already scaffolded as `BiometricVerification` port) | High |
 | Liveness detection | AWS Rekognition Face Liveness (ISO 30107-3 level) | High |
 | Document OCR | Amazon Textract (pairs with Rekognition for ID extraction) | High |
@@ -54,24 +54,27 @@ Our existing `BiometricVerification` port interface already models the right abs
 
 The standard pattern used by banks (AU Small Finance Bank, Aella Credit, Carbon/OneFi, and increasingly South African banks) follows a **three-step verification model**:
 
-**Step 1: Document Capture**
+#### Step 1: Document Capture
+
 - User photographs their government-issued ID (SA Smart ID card, green ID book, or passport)
 - OCR extracts text fields (name, ID number, date of birth)
 - The photo on the ID document is extracted as the **reference face**
 
-**Step 2: Selfie Capture with Liveness**
+#### Step 2: Selfie Capture with Liveness
+
 - User takes a live selfie through the device camera
 - Liveness detection confirms a real person (not a photo/video/mask)
 - A **reference image** (best frame) is extracted from the liveness session
 
-**Step 3: Face Comparison**
+#### Step 3: Face Comparison
+
 - The selfie reference image is compared against the ID document photo
 - A **similarity score** (0-100) determines match/no-match
 - Typical threshold: 90%+ similarity for banking
 
 ### 2.2 Typical UX Flow
 
-```
+```text
 [Welcome Screen]
     → "Let's verify your identity"
     → Explain what's needed (ID card + selfie)
@@ -109,7 +112,7 @@ The standard pattern used by banks (AU Small Finance Bank, Aella Credit, Carbon/
 
 ### 3.1 Complete Flow Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │                     CLIENT (Mobile/Web App)                      │
 ├──────────────────────────────────────────────────────────────────┤
@@ -147,7 +150,7 @@ The standard pattern used by banks (AU Small Finance Bank, Aella Credit, Carbon/
 ### 3.2 API-Level Flow Detail
 
 | Step | Client Action | Backend Endpoint | External Service | Response |
-|------|--------------|-----------------|------------------|----------|
+| ------ | -------------- | ----------------- | ------------------ | ---------- |
 | 1 | Submit personal info | `POST /api/v1/onboarding/start` | None | `onboardingId` |
 | 2 | Upload ID document photo | `POST /api/v1/onboarding/{id}/document` | VirusScanner, S3 | `documentId` |
 | 3 | Request liveness session | `POST /api/v1/onboarding/{id}/liveness` | Rekognition | `sessionId` |
@@ -162,7 +165,7 @@ The standard pattern used by banks (AU Small Finance Bank, Aella Credit, Carbon/
 For successful face comparison, input images must meet:
 
 | Requirement | Minimum | Recommended |
-|-------------|---------|-------------|
+| ------------- | --------- | ------------- |
 | Resolution | 80x80 pixels (face region) | 200x200+ pixels |
 | File size | 5KB | 100KB - 5MB |
 | Format | JPEG, PNG | JPEG (smaller transfer) |
@@ -177,7 +180,7 @@ For successful face comparison, input images must meet:
 ### 4.1 Services Used in Identity Verification
 
 | Service | Purpose | API Operations |
-|---------|---------|----------------|
+| --------- | --------- | ---------------- |
 | **Rekognition** | Face detection, comparison, liveness | CompareFaces, DetectFaces, CreateFaceLivenessSession, GetFaceLivenessSessionResults |
 | **Textract** | ID document OCR | AnalyzeDocument, AnalyzeID |
 | **S3** | Image storage | PutObject, GetObject, DeleteObject |
@@ -218,6 +221,7 @@ CompareFacesResponse response = rekognitionClient.compareFaces(request);
 ```
 
 **Key parameters:**
+
 - `similarityThreshold`: Float 0-100. Faces below this aren't returned as matches. Banking: 90%+.
 - Images can be provided as S3 references or raw bytes (`Image.builder().bytes(...)`)
 - Max image size: 5MB (S3) or 5MB (bytes)
@@ -227,7 +231,7 @@ CompareFacesResponse response = rekognitionClient.compareFaces(request);
 
 The Face Liveness feature uses a **session-based architecture**:
 
-```
+```text
 Backend                          Client App                       AWS Rekognition
    │                                │                                   │
    │  1. CreateFaceLivenessSession  │                                   │
@@ -249,12 +253,13 @@ Backend                          Client App                       AWS Rekognitio
 **API Operations:**
 
 | Operation | Who Calls It | Purpose |
-|-----------|-------------|---------|
+| ----------- | ------------- | --------- |
 | `CreateFaceLivenessSession` | Backend | Creates a session, returns `sessionId` |
 | `StartFaceLivenessSession` | Amplify SDK (client) | Streams video to Rekognition |
 | `GetFaceLivenessSessionResults` | Backend | Retrieves confidence score + images |
 
 **Session results include:**
+
 - `confidence`: Float 0-100, probability the person is real and live
 - `referenceImage`: Best-quality frame extracted (use for downstream CompareFaces)
 - `auditImages`: Up to 4 frames for audit trail
@@ -301,7 +306,7 @@ AnalyzeIdRequest request = AnalyzeIdRequest.builder()
 ### 4.6 Cost Considerations
 
 | Operation | Price (us-east-1) | Notes |
-|-----------|------------------|-------|
+| ----------- | ------------------ | ------- |
 | CompareFaces | $0.001 per image | Both source + target count |
 | DetectFaces | $0.001 per image | |
 | Face Liveness | $0.025 per session | Includes streaming + analysis |
@@ -312,7 +317,7 @@ For 10,000 onboardings/month: ~$420 (DetectFaces + Liveness + CompareFaces + Tex
 ### 4.7 Alternatives to AWS Rekognition
 
 | Provider | Strengths | Weaknesses |
-|----------|-----------|------------|
+| ---------- | ----------- | ------------ |
 | **Azure Face API** | Strong liveness, GDPR focus | No af-south-1 data center |
 | **Google Cloud Vision** | Excellent OCR | Facial comparison less mature for KYC |
 | **iProov** | Banking-focused, ISO 30107-3 certified | Expensive, proprietary |
@@ -321,6 +326,7 @@ For 10,000 onboardings/month: ~$420 (DetectFaces + Liveness + CompareFaces + Tex
 | **Jumio** | Regulatory compliance focus | Black box, less customizable |
 
 **Recommendation:** AWS Rekognition because:
+
 1. Already using AWS infrastructure (S3, SQS, SNS scaffolded)
 2. af-south-1 region available (POPIA data residency)
 3. Java SDK v2 support (matches our stack)
@@ -334,6 +340,7 @@ For 10,000 onboardings/month: ~$420 (DetectFaces + Liveness + CompareFaces + Tex
 ### 5.1 The Problem
 
 Without liveness detection, attackers can:
+
 - Hold a **printed photo** in front of the camera
 - Display a **digital photo or video** on another device
 - Wear a **3D-printed mask** resembling the target person
@@ -350,6 +357,7 @@ The international standard for biometric presentation attack detection:
 - Metrics: **APCER** (Attack Presentation Classification Error Rate) and **BPCER** (Bona Fide Presentation Classification Error Rate)
 
 AWS Rekognition Face Liveness detects:
+
 - Printed photo attacks
 - Digital photo/video on screen
 - 3D mask attacks
@@ -384,7 +392,7 @@ AWS Rekognition Face Liveness detects:
 ### 5.5 Liveness Confidence Thresholds
 
 | Threshold | Use Case | False Reject Rate |
-|-----------|----------|-------------------|
+| ----------- | ---------- | ------------------- |
 | 50% | Low security (age verification) | Very low |
 | 70% | Medium security (account creation) | Low |
 | 90% | High security (banking, financial) | Moderate |
@@ -399,7 +407,7 @@ AWS Rekognition Face Liveness detects:
 ### 6.1 Framework Comparison for Banking
 
 | Criterion | React | Angular | Vue |
-|-----------|-------|---------|-----|
+| ----------- | ------- | --------- | ----- |
 | **AWS Amplify support** | First-class (FaceLivenessDetector) | Community wrapper | Community wrapper |
 | **Banking adoption** | High (fintech standard) | High (enterprise/enterprise banking) | Lower |
 | **Mobile companion** | React Native (shared knowledge) | Ionic/NativeScript | Capacitor |
@@ -425,7 +433,7 @@ AWS Rekognition Face Liveness detects:
 ### 6.3 Mobile Framework Comparison
 
 | Criterion | React Native | Flutter |
-|-----------|-------------|---------|
+| ----------- | ------------- | --------- |
 | **AWS Amplify SDKs** | First-class support | Community packages |
 | **Camera access** | react-native-camera, expo-camera | camera plugin |
 | **Face Liveness SDK** | AWS provides native iOS/Android SDKs | Would need bridge |
@@ -439,7 +447,7 @@ AWS Rekognition Face Liveness detects:
 ### 6.4 Browser APIs Required for Facial Capture
 
 | API | Purpose | Support |
-|-----|---------|---------|
+| ----- | --------- | --------- |
 | **MediaDevices.getUserMedia()** | Camera access | All modern browsers |
 | **MediaStream API** | Video stream handling | All modern browsers |
 | **Canvas API** | Frame extraction from video | All modern browsers |
@@ -487,12 +495,14 @@ const docStream = await navigator.mediaDevices.getUserMedia({
 FICA mandates Customer Due Diligence (CDD) for all financial institutions. For customer onboarding:
 
 **Required identification documents (Section 21):**
+
 - South African Smart ID Card, or
 - South African green ID book (valid until expiry), or
 - Valid passport (foreign nationals)
 - Plus proof of residential address (utility bill, bank statement, lease <3 months old)
 
 **Electronic verification is permitted** under FICA Amendment Act (2017), which allows:
+
 - Electronic facial verification against ID document
 - Biometric verification
 - Third-party identity verification services (accredited by SARB)
@@ -500,7 +510,7 @@ FICA mandates Customer Due Diligence (CDD) for all financial institutions. For c
 **Key FICA requirements for digital onboarding:**
 
 | Requirement | Implementation |
-|-------------|---------------|
+| ------------- | --------------- |
 | Verify identity | Compare selfie to ID document photo |
 | Verify ID number | Cross-reference with DHA database |
 | Record keeping | Store verification results for 5 years minimum |
@@ -516,6 +526,7 @@ POPIA is South Africa's data protection law (analogous to GDPR), fully enforceab
 **Biometric data is classified as "special personal information" under Section 26.**
 
 This means:
+
 1. **Explicit consent required:** user must actively opt in to biometric processing
 2. **Purpose limitation:** biometric data can only be used for the purpose stated (identity verification)
 3. **Data minimisation:** only collect what's necessary
@@ -525,6 +536,7 @@ This means:
 7. **Breach notification:** notify Information Regulator and affected persons
 
 **Penalties for non-compliance:**
+
 - Fines: R1 million to R10 million
 - Imprisonment: 1-10 years (extreme cases)
 - Compensation to affected data subjects
@@ -533,7 +545,7 @@ This means:
 ### 7.3 POPIA Compliance Checklist for Biometric Onboarding
 
 | # | Requirement | Implementation |
-|---|------------|---------------|
+| --- | ------------ | --------------- |
 | 1 | Obtain explicit consent before capturing biometric data | Consent screen with clear explanation, checkbox, timestamp |
 | 2 | Explain purpose of biometric collection | "To verify your identity for account opening" |
 | 3 | Explain who will process the data | "Acmebank Bank and our identity verification service provider (AWS)" |
@@ -550,6 +562,7 @@ This means:
 ### 7.4 Cross-Border Data Transfer (POPIA Section 72)
 
 Biometric images sent to AWS Rekognition may cross borders. POPIA Section 72 allows transfer only if:
+
 - The recipient country has adequate data protection, OR
 - The data subject consents, OR
 - Transfer is necessary for contract performance, OR
@@ -564,13 +577,14 @@ Biometric images sent to AWS Rekognition may cross borders. POPIA Section 72 all
 South African banks verify identity against the DHA National Population Register. This is typically done through accredited third-party providers:
 
 | Provider | Service | Integration |
-|----------|---------|-------------|
+| ---------- | --------- | ------------- |
 | **XDS** | ID verification, address verification | REST API |
 | **Experian SA** | Identity, credit, fraud screening | REST API |
 | **TransUnion SA** | Identity verification, credit check | REST API |
 | **ABSA (HomeAffairs4U)** | Direct DHA access (bank consortium) | Proprietary |
 
 **What DHA verification returns:**
+
 - Confirmation that ID number is valid and matches the person
 - Photo on file (can be compared against selfie)
 - Deceased status check
@@ -580,7 +594,7 @@ South African banks verify identity against the DHA National Population Register
 
 The South African ID number is a 13-digit number encoding personal information:
 
-```
+```text
 YYMMDD SSSS C A Z
 │      │    │ │ │
 │      │    │ │ └── Check digit (Luhn algorithm)
@@ -591,6 +605,7 @@ YYMMDD SSSS C A Z
 ```
 
 **Validation rules (already implemented in our `@SaIdNumber` validator):**
+
 1. Exactly 13 digits
 2. Valid date of birth (positions 1-6)
 3. Gender sequence (positions 7-10): 0000-4999 = female, 5000-9999 = male
@@ -605,9 +620,9 @@ YYMMDD SSSS C A Z
 
 ### 8.1 Frontend-Backend Communication for Facial Recognition
 
-**Pattern 1: Backend-Proxied (Recommended)**
+#### Pattern 1: Backend-Proxied (Recommended)
 
-```
+```text
 Client App ──→ Spring Boot Backend ──→ AWS Rekognition
                     ▲                         │
                     └─────────────────────────┘
@@ -622,9 +637,9 @@ Client App ──→ Spring Boot Backend ──→ AWS Rekognition
 **Pros:** Full control, audit logging, rate limiting, security  
 **Cons:** Backend is a bottleneck for image uploads
 
-**Pattern 2: Direct Upload with Backend Orchestration (Recommended for Liveness)**
+#### Pattern 2: Direct Upload with Backend Orchestration (Recommended for Liveness)
 
-```
+```text
 Client App ──→ Spring Boot Backend ──→ CreateFaceLivenessSession
     │              ▲                         │
     │              │                    sessionId
@@ -644,9 +659,9 @@ Client App ──→ Spring Boot Backend ──→ CreateFaceLivenessSession
 **Pros:** No video proxy through backend, lower latency  
 **Cons:** Client needs AWS credentials (via Cognito Identity Pool)
 
-**Pattern 3: Presigned URL Upload (Recommended for document images)**
+#### Pattern 3: Presigned URL Upload (Recommended for document images)
 
-```
+```text
 Client App ──→ Backend: "Give me upload URL"
     │                    │
     │              S3 presigned URL
@@ -663,12 +678,13 @@ Client App ──→ Backend: "Give me upload URL"
 ### 8.2 Image Transfer: Base64 vs Multipart
 
 | Approach | Max Size | Overhead | Use Case |
-|----------|----------|----------|----------|
+| ---------- | ---------- | ---------- | ---------- |
 | **Base64 in JSON** | ~1MB practical | 33% size increase | Thumbnails, small images |
 | **Multipart form-data** | 5MB+ | No overhead | Document photos, selfies |
 | **S3 presigned URL** | 5GB | No overhead | Large files, direct upload |
 
-**Recommendation:** 
+**Recommendation:**
+
 - **Document upload:** S3 presigned URL (user uploads directly to S3)
 - **ID document photo:** Multipart form-data to backend (backend stores to S3)
 - **Selfie/liveness:** Handled by Amplify SDK (streams directly to Rekognition)
@@ -691,7 +707,7 @@ public class ImageUploadValidator {
 
 A critical UX concern. The pattern:
 
-```
+```text
 1. Client captures image
 2. Client-side quality check (optional, using JavaScript):
    - Is the image too dark/bright?
@@ -709,6 +725,7 @@ A critical UX concern. The pattern:
 ```
 
 **Error message guidelines:**
+
 - Be specific: "Your photo is too dark" not "Photo rejected"
 - Be actionable: "Move to a well-lit area" not just "Try again"
 - Don't be technical: No "brightness score 23/100"
@@ -717,7 +734,7 @@ A critical UX concern. The pattern:
 ### 8.5 Async vs Sync Processing
 
 | Operation | Duration | Pattern |
-|-----------|----------|---------|
+| ----------- | ---------- | --------- |
 | Image upload | 1-3s | Synchronous (user waits) |
 | Virus scan | 1-5s | Synchronous (block until clean) |
 | Liveness check | 2-5s | Semi-sync (client-side SDK, streaming) |
@@ -736,7 +753,7 @@ A critical UX concern. The pattern:
 Under POPIA, biometric data is "special personal information." Storage requirements:
 
 | Requirement | Implementation |
-|-------------|---------------|
+| ------------- | --------------- |
 | **Encryption at rest** | S3 SSE-KMS (customer-managed key in af-south-1) |
 | **Encryption in transit** | TLS 1.3 minimum for all channels |
 | **Access control** | Dedicated IAM role for biometric S3 bucket, no human access |
@@ -747,7 +764,7 @@ Under POPIA, biometric data is "special personal information." Storage requireme
 ### 9.2 Data Retention Policy
 
 | Data Type | Retention | Justification |
-|-----------|-----------|---------------|
+| ----------- | ----------- | --------------- |
 | Raw selfie images | Delete after verification complete (minutes) | POPIA minimisation |
 | ID document images | Delete after OCR extraction (minutes) | POPIA minimisation |
 | Liveness reference image | Delete after face comparison (minutes) | POPIA minimisation |
@@ -763,7 +780,7 @@ Under POPIA, biometric data is "special personal information." Storage requireme
 
 POPIA requires **explicit, informed, voluntary** consent for biometric processing:
 
-```
+```text
 Before biometric capture, present:
 
 ┌───────────────────────────────────────────────────────────┐
@@ -800,7 +817,7 @@ Before biometric capture, present:
 ### 9.4 Threat Model for Biometric Onboarding
 
 | Threat | Attack Vector | Mitigation |
-|--------|--------------|------------|
+| -------- | -------------- | ------------ |
 | **Photo spoofing** | Printed/digital photo of victim | Liveness detection (Rekognition Face Liveness) |
 | **Video replay** | Pre-recorded video of victim | Challenge-response (colored lights) |
 | **Deepfake** | AI-generated face video | ML-based texture + temporal analysis |
@@ -837,7 +854,7 @@ biometric-images-bucket:
 ### 10.1 Existing Infrastructure That Supports This Flow
 
 | Existing Component | Role in eKYC Flow |
-|-------------------|-------------------|
+| ------------------- | ------------------- |
 | `BiometricVerification` port | Wraps Rekognition CompareFaces + Face Liveness |
 | `MockBiometricVerificationAdapter` | Dev-profile stub for biometric calls |
 | `IdentityVerification` port | Wraps DHA third-party verification |
@@ -861,7 +878,7 @@ biometric-images-bucket:
 ### 10.2 What Would Need to Be Built (Day 1+)
 
 | Component | Layer | Depends On |
-|-----------|-------|------------|
+| ----------- | ------- | ------------ |
 | Onboarding domain entities | Domain | ADR-003 (DDD vs anemic) |
 | Onboarding REST controller | API | ADR-001, ADR-002 |
 | Onboarding application service | Application | ADR-001 |
@@ -878,7 +895,7 @@ biometric-images-bucket:
 
 Our existing port interface:
 
-```
+```text
 BiometricVerification
 ├── compareFaces(sourceImage, targetImage) → FaceComparisonResult
 ├── detectLiveness(sessionId) → LivenessResult
@@ -886,6 +903,7 @@ BiometricVerification
 ```
 
 This maps cleanly to:
+
 - `compareFaces` → Rekognition `CompareFaces` API
 - `detectLiveness` → Rekognition `GetFaceLivenessSessionResults` API
 - May need `createLivenessSession` → Rekognition `CreateFaceLivenessSession` API
@@ -897,7 +915,7 @@ This maps cleanly to:
 ### Critical Decisions Needed
 
 | # | Question | ADR | Impact |
-|---|----------|-----|--------|
+| --- | ---------- | ----- | -------- |
 | 1 | Rekognition Face Liveness is NOT available in af-south-1. Is processing biometric video in us-east-1 acceptable under POPIA with explicit consent? | New ADR | **Blocks biometric implementation** |
 | 2 | Should we use Amplify SDK (React) or build custom WebSocket integration? | ADR-001 | Frontend architecture |
 | 3 | Monolith or separate microservice for biometric verification? | ADR-001 | Module structure |
@@ -926,7 +944,7 @@ Before implementing any biometric functionality:
 ### Format: YYMMDDSSSSCA Z
 
 | Position | Field | Valid Range | Example |
-|----------|-------|-------------|---------|
+| ---------- | ------- | ------------- | --------- |
 | 1-2 | Year of birth | 00-99 | 85 (1985 or 2085) |
 | 3-4 | Month of birth | 01-12 | 09 (September) |
 | 5-6 | Day of birth | 01-31 | 15 |
@@ -937,7 +955,7 @@ Before implementing any biometric functionality:
 
 ### Luhn Algorithm for SA ID
 
-```
+```text
 ID: 8 5 0 9 1 5 5 0 8 9 0 8 ?
 
 Step 1: Starting from rightmost digit (excluding check), 
@@ -958,6 +976,7 @@ Full ID: 8509155089087
 ### Century Disambiguation
 
 For dates of birth, the century is inferred:
+
 - If parsing year ≤ current year's last 2 digits → 2000s (e.g., 05 = 2005)
 - Otherwise → 1900s (e.g., 85 = 1985)
 
@@ -970,7 +989,7 @@ This is important for age verification in the onboarding flow.
 ### Rekognition API Operations for Identity Verification
 
 | Operation | Input | Output | Cost |
-|-----------|-------|--------|------|
+| ----------- | ------- | -------- | ------ |
 | `CreateFaceLivenessSession` | Settings (output S3 bucket, audit images config) | `SessionId` | Free |
 | `GetFaceLivenessSessionResults` | `SessionId` | Confidence, ReferenceImage, AuditImages | $0.025/session |
 | `CompareFaces` | SourceImage, TargetImage, SimilarityThreshold | FaceMatches (similarity scores), UnmatchedFaces | $0.001/image |
@@ -981,7 +1000,7 @@ This is important for age verification in the onboarding flow.
 ### Textract API Operations
 
 | Operation | Input | Output | Cost |
-|-----------|-------|--------|------|
+| ----------- | ------- | -------- | ------ |
 | `AnalyzeID` | Document (S3 or bytes) | IdentityDocumentFields (name, DOB, ID number) | $0.015/page |
 | `AnalyzeDocument` | Document, FeatureTypes | Blocks (lines, words, tables, forms) | $0.015/page |
 

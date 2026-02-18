@@ -165,8 +165,9 @@ public class ApiExceptionHandler {
   public ResponseEntity<ErrorResponse> handleIllegalArgument(
       IllegalArgumentException ex, WebRequest request) {
 
+    // Log the internal message (may contain implementation detail) but return a safe generic string.
     log.warn("Illegal argument on {}: {}", extractPath(request), ex.getMessage());
-    return respond(HttpStatus.BAD_REQUEST, "Invalid Argument", ex.getMessage(), request);
+    return respond(HttpStatus.BAD_REQUEST, "Invalid Argument", "Request contains an invalid value", request);
   }
 
   @ExceptionHandler(DomainException.class)
@@ -229,12 +230,15 @@ public class ApiExceptionHandler {
     return request.getDescription(false).replace("uri=", "");
   }
 
+  /**
+   * Returns the correlation ID from MDC, or a fresh UUID if the MDC has not been set.
+   *
+   * <p>Does NOT write to MDC — MDC lifecycle is owned exclusively by {@link
+   * com.acmebank.onboarding.infrastructure.web.CorrelationIdFilter}. Writing here would leave a
+   * dangling MDC entry on async dispatch threads where the filter does not run.
+   */
   private String resolveCorrelationId() {
     String correlationId = MDC.get(CorrelationIdFilter.CORRELATION_ID_MDC_KEY);
-    if (correlationId == null) {
-      correlationId = UUID.randomUUID().toString();
-      MDC.put(CorrelationIdFilter.CORRELATION_ID_MDC_KEY, correlationId);
-    }
-    return correlationId;
+    return correlationId != null ? correlationId : UUID.randomUUID().toString();
   }
 }

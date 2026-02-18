@@ -25,6 +25,7 @@ validation, approval chains).
 ## Consequences
 
 Decision will affect:
+
 - Where validation logic lives (entity vs service)
 - How state transitions are modelled
 - Whether domain events are needed

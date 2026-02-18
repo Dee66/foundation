@@ -19,8 +19,8 @@ import jakarta.validation.constraints.NotNull;
 @Validated
 @ConfigurationProperties(prefix = "cors")
 public record CorsProperties(@NotNull @DefaultValue({}) List<String> allowedOrigins) {
-  /** Copies allowedOrigins on construction. */
+  /** Defensive copy; falls back to empty list if null (Spring's {@code @DefaultValue} handles this in production). */
   public CorsProperties {
-    allowedOrigins = allowedOrigins != null ? List.copyOf(allowedOrigins) : null;
+    allowedOrigins = allowedOrigins != null ? List.copyOf(allowedOrigins) : List.of();
   }
 }

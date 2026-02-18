@@ -49,7 +49,14 @@ public record AuthenticationContext(
     return permissions.contains(permission);
   }
 
+  /**
+   * Returns {@code true} if this context represents an authenticated user.
+   *
+   * <p>Uses reference equality against the {@link #ANONYMOUS} constant — safe because
+   * {@code ANONYMOUS} is the single shared constant instance and records are value-based.
+   * This avoids a magic-string comparison that could silently drift from {@code ANONYMOUS.userId}.
+   */
   public boolean isAuthenticated() {
-    return !"anonymous".equals(userId);
+    return this != ANONYMOUS;
   }
 }

@@ -93,6 +93,30 @@ class PiiMaskingConverterTest {
       String result = PiiMaskingConverter.maskPii(input);
       assertThat(result).isEqualTo("Error code: 12345");
     }
+
+    @Test
+    @DisplayName("masks SA ID preceded by underscore (non-digit non-space boundary)")
+    void maskPii_saIdAfterUnderscore_masks() {
+      // (?<!\\d) only blocks when the preceding character IS a digit.
+      // An underscore is NOT a digit, so the SA ID preceded by '_' is correctly masked.
+      // The old \\b approach would have failed here because '_' is a word character,
+      // and \\b does not fire between two word characters (e.g. '_' and '9').
+      String input = "id_9501015800081_end";
+      String result = PiiMaskingConverter.maskPii(input);
+      assertThat(result).isEqualTo("id_950101*******_end");
+    }
+
+    @Test
+    @DisplayName("does not mask 13-digit SA ID prefix when followed immediately by another digit")
+    void maskPii_14DigitAllDigits_noSaIdMasking() {
+      // (?!\\d) blocks the SA ID match when the 14th character is a digit.
+      // "9911115009087" is a valid 13-digit SA ID; appending "4" makes it 14 digits.
+      // The lookahead sees '4' at position 13, preventing the false-positive match.
+      // The number starts with '9' so no position within it triggers SA phone masking.
+      String input = "code 99111150090874 end";
+      String result = PiiMaskingConverter.maskPii(input);
+      assertThat(result).isEqualTo("code 99111150090874 end");
+    }
   }
 
   @Nested

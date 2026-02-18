@@ -198,6 +198,31 @@ class IdempotencyFilterTest {
     }
 
     @Test
+    @DisplayName("returns 422 when same key is reused with a different request body")
+    void doFilter_sameKeyDifferentBody_returns422() throws Exception {
+      String key = "reused-key-789";
+      // Store a completed record with a known body hash
+      String originalHash =
+          "abc123def456abc123def456abc123def456abc123def456abc123def456abc1"; // 64-char hex
+      IdempotencyRecord record =
+          IdempotencyRecord.inProgress(key, "/api/test", "POST", originalHash);
+      store.tryStore(record);
+      store.updateResponse(key, 200, "{\"status\":\"ok\"}", originalHash);
+
+      // Request with the same key but a DIFFERENT body (different hash will be computed)
+      MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/test");
+      request.addHeader(IdempotencyFilter.IDEMPOTENCY_KEY_HEADER, key);
+      request.setContent("{\"different\":true}".getBytes(StandardCharsets.UTF_8));
+      MockHttpServletResponse response = new MockHttpServletResponse();
+      MockFilterChain chain = new MockFilterChain();
+
+      filter.doFilterInternal(request, response, chain);
+
+      assertThat(response.getStatus()).isEqualTo(422); // HTTP 422 Unprocessable Entity
+      assertThat(chain.getRequest()).isNull(); // Chain must not be invoked
+    }
+
+    @Test
     @DisplayName("returns 409 for in-progress duplicate")
     void doFilter_inProgressDuplicate_returns409() throws Exception {
       String key = "in-progress-key";

@@ -45,7 +45,11 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
     }
 
     ContentCachingRequestWrapper wrappedRequest = wrapRequest(request);
-    ContentCachingResponseWrapper wrappedResponse = new ContentCachingResponseWrapper(response);
+    boolean ownsResponseWrapper = !(response instanceof ContentCachingResponseWrapper);
+    ContentCachingResponseWrapper wrappedResponse =
+        ownsResponseWrapper
+            ? new ContentCachingResponseWrapper(response)
+            : (ContentCachingResponseWrapper) response;
 
     long startTime = System.nanoTime();
 
@@ -57,8 +61,9 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
       logRequest(wrappedRequest);
       logResponse(wrappedResponse, durationMs);
 
-      // Copy body back to the original response
-      wrappedResponse.copyBodyToResponse();
+      if (ownsResponseWrapper) {
+        wrappedResponse.copyBodyToResponse();
+      }
     }
   }
 

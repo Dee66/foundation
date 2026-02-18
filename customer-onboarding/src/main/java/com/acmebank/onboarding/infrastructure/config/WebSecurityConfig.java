@@ -1,7 +1,7 @@
 package com.acmebank.onboarding.infrastructure.config;
 
+import com.acmebank.onboarding.infrastructure.web.ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
@@ -39,14 +39,12 @@ public class WebSecurityConfig {
 
   private static final Logger log = LoggerFactory.getLogger(WebSecurityConfig.class);
 
-  private static final ObjectMapper MAPPER =
-      new ObjectMapper().registerModule(new JavaTimeModule());
-
   /**
    * HTTP security chain: OWASP headers, CORS, stateless sessions, deny-by-default authorization.
    */
   @Bean
-  public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsProperties corsProperties)
+  public SecurityFilterChain securityFilterChain(
+      HttpSecurity http, CorsProperties corsProperties, ObjectMapper objectMapper)
       throws Exception {
     log.info("Configuring security filter chain (deny-by-default)");
 
@@ -59,7 +57,10 @@ public class WebSecurityConfig {
                         "/actuator/health",
                         "/actuator/health/**",
                         "/actuator/info",
-                        "/actuator/prometheus")
+                        "/actuator/prometheus",
+                        "/v3/api-docs/**",
+                        "/swagger-ui/**",
+                        "/swagger-ui.html")
                     .permitAll()
                     .anyRequest()
                     .denyAll())
@@ -72,15 +73,17 @@ public class WebSecurityConfig {
                                 403,
                                 "Forbidden",
                                 "Access denied",
-                                request.getRequestURI()))
+                                request.getRequestURI(),
+                                objectMapper))
                     .authenticationEntryPoint(
                         (request, response, authException) ->
                             writeErrorResponse(
                                 response,
-                                403,
-                                "Forbidden",
-                                "Access denied",
-                                request.getRequestURI())))
+                                401,
+                                "Unauthorized",
+                                "Authentication required",
+                                request.getRequestURI(),
+                                objectMapper)))
         .headers(
             headers -> {
               headers.contentTypeOptions(Customizer.withDefaults());
@@ -93,7 +96,9 @@ public class WebSecurityConfig {
                           .maxAgeInSeconds(31536000)
                           .requestMatcher(AnyRequestMatcher.INSTANCE));
               headers.contentSecurityPolicy(
-                  csp -> csp.policyDirectives("default-src 'self'; frame-ancestors 'none'"));
+                  csp ->
+                      csp.policyDirectives(
+                          "default-src 'self'; form-action 'none'; frame-ancestors 'none'"));
               headers.cacheControl(Customizer.withDefaults());
               headers.permissionsPolicy(
                   permissions -> permissions.policy("camera=(), microphone=(), geolocation=()"));
@@ -140,22 +145,30 @@ public class WebSecurityConfig {
       int status,
       String error,
       String message,
-      String path)
+      String path,
+      ObjectMapper mapper)
       throws IOException {
     response.setStatus(status);
     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 
-    String correlationId = MDC.get("correlationId");
-    var body =
-        new java.util.LinkedHashMap<String, Object>();
-    body.put("timestamp", Instant.now().toString());
-    body.put("status", status);
-    body.put("error", error);
-    body.put("message", message);
-    body.put("path", path);
-    body.put("correlationId", correlationId != null ? correlationId : "");
-    body.put("fieldErrors", List.of());
+    String correlationId =
+        MDC.get(com.acmebank.onboarding.infrastructure.web.CorrelationIdFilter.CORRELATION_ID_MDC_KEY);
+    if (correlationId == null) {
+      correlationId = java.util.UUID.randomUUID().toString();
+    }
+    ErrorResponse errorResponse =
+        new ErrorResponse(
+            Instant.now(),
+            status,
+            error,
+            message,
+            path,
+            correlationId,
+            List.of());
 
-    response.getWriter().write(MAPPER.writeValueAsString(body));
+    // writeValueAsString + explicit flush guarantees bytes are committed before the container
+    // closes the response after the security filter chain exits.
+    response.getWriter().write(mapper.writeValueAsString(errorResponse));
+    response.getWriter().flush();
   }
 }

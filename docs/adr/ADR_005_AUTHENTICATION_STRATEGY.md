@@ -25,6 +25,7 @@ and `SecurityContextHolder` are scaffolded for whichever strategy is chosen.
 ## Consequences
 
 Decision will affect:
+
 - Token format and validation logic
 - Session management (already stateless)
 - Rate limiting granularity (per-user vs per-IP)

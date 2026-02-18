@@ -22,7 +22,7 @@
 cd customer-onboarding
 docker compose up -d
 
-# 2. Verify build (682 tests)
+# 2. Verify build (493 tests)
 mvn clean verify
 
 # 3. Run the application
@@ -45,9 +45,9 @@ No endpoints exist yet; you'll see the OpenAPI shell only.
 ## Build Commands
 
 | Command | Purpose |
-|---------|---------|
+| --------- | --------- |
 | `mvn clean verify` | Full build: compile, test, coverage, format, static analysis |
-| `mvn test` | Tests only (464 tests, JaCoCo enforced at 90%) |
+| `mvn test` | Tests only (493 tests, JaCoCo enforced at 90%) |
 | `mvn spotless:apply` | Auto-format code (google-java-format) |
 | `mvn spotless:check` | Check formatting without modifying files |
 | `mvn verify -Psecurity-check` | OWASP dependency-check (CVSS >= 7 fails) |
@@ -56,12 +56,12 @@ No endpoints exist yet; you'll see the OpenAPI shell only.
 
 ### Build Pipeline Breakdown
 
-```
+```text
 mvn clean verify
 ├── enforcer        → Java 21+, Maven 3.8+, no banned deps
 ├── license         → Dependency license whitelist
 ├── compile         → javac -parameters
-├── test            → 464 JUnit 5 tests
+├── test            → 493 JUnit 5 tests
 ├── jacoco          → 90% line coverage minimum
 ├── spotless        → google-java-format 1.34.1
 ├── spotbugs        → Static bug detection
@@ -73,7 +73,7 @@ mvn clean verify
 
 ## Package Structure
 
-```
+```text
 com.acmebank.onboarding
 ├── application/
 │   └── port/
@@ -97,7 +97,7 @@ com.acmebank.onboarding
 ### Where to Put Things
 
 | What you're building | Package |
-|---------------------|---------|
+| --------------------- | --------- |
 | Use case / application service | `application.service` |
 | Inbound port interface | `application.port.in` |
 | Outbound port interface | `application.port.out` |
@@ -125,7 +125,7 @@ public interface CreditCheckService {
 }
 ```
 
-2. Create a mock adapter in `infrastructure.adapter.mock`:
+1. Create a mock adapter in `infrastructure.adapter.mock`:
 
 ```java
 @Component
@@ -138,7 +138,7 @@ public class MockCreditCheckAdapter implements CreditCheckService {
 }
 ```
 
-3. Create a contract test in `test/.../application/`:
+1. Create a contract test in `test/.../application/`:
 
 ```java
 class CreditCheckServiceTest {
@@ -202,7 +202,7 @@ This produces endpoints under `/api/v1/customers/`. Error handling, correlation 
 
 Create a new file in `src/main/resources/db/migration/`:
 
-```
+```text
 V002__create_customer_table.sql
 ```
 
@@ -224,7 +224,7 @@ public @interface MyConstraint {
 }
 ```
 
-2. Create the validator:
+1. Create the validator:
 
 ```java
 public class MyValidator implements ConstraintValidator<MyConstraint, String> {
@@ -237,7 +237,7 @@ public class MyValidator implements ConstraintValidator<MyConstraint, String> {
 }
 ```
 
-3. Add the message to `ValidationMessages.properties`.
+1. Add the message to `ValidationMessages.properties`.
 
 
 
@@ -256,7 +256,7 @@ public class MyValidator implements ConstraintValidator<MyConstraint, String> {
 ### Test Types
 
 | Type | Location | What it tests |
-|------|----------|--------------|
+| ------ | ---------- | -------------- |
 | Unit tests | `test/.../domain/`, `test/.../infrastructure/` | Individual classes in isolation |
 | Contract tests | `test/.../application/` | Port interface contracts |
 | Architecture tests | `test/.../architecture/` | 18 ArchUnit hexagonal rules |
@@ -317,7 +317,7 @@ class CustomerServiceTest {
 ### Spring Profiles
 
 | Profile | Use | Activated by |
-|---------|-----|-------------|
+| --------- | ----- | ------------- |
 | (none) | Base config | Always loaded |
 | `dev` | Local development | `SPRING_PROFILES_ACTIVE=dev` or launch.json |
 | `staging` | Pre-production | Environment variable |
@@ -327,7 +327,7 @@ class CustomerServiceTest {
 ### Key Configuration Properties
 
 | Property | Base | Dev | Staging | Prod |
-|----------|------|-----|---------|------|
+| ---------- | ------ | ----- | --------- | ------ |
 | `server.port` | 8080 | 8080 | 8080 | 8080 |
 | `management.server.port` | - | - | 9090 | 9090 |
 | `spring.threads.virtual.enabled` | true | - | - | - |
@@ -341,7 +341,7 @@ class CustomerServiceTest {
 Required at runtime (not in dev; launch.json provides them):
 
 | Variable | Purpose |
-|----------|---------|
+| ---------- | --------- |
 | `DATABASE_URL` | JDBC connection string |
 | `DATABASE_USERNAME` | Database user |
 | `DATABASE_PASSWORD` | Database password |
@@ -352,7 +352,7 @@ Required at runtime (not in dev; launch.json provides them):
 ## Code Standards (Enforced)
 
 | Rule | Enforcement |
-|------|------------|
+| ------ | ------------ |
 | google-java-format | Spotless (build fails on violation) |
 | No field injection | ArchUnit rule |
 | No Spring in domain | ArchUnit rule |
@@ -391,6 +391,7 @@ docker run -p 8080:8080 \
 ```
 
 The Dockerfile uses a 3-stage build:
+
 1. **Build** (Temurin JDK 21): Maven compile + test
 2. **JRE** (Temurin JDK 21): jlink custom runtime (~80MB)
 3. **Runtime** (Alpine 3.21): Non-root user, ZGC, 75% RAM
@@ -400,9 +401,9 @@ The Dockerfile uses a 3-stage build:
 ## Documentation
 
 | Document | Purpose |
-|----------|---------|
+| ---------- | --------- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture overview, package map, cross-cutting concerns |
-| [TECHNICAL-OVERVIEW.md](TECHNICAL-OVERVIEW.md) | Deep technical reference for all components |
+| [TECHNICAL_OVERVIEW.md](TECHNICAL_OVERVIEW.md) | Deep technical reference for all components |
 | [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) | This file -- onboarding and how-to guides |
 | [mental_model.md](mental_model.md) | AI agent context document (source of truth for repo state) |
 | [checklist.md](checklist.md) | Implementation checklist and progress tracking |
@@ -413,23 +414,29 @@ The Dockerfile uses a 3-stage build:
 ## Troubleshooting
 
 ### Build fails with Spotless error
+
 ```bash
 mvn spotless:apply   # Auto-fix formatting
 mvn verify           # Rebuild
 ```
 
 ### FlywayMigrationTest skipped
+
 This test requires Docker. It skips gracefully via `@Testcontainers(disabledWithoutDocker = true)`. Start Docker Desktop to run it.
 
 ### Port 5432 already in use
+
 ```bash
 docker compose down
 docker compose up -d
 ```
+
 Or check for other PostgreSQL instances: `netstat -ano | findstr 5432` (Windows).
 
 ### JaCoCo coverage below 90%
+
 Check the report at `target/site/jacoco/index.html` after `mvn verify`. Every public method needs at least a happy-path test.
 
 ### ArchUnit test fails
+
 You likely placed a class in the wrong package. Check [ARCHITECTURE.md](ARCHITECTURE.md) package map and the "Where to Put Things" table above.
