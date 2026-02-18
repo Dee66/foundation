@@ -16,6 +16,7 @@ We chose to invert that sequence. Build the platform first. Make every cross-cut
 The decision to build infrastructure first was deliberate. Here is the alternative timeline:
 
 **Traditional approach:**
+
 - Week 1-2: First feature (registration endpoint)
 - Week 3-4: Security audit finds PII in logs, retrofit masking
 - Week 5-6: Compliance review finds missing correlation IDs, retrofit tracing
@@ -24,6 +25,7 @@ The decision to build infrastructure first was deliberate. Here is the alternati
 - Total: 10 weeks to production-ready
 
 **This approach:**
+
 - Week 1: Requirements arrive, infrastructure ready
 - Week 2: First feature ships with all controls
 - Week 3-4: Full onboarding flow in production
@@ -33,12 +35,12 @@ The six-week difference is the return on investment for building the platform fi
 
 ## What Has Been Delivered
 
-We built 62 production source files, 53 test files, and 466 tests (1 skipped, 0 failures) at 90% code coverage. There is zero business logic. Every file serves infrastructure, security, compliance, or operational tooling.
+We built 62 production source files, 54 test files, and 493 tests (1 skipped, 0 failures) at 90% code coverage. There is zero business logic. Every file serves infrastructure, security, compliance, or operational tooling.
 
 Here is what a developer gets for free when they write their first controller:
 
 | Concern | What happens | Who built it |
-|---------|-------------|-------------|
+| ------- | ----------- | ----------- |
 | Request tracing | Every HTTP request gets a unique correlation ID. It appears in every log entry, every error response, and the response header. | Platform (CorrelationIdFilter) |
 | PII protection | SA ID numbers, phone numbers, and email addresses are redacted at the log encoder level. A developer cannot accidentally log PII, even if they try. | Platform (PiiMaskingConverter) |
 | Security headers | Content-Security-Policy, HSTS, X-Frame-Options, and four other OWASP headers are injected on every response. | Platform (WebSecurityConfig) |
@@ -53,10 +55,10 @@ The developer writes business logic. The platform handles everything around it.
 ### Platform File Inventory
 
 | Category | Files | What They Do |
-|----------|-------|-------------|
+| -------- | ----- | ------------ |
 | Web Filters | 4 | Request tracing, idempotency, metrics, logging |
 | Security | 3 | OWASP headers, CORS, authentication context |
-| Validation | 6 | SA ID numbers (Luhn), SA phone numbers, Jakarta annotations |
+| Validation | 6 | SA ID numbers (13 digits, date of birth, citizenship digit, Luhn mod-10 checksum), SA phone numbers, Jakarta annotations |
 | Configuration | 9 | Type-safe config records for all Spring properties |
 | Logging | 3 | PII masking, structured JSON, audit events |
 | Exception Handling | 3 | Sealed hierarchy, consistent error responses |
@@ -66,7 +68,7 @@ The developer writes business logic. The platform handles everything around it.
 | Docker & CI/CD | 3 | Multi-stage build, quality gates, container scanning |
 | Architecture Tests | 18 rules | Enforced hexagonal boundaries |
 
-**Total: 62 production files, 53 test files**
+### Total: 62 production files, 53 test files
 
 ## Architecture in Plain Language
 
@@ -88,11 +90,13 @@ When the product team delivers requirements, the development sequence is:
 From the first request, that endpoint has correlation tracking, PII-masked logging, security headers, idempotency protection, metrics, and architecture enforcement. The developer wrote none of that infrastructure. The platform wraps it.
 
 Estimated time from confirmed requirements to:
+
 - **First endpoint (mock adapters):** 1-2 days (single developer)
 - **First endpoint (real DHA integration):** 1 week (includes integration testing)
 - **Full onboarding flow (all steps, all integrations):** 3-4 weeks (4 developers)
 
 These estimates assume:
+
 - Requirements are written and stable (no mid-sprint scope changes)
 - External API credentials and documentation are available
 - Authentication strategy (ADR-005) is decided before coding starts
@@ -102,7 +106,7 @@ These estimates assume:
 Four architectural decisions are documented but remain open. Each has a write-up with options, trade-offs, and what it is blocked on. None can be resolved without business or security team input.
 
 | Decision | Question | Impact |
-|----------|----------|--------|
+| -------- | -------- | ------ |
 | ADR-001: Module structure | Single Maven module or split into domain/application/infrastructure? | Build complexity, team workflow |
 | ADR-003: Domain model | Data-holding entities with separate services, or rich domain objects that enforce their own rules? | Code organisation, testing strategy |
 | ADR-004: Async scope | REST only, or add event-driven processing for background tasks (virus scanning, notifications)? | Infrastructure cost, latency characteristics |
@@ -115,7 +119,7 @@ These decisions can be made incrementally. The codebase supports all options wit
 Before the first line of business logic is written, the following production risks are eliminated:
 
 | Risk | How It Is Eliminated |
-|------|---------------------|
+| ---- | -------------------- |
 | PII data breach via logs | PiiMaskingConverter redacts at encoder level. It is impossible to log unmasked PII, even if a developer passes raw data to the logger. |
 | Missing correlation on incident investigation | Every log entry, error response, and metric carries a correlation ID injected by CorrelationIdFilter. |
 | Security headers forgotten on new endpoints | WebSecurityConfig injects OWASP headers on all responses via Spring Security DSL. No per-endpoint configuration needed. |
@@ -129,7 +133,7 @@ These risks are not managed through documentation or code review. They are struc
 ## Risk Register
 
 | Risk | Likelihood | Impact | Mitigation |
-|------|-----------|--------|------------|
+| ---- | ---------- | ------ | ---------- |
 | Requirements change after implementation starts | High | Medium | Hexagonal architecture isolates business logic from infrastructure. Changes to DHA integration or notification provider do not affect domain code. |
 | POPIA data residency violation | Medium | Critical | af-south-1 (Cape Town) region configured for all AWS services. Biometric data residency is flagged as an open question (AWS Rekognition is not available in af-south-1). |
 | Team member unfamiliar with hexagonal architecture | Medium | Low | Developer Guide, Architecture doc, and ArchUnit rules provide guardrails. The build rejects code that violates layer boundaries. |

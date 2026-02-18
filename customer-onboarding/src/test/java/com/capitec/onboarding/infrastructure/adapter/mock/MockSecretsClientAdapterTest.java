@@ -26,7 +26,7 @@ class MockSecretsClientAdapterTest {
     void getSecret_preLoadedSecret_returnsValue() {
       assertThat(adapter.getSecret("dev/customer-onboarding/db-password"))
           .isPresent()
-          .contains("dev-password");
+          .contains("MOCK-NOT-FOR-PRODUCTION");
     }
 
     @Test

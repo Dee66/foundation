@@ -1,8 +1,7 @@
 package com.capitec.onboarding.infrastructure.adapter.mock;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,7 +20,7 @@ public class MockNotificationServiceAdapter implements NotificationService {
 
   private static final Logger log = LoggerFactory.getLogger(MockNotificationServiceAdapter.class);
 
-  private final List<SentMessage> sentMessages = Collections.synchronizedList(new ArrayList<>());
+  private final List<SentMessage> sentMessages = new CopyOnWriteArrayList<>();
 
   @Override
   public void sendEmail(final Notification notification) {
@@ -50,11 +49,7 @@ public class MockNotificationServiceAdapter implements NotificationService {
   }
 
   List<SentMessage> getSentMessages() {
-    return Collections.unmodifiableList(sentMessages);
-  }
-
-  int size() {
-    return sentMessages.size();
+    return List.copyOf(sentMessages);
   }
 
   void clear() {

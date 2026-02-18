@@ -1,8 +1,8 @@
 package com.capitec.onboarding.application.port.out;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import java.time.Instant;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,6 @@ class IdempotencyStoreTest {
       @Test
       @DisplayName("creates record with null response fields")
       void inProgress_validArgs_responseFieldsAreNull() {
-        Instant before = Instant.now();
         var record =
             IdempotencyStore.IdempotencyRecord.inProgress(
                 "key-001", "/api/v1/applications", "POST", "sha256-abc");

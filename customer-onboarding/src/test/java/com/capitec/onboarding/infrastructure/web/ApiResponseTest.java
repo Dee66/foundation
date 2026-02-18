@@ -46,16 +46,6 @@ class ApiResponseTest {
       assertThat(response.data()).isEqualTo(42);
       assertThat(response.message()).isNull();
     }
-
-    @Test
-    @DisplayName("noContent() creates 204 response with no data")
-    void noContent_creates204WithNoData() {
-      ApiResponse<?> response = ApiResponse.noContent();
-
-      assertThat(response.status()).isEqualTo(204);
-      assertThat(response.data()).isNull();
-      assertThat(response.message()).isNull();
-    }
   }
 
   @Nested

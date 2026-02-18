@@ -1,13 +1,14 @@
 package com.capitec.onboarding.infrastructure.config;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import jakarta.validation.Validation;
-import jakarta.validation.Validator;
 import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 
 /** Tests for {@link CorsProperties} record construction, defaults, and Jakarta validation. */
 @DisplayName("CorsProperties")
@@ -54,13 +55,12 @@ class CorsPropertiesTest {
     }
 
     @Test
-    @DisplayName("rejects null list")
-    void validate_nullList_failsValidation() {
+    @DisplayName("null becomes empty list (safe fallback)")
+    void validate_nullList_normalizesToEmptyList() {
       var props = new CorsProperties(null);
 
-      var violations = VALIDATOR.validate(props);
-
-      assertThat(violations).isNotEmpty();
+      assertThat(props.allowedOrigins()).isEmpty();
+      assertThat(VALIDATOR.validate(props)).isEmpty();
     }
   }
 

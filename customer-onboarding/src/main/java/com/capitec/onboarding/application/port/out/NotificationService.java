@@ -53,7 +53,7 @@ public interface NotificationService {
     /** Template-based notification. */
     public static Notification fromTemplate(
         String recipient, String subject, String templateName, Map<String, String> variables) {
-      return new Notification(recipient, subject, templateName, Map.copyOf(variables), null);
+      return new Notification(recipient, subject, templateName, variables, null);
     }
   }
 }

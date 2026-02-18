@@ -5,9 +5,12 @@ import static org.mockito.Mockito.mock;
 
 import com.capitec.onboarding.application.port.out.SecretsClient;
 import com.capitec.onboarding.infrastructure.adapter.aws.AwsSecretsManagerAdapter;
+import java.lang.reflect.Method;
+import java.util.Arrays;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
@@ -83,6 +86,20 @@ class AwsConfigTest {
       new ApplicationContextRunner()
           .withUserConfiguration(AwsConfig.class)
           .run(context -> assertThat(context).doesNotHaveBean(AwsConfig.class));
+    }
+
+    @Test
+    @DisplayName("secretsClient bean has @ConditionalOnMissingBean annotation")
+    void secretsClient_hasConditionalOnMissingBean() {
+      Method secretsClientMethod =
+          Arrays.stream(AwsConfig.class.getDeclaredMethods())
+              .filter(m -> m.getName().equals("secretsClient"))
+              .findFirst()
+              .orElseThrow();
+
+      assertThat(secretsClientMethod.isAnnotationPresent(ConditionalOnMissingBean.class))
+          .as("@ConditionalOnMissingBean on secretsClient()")
+          .isTrue();
     }
   }
 

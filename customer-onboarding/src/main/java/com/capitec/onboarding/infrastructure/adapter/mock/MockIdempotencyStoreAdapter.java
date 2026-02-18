@@ -71,10 +71,12 @@ public class MockIdempotencyStoreAdapter implements IdempotencyStore {
     return removed;
   }
 
+  /** Returns the number of stored records. Test assertion helper. */
   int size() {
     return store.size();
   }
 
+  /** Removes all stored records. Test setup/teardown helper. */
   void clear() {
     store.clear();
   }

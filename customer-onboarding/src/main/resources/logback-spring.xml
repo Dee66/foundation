@@ -121,5 +121,8 @@
             <appender-ref ref="CONSOLE"/>
         </root>
         <logger name="com.capitec.onboarding" level="DEBUG"/>
+        <logger name="AUDIT" level="DEBUG" additivity="false">
+            <appender-ref ref="CONSOLE"/>
+        </logger>
     </springProfile>
 </configuration>

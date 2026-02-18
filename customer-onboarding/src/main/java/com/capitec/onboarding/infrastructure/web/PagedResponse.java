@@ -66,7 +66,7 @@ public record PagedResponse<T>(
    */
   public static <T> PagedResponse<T> from(Page<T> springPage) {
     return new PagedResponse<>(
-        List.copyOf(springPage.getContent()),
+        springPage.getContent(),
         springPage.getNumber(),
         springPage.getSize(),
         springPage.getTotalElements(),
@@ -84,11 +84,20 @@ public record PagedResponse<T>(
    * @param totalElements total elements
    */
   public static <T> PagedResponse<T> of(List<T> content, int page, int size, long totalElements) {
+    if (page < 0) {
+      throw new IllegalArgumentException("page must not be negative");
+    }
+    if (size <= 0) {
+      throw new IllegalArgumentException("size must be positive");
+    }
+    if (totalElements < 0) {
+      throw new IllegalArgumentException("totalElements must not be negative");
+    }
     int totalPages = size > 0 ? (int) Math.ceil((double) totalElements / size) : 0;
     boolean isFirst = page == 0;
     boolean isLast = page >= totalPages - 1;
     return new PagedResponse<>(
-        content != null ? List.copyOf(content) : List.of(),
+        content,
         page,
         size,
         totalElements,

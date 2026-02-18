@@ -27,7 +27,8 @@ public interface SecretsClient {
    */
   default String getSecretOrThrow(String secretName) {
     return getSecret(secretName)
-        .orElseThrow(() -> new IllegalStateException("Required secret not available"));
+        .orElseThrow(
+            () -> new IllegalStateException("Required secret not available: " + secretName));
   }
 
   /**

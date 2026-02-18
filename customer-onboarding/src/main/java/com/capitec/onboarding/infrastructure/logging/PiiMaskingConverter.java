@@ -14,9 +14,11 @@ import java.util.regex.Pattern;
  */
 public class PiiMaskingConverter extends ClassicConverter {
 
-  // SA ID: 13-digit number starting with YYMMDD. Captures first 6 digits for partial masking.
+  // SA ID: exactly 13-digit number starting with YYMMDD. Negative lookahead (?!\d) and
+  // lookbehind (?<!\d) prevent matching the first 13 digits of a longer numeric string
+  // (e.g. a 14-digit bank account number that happens to start with a valid YYMMDD prefix).
   private static final Pattern SA_ID_PATTERN =
-      Pattern.compile("\\b(\\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01]))\\d{7}\\b");
+      Pattern.compile("(?<!\\d)(\\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01]))\\d{7}(?!\\d)");
 
   // Email: captures first char and domain for partial masking.
   private static final Pattern EMAIL_PATTERN =

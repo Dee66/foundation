@@ -55,7 +55,9 @@ public class IdempotencyFilter extends OncePerRequestFilter {
   /** Allowed characters in idempotency keys: alphanumeric, hyphens, underscores, dots. */
   private static final Pattern KEY_PATTERN = Pattern.compile("^[a-zA-Z0-9\\-_.]{1,128}$");
 
-  private static final Set<String> SAFE_METHODS = Set.of("GET", "DELETE", "HEAD", "OPTIONS");
+  /** Methods exempt from idempotency enforcement (inherently idempotent or read-only). */
+  private static final Set<String> IDEMPOTENT_OR_READONLY_METHODS =
+      Set.of("GET", "DELETE", "HEAD", "OPTIONS");
 
   private final IdempotencyStore idempotencyStore;
   private final ObjectMapper objectMapper;
@@ -100,6 +102,24 @@ public class IdempotencyFilter extends OncePerRequestFilter {
       IdempotencyRecord record = existing.get();
 
       if (record.responseStatus() != null && record.responseBody() != null) {
+        // Verify the replay request has the same body as the original.
+        // A different body with the same idempotency key is a client error (RFC 7231 best practice).
+        // Use wrapRequest() so an already-wrapped request's cached bytes are reused — creating a
+        // second ContentCachingRequestWrapper would consume the stream a second time.
+        ContentCachingRequestWrapper replayCheck = wrapRequest(request);
+        // Force body read so getContentAsByteArray() is populated (no-op if already cached).
+        replayCheck.getInputStream().transferTo(java.io.OutputStream.nullOutputStream());
+        String incomingHash = hashRequestBody(replayCheck);
+        if (!incomingHash.isEmpty() && !incomingHash.equals(record.requestHash())) {
+          log.warn(
+              "Idempotency conflict: key={} reused with a different request body", idempotencyKey);
+          writeJsonError(
+              request,
+              response,
+              422, // HTTP 422 Unprocessable Entity — same key, different body
+              "Idempotency-Key was previously used with a different request body");
+          return;
+        }
         log.debug(
             "Idempotency hit: key={}, returning cached response (status={})",
             idempotencyKey,
@@ -165,6 +185,9 @@ public class IdempotencyFilter extends OncePerRequestFilter {
       log.warn("Idempotency: request failed for key={}, record will expire", idempotencyKey, ex);
       throw ex;
     } finally {
+      // Always copy the buffered response bytes back to the original response — even if an
+      // exception was thrown. Guarding with isCommitted() would suppress the flush when an
+      // exception propagates, leaving the response body in the wrapper's buffer.
       wrappedResponse.copyBodyToResponse();
     }
   }
@@ -194,7 +217,8 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
-    return SAFE_METHODS.contains(request.getMethod().toUpperCase(java.util.Locale.ROOT));
+    return IDEMPOTENT_OR_READONLY_METHODS.contains(
+        request.getMethod().toUpperCase(java.util.Locale.ROOT));
   }
 
   /** Writes a JSON error response matching the {@link ErrorResponse} shape exactly. */

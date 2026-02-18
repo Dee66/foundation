@@ -10,7 +10,7 @@
 
 Open the project in your IDE. Here is what you are looking at.
 
-```
+```text
 customer-onboarding/
   src/main/java/com/capitec/onboarding/
     application/port/in/           -- Inbound port interfaces (empty, waiting for use cases)
@@ -32,7 +32,7 @@ customer-onboarding/
     application-prod.yml           -- Production overrides (RDS, strict logging)
     db/migration/
       V001__create_audit_log.sql   -- The only migration so far
-  src/test/java/                   -- 53 test files, 466 tests (1 skipped, 0 failures)
+  src/test/java/                   -- 54 test files, 493 tests (1 skipped, 0 failures)
   docker-compose.yml               -- PostgreSQL 16 + LocalStack 3
   Dockerfile                       -- 3-stage build (JDK -> jlink JRE -> Alpine)
   pom.xml                          -- Maven config with all quality plugins
@@ -43,7 +43,7 @@ customer-onboarding/
 ### What each layer owns
 
 | Layer | Knows about | Does not know about |
-|-------|------------|-------------------|
+| ----- | ---------- | ------------------- |
 | Domain | Java standard library | Spring, HTTP, databases, AWS, JSON |
 | Application | Domain types | Spring annotations, HTTP concerns, adapter implementations |
 | Infrastructure | Everything | (this is where framework coupling lives) |
@@ -56,7 +56,7 @@ If you put a `@Component` annotation in a domain class, the build fails. If an a
 
 Here is the exact sequence when an HTTP request hits the server. Every step happens automatically.
 
-```
+```text
 Client sends POST /api/v1/registrations
   |
   v
@@ -290,6 +290,7 @@ class RegisterCustomerServiceTest {
 ```
 
 Test conventions:
+
 - `methodName_scenario_expectedBehavior()` naming
 - `@Nested` + `@DisplayName` for grouping
 - AssertJ `assertThat()` for all assertions (never `assertEquals`)
@@ -302,7 +303,7 @@ Test conventions:
 There are 18 rules in the architecture test. Here are the ones you will encounter most often:
 
 | Rule | What it prevents | Error you will see |
-|------|-----------------|-------------------|
+| ---- | --------------- | ------------------- |
 | Domain has no Spring imports | `@Component` in a domain class | "Class resides in domain but has Spring dependency" |
 | Ports are pure Java | `@Autowired` in a port interface | "Class in port package has Spring annotation" |
 | Controllers only in `web/` | A `@RestController` in the wrong package | "RestController found outside infrastructure.web" |
@@ -319,7 +320,7 @@ All configuration uses `@ConfigurationProperties` records with `@Validated`. No 
 
 ### Profile-specific overrides
 
-```
+```text
 application.yml          -- Shared defaults
 application-dev.yml      -- Docker PostgreSQL, LocalStack, DEBUG logging
 application-staging.yml  -- RDS, real AWS (af-south-1), management port 9090
@@ -342,7 +343,7 @@ public record MyFeatureProperties(
 ) {}
 ```
 
-2. Add the values to `application.yml`:
+1. Add the values to `application.yml`:
 
 ```yaml
 myfeature:
@@ -350,7 +351,7 @@ myfeature:
   timeout: 5s
 ```
 
-3. Constructor-inject wherever you need it. Spring binds and validates automatically.
+1. Constructor-inject wherever you need it. Spring binds and validates automatically.
 
 ---
 
@@ -359,7 +360,7 @@ myfeature:
 ### What we test and how
 
 | Category | Tool | Tag | Runs in CI |
-|----------|------|-----|-----------|
+| -------- | ---- | --- | ---------- |
 | Domain logic, port contracts | JUnit 5 + AssertJ | (none) | Yes |
 | Application services | JUnit 5 + Mockito | (none) | Yes |
 | Architecture rules | ArchUnit | (none) | Yes |
@@ -436,7 +437,7 @@ curl -v http://localhost:8080/api/v1/anything
 ### Docker services
 
 | Service | Port | Purpose |
-|---------|------|---------|
+| ------- | ---- | ------- |
 | PostgreSQL 16 | 5432 | Primary database (user: onboarding, pass: onboarding_dev) |
 | LocalStack 3 | 4566 | AWS service mocks (Secrets Manager, S3) |
 | pgAdmin 4 | 5050 | Database UI (start with `docker compose --profile tools up -d`) |
@@ -446,7 +447,7 @@ curl -v http://localhost:8080/api/v1/anything
 The dev profile uses hardcoded credentials (Docker Compose provides them). In staging/prod, these are injected as environment variables:
 
 | Variable | Purpose |
-|----------|---------|
+| -------- | ------- |
 | `DATABASE_URL` | JDBC connection string |
 | `DATABASE_USER` | Database username |
 | `DATABASE_PASSWORD` | Database password |
@@ -459,7 +460,7 @@ The dev profile uses hardcoded credentials (Docker Compose provides them). In st
 Five gates in `.github/workflows/quality-gates.yml`. All must pass.
 
 | Gate | What fails the build |
-|------|---------------------|
+| ---- | --------------------- |
 | Build | Java < 21, Maven < 3.8, banned dependencies, SNAPSHOT deps in release |
 | Test | Any test failure, line coverage below 90% |
 | Quality | Formatting violations (Spotless), SpotBugs findings, PMD violations |
@@ -486,6 +487,7 @@ docker run --rm onboarding                    # Smoke test
 All logs are structured JSON via `logstash-logback-encoder`. Every entry includes the correlation ID from MDC.
 
 PII masking happens at the Logback encoder level via `PiiMaskingConverter`:
+
 - 13-digit numbers matching SA ID pattern -> `[ID:REDACTED]`
 - Phone numbers with +27/0 prefix -> `[PHONE:REDACTED]`
 - Email addresses -> `[EMAIL:REDACTED]`
@@ -495,6 +497,7 @@ This is automatic. You cannot accidentally log PII even if you pass it directly 
 ### Metrics
 
 `RequestMetricsFilter` records `http.server.requests` with tags:
+
 - `method` (GET, POST, etc.)
 - `uri` (normalised: UUIDs replaced with `{id}`, numeric segments replaced)
 - `status` (200, 400, 403, 404, 500)
@@ -504,7 +507,7 @@ Prometheus scrapes from `/actuator/prometheus`.
 ### Available metrics
 
 | Metric | Tags | What It Measures |
-|--------|------|------------------|
+| ------ | ---- | ---------------- |
 | `http.server.requests` | method, uri, status | Request count and latency (p50, p95, p99) |
 | `jvm.memory.used` | area (heap, nonheap) | JVM memory usage |
 | `jvm.gc.pause` | action, cause | Garbage collection pauses |
@@ -536,9 +539,11 @@ Complete these before the first requirements session:
 2. **Read the ArchUnit tests**: Open `ArchitectureTest.java`. Read each rule and understand what it enforces. Try adding `@Component` to `BaseEntity` and see the build fail. Revert.
 
 3. **Trace a request**: Start the app with `mvn spring-boot:run -Dspring-boot.run.profiles=dev`. Send a request with a correlation ID:
+
    ```bash
    curl -H "X-Correlation-ID: my-trace-123" http://localhost:8080/actuator/info
    ```
+
    Check the console logs for `my-trace-123` in the JSON output.
 
 4. **Read the mock adapters**: Open any mock adapter (e.g., `MockIdentityVerificationAdapter`). Understand what scenarios it simulates and how you would write a test against it without any external services.

@@ -48,3 +48,8 @@ logging:
   level:
     root: WARN
     com.capitec.onboarding: WARN
+
+# AWS region set via AWS_REGION environment variable at deploy time.
+# Activates AwsConfig for Secrets Manager (and future S3/Rekognition adapters).
+# aws:
+#   region: ${AWS_REGION}

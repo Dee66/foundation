@@ -8,10 +8,10 @@
 ## Build Status
 
 | Metric | Value |
-|--------|-------|
-| Tests | 682 passing, 0 failures, 2 skipped |
-| Production files | 62 (49 classes + 13 package-info) |
-| Test files | 54 |
+| -------- | ------- |
+| Tests | 493 passing, 0 failures, 1 skipped |
+| Production files | 62 (50 Java + 12 package-info) |
+| Test files | 53 |
 | Coverage threshold | 90% line (JaCoCo enforced) |
 | Static analysis | Spotless + SpotBugs + PMD -- all clean |
 
@@ -40,7 +40,7 @@
 ## 3. Outbound Ports (8 interfaces)
 
 | Port | Interface | Mock Adapter | Tests |
-|------|-----------|-------------|-------|
+| ------ | ----------- | ------------- | ------- |
 | Biometrics | `BiometricVerification` | `MockBiometricVerificationAdapter` | Yes |
 | CIF | `CustomerInformationService` | `MockCustomerInformationServiceAdapter` | Yes |
 | Documents | `DocumentStorage` | `MockDocumentStorageAdapter` | Yes |
@@ -146,7 +146,7 @@
 
 ## 12. Validation
 
-- [x] `@SaIdNumber` -- 13 digits + Luhn checksum
+- [x] `@SaIdNumber` -- 13 digits, date of birth (month 01-12, valid day for month), citizenship digit (0 or 1), Luhn mod-10 checksum
 - [x] `@SaPhoneNumber` -- SA format, exactly 9 digits after prefix
 - [ ] Business validation rules (awaiting requirements)
 
@@ -155,8 +155,8 @@
 - [x] `docs/mental_model.md` -- single source of truth, updated each round
 - [x] `docs/ARCHITECTURE.md` -- architecture overview
 - [x] `docs/DEVELOPER_GUIDE.md` -- setup and contribution guide
-- [x] `docs/TECHNICAL-OVERVIEW.md` -- technical deep dive
-- [x] `docs/RESEARCH-facial-recognition-ekyc.md` -- eKYC research (1021 lines)
+- [x] `docs/TECHNICAL_OVERVIEW.md` -- technical deep dive
+- [x] `docs/RESEARCH_FACIAL_RECOGNITION_EKYC.md` -- eKYC research (1021 lines)
 - [x] `docs/adr/` -- 5 ADRs + template
 - [x] `.github/copilot-instructions.md` -- AI agent instructions
 - [x] `AGENTS.md` -- AI agent guidelines
@@ -169,6 +169,7 @@
 When requirements arrive, these areas will need implementation:
 
 ### Immediate (first sprint)
+
 1. **Domain entities** -- define aggregates, value objects, relationships
 2. **Database schema** -- Flyway migrations for business tables
 3. **REST controllers** -- endpoints under `infrastructure/web/`
@@ -176,12 +177,14 @@ When requirements arrive, these areas will need implementation:
 5. **Application services** -- orchestrate ports, enforce business rules
 
 ### Second sprint
-6. **Real adapters** -- replace mocks with AWS/external service integrations
-7. **Authentication** -- decide ADR-005, implement token validation
-8. **Business validation** -- domain-specific rules beyond format checks
-9. **State machine** -- onboarding workflow steps and transitions
+
+1. **Real adapters** -- replace mocks with AWS/external service integrations
+2. **Authentication** -- decide ADR-005, implement token validation
+3. **Business validation** -- domain-specific rules beyond format checks
+4. **State machine** -- onboarding workflow steps and transitions
 
 ### Infrastructure already in place
+
 - Error handling (sealed exceptions, global handler, correlation IDs)
 - Logging (structured JSON, PII masking, audit trail)
 - Security headers (OWASP, CORS, CSP, HSTS)
@@ -196,7 +199,7 @@ When requirements arrive, these areas will need implementation:
 ## Pending Decisions (Require Requirements or Team Input)
 
 | Decision | ADR | Status |
-|----------|-----|--------|
+| ---------- | ----- | -------- |
 | Monolith vs multi-module | ADR-001 | Proposed |
 | Domain model approach | ADR-003 | Proposed |
 | Sync vs async scope | ADR-004 | Proposed (SNS/SQS removed, re-add if needed) |
@@ -207,7 +210,7 @@ When requirements arrive, these areas will need implementation:
 ## Known Issues
 
 | Issue | Impact | Action |
-|-------|--------|--------|
+| ------- | -------- | -------- |
 | `SecurityContextHolder` uses `ThreadLocal` not `ScopedValue` | Virtual thread safe but not optimal | Migrate when `ScopedValue` is stable (Java 25+) |
 | SpringDoc pinned at 2.6.0 | 2.8.x pulls Spring 6.3.x, breaks enforcer | Wait for Boot 3.5+ |
 | Spring Security chain permissive | All endpoints open | Harden once ADR-005 decided |

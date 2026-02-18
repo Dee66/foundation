@@ -86,11 +86,11 @@ class FilterChainEndToEndTest {
   class ErrorHandlingTests {
 
     @Test
-    @DisplayName("unknown endpoint returns 403 (denied by security)")
-    void unknownEndpoint_returns403() {
+    @DisplayName("unknown endpoint returns 401 (unauthenticated)")
+    void unknownEndpoint_returns401() {
       var response = restTemplate.getForEntity("/api/v1/nonexistent", String.class);
 
-      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
@@ -109,8 +109,8 @@ class FilterChainEndToEndTest {
 
       assertThat(body).isNotNull();
       assertThat(body).contains("\"timestamp\":");
-      assertThat(body).contains("\"status\":403");
-      assertThat(body).contains("\"error\":\"Forbidden\"");
+      assertThat(body).contains("\"status\":401");
+      assertThat(body).contains("\"error\":\"Unauthorized\"");
       assertThat(body).contains("\"message\":");
       assertThat(body).contains("\"path\":");
       assertThat(body).contains("\"correlationId\":");
@@ -134,8 +134,8 @@ class FilterChainEndToEndTest {
   class PostPlumbingTests {
 
     @Test
-    @DisplayName("POST to nonexistent endpoint returns 403 (denied by security)")
-    void postToNonexistent_returns403() {
+    @DisplayName("POST to nonexistent endpoint returns 401 (unauthenticated)")
+    void postToNonexistent_returns401() {
       var headers = new HttpHeaders();
       headers.set("Content-Type", "application/json");
 
@@ -146,7 +146,7 @@ class FilterChainEndToEndTest {
               new HttpEntity<>("{}", headers),
               String.class);
 
-      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
@@ -191,7 +191,7 @@ class FilterChainEndToEndTest {
   class SecurityHeadersOnErrorTests {
 
     @Test
-    @DisplayName("403 responses include OWASP security headers")
+    @DisplayName("denied responses include OWASP security headers")
     void deniedResponse_includesSecurityHeaders() {
       var response = restTemplate.getForEntity("/api/v1/nonexistent", String.class);
 

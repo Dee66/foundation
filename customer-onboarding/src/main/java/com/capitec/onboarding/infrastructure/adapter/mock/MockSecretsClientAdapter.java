@@ -21,9 +21,18 @@ public class MockSecretsClientAdapter implements SecretsClient {
 
   private final Map<String, String> store = new ConcurrentHashMap<>();
 
-  /** Pre-loads default development secrets. */
+  /**
+   * Pre-loads default development secrets.
+   *
+   * <p>The placeholder value is intentionally invalid — it must never be used in production.
+   * Real credentials are provided by AWS Secrets Manager when the {@code aws.region} property is
+   * set.
+   */
   public MockSecretsClientAdapter() {
-    store.put("dev/customer-onboarding/db-password", "dev-password");
+    store.put("dev/customer-onboarding/db-password", "MOCK-NOT-FOR-PRODUCTION");
+    log.warn(
+        "MOCK SecretsClient active — mock credentials in use. "
+            + "Set aws.region to activate real AWS Secrets Manager.");
     log.info("MOCK: SecretsClient initialized with {} default secret(s)", store.size());
   }
 
@@ -37,15 +46,17 @@ public class MockSecretsClientAdapter implements SecretsClient {
     return Optional.ofNullable(value);
   }
 
-  /** Stores a secret (for test setup). */
+  /** Stores a secret. Test setup helper. */
   void putSecret(final String secretName, final String value) {
     store.put(secretName, value);
   }
 
+  /** Returns the number of stored secrets. Test assertion helper. */
   int size() {
     return store.size();
   }
 
+  /** Removes all stored secrets. Test setup/teardown helper. */
   void clear() {
     store.clear();
   }

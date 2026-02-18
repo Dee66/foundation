@@ -31,13 +31,16 @@ The decision depends on performance requirements and SLA targets from product.
 ## Consequences
 
 ### Positive
+
 - Virtual threads eliminate thread-pool exhaustion for sync paths
 - Simpler debugging for the happy path (synchronous request tracing)
 - No premature infrastructure (SNS/SQS can be added when needed)
 
 ### Negative
+
 - If async is needed later, SNS/SQS infrastructure must be re-scaffolded
 - Background operations (virus scan, notifications) may block request threads
 
 ### Risks
+
 - High-volume onboarding may require async for slow external calls (DHA, biometrics)

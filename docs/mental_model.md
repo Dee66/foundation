@@ -1,14 +1,17 @@
-# Mental Model: Capitec Customer Onboarding Backend
+﻿# Mental Model: Capitec Customer Onboarding Backend
 
-**Last verified against codebase:** 2026-02-16 (Round 30)
+**Last verified against codebase:** 2026-02-18 (Round 37)
 
 ## What This Is
+
 Pre-specification scaffolding for a banking customer onboarding system. Infrastructure-only Java code that a 4-dev team can extend when requirements arrive.
 
 ## Build Status
-- **466 tests (mvn verify), 0 failures, 1 skipped** -- `mvn verify -Dspotless.check.skip=true` passes clean (BUILD SUCCESS)
-- **62 production source files** (50 Java + 12 package-info.java), 53 test source files
+
+- **509 tests (mvn test), 0 failures, 1 skipped** -- `mvn test -Dspotless.check.skip=true` passes clean (BUILD SUCCESS)
+- **63 production source files** (51 Java + 12 package-info.java), 55 test source files
 - Java 21 (Temurin 21.0.10), Maven 3.9.12, Spring Boot 3.4.13
+- Testcontainers 1.21.4, AWS SDK 2.41.25, logstash-logback-encoder 8.1
 - Tomcat 10.1.50 (managed by Spring Boot BOM), Netty updated (managed by Spring Boot BOM)
 - Spotless 3.2.1 + google-java-format 1.34.1 (working with JDK 21)
 - Static analysis: SpotBugs 0 warnings (14 code fixes + 10 exclusions), PMD 0 violations (custom ruleset)
@@ -18,37 +21,48 @@ Pre-specification scaffolding for a banking customer onboarding system. Infrastr
 ## Simplification History
 
 ### Round 1 (2026-02-12): Speculative patterns removed
+
 Removed 36 files (20 production, 16 test) that assumed business requirements:
-- TestEntity vertical slice, transactional outbox, Result<T> monad, document domain objects, file validation chain, StorageQuotaExceededException, @Aggregate annotation, SchedulingConfig
+
+- TestEntity vertical slice, transactional outbox, `Result<T>` monad, document domain objects, file validation chain, StorageQuotaExceededException, @Aggregate annotation, SchedulingConfig
 - Preserved in `speculative-patterns` branch
 
 ### Round 2 (2026-02-13): Over-engineering removed
+
 Removed 26 files (18 production, 8 test) of premature abstractions:
+
 - **Event system** (10 files): DomainEvent interface, EventPublisher port, EventHandler port, EventHandlerRegistry config, SpringEventPublisherAdapter, MockEventPublisherAdapter + all tests
 - **Speculative exceptions** (7 files): BusinessRuleViolationException, DatabaseException, DuplicateEntityException, IntegrationException, StorageNotFoundException + test files
 - **Premature validators** (9 files): Base64Image annotation/validator, DocumentReference annotation/validator, CreateGroup, UpdateGroup, ConsentGroup + test files
 - Updated ApiExceptionHandler (removed 5 handler methods), DomainExceptionTest, ApiExceptionHandlerTest, ValidationMessages.properties
 
 ### Round 2.5 (2026-02-13): AI footprint removal
+
 65 files changed, net -262 lines: em-dashes replaced, boilerplate Javadoc removed, HTML-heavy Javadoc simplified, formulaic comments stripped, port descriptions varied.
 
 ### Round 3 (2026-02-14): SME code review hardening
+
 22 files changed (17 production, 4 test, 1 new), 104 insertions, 85 deletions:
+
 - **Critical fixes**: IdempotencyFilter hash timing bug, CorrelationIdFilter changed to OncePerRequestFilter, pre-compiled regex patterns (3 validators), SecretsClient no longer leaks secret names, SecurityContextHolder virtual thread limitation documented
 - **API hardening**: ApiResponse compact constructor validates status code range (100-599), PagedResponse defensive copy via List.copyOf(), ErrorResponse.timestamp changed from String to Instant, DomainException enforces non-null errorCode
 - **Config cleanup**: New CorsProperties record replaces @Value in SecurityHeadersConfig, redundant @EnableConfigurationProperties removed from SnsClientConfig/SqsClientConfig, HttpClientConfig upgraded to JdkClientHttpRequestFactory
 - **Code quality**: MockIdempotencyStoreAdapter uses AtomicInteger instead of int[] hack, AuthenticationContext dead null checks removed
 
 ### Round 4 (2026-02-12): Testing gap closure
+
 7 new test files, 56 new tests:
+
 - EntityNotFoundExceptionTest, BiometricVerificationTest, NotificationServiceTest, VirusScannerTest, IdempotencyStoreTest, HttpClientPropertiesTest, HealthIndicatorConfigTest
 - All production files with testable logic now have dedicated tests
 
 ### Round 5 (2026-02-12): Audit fixes
+
 - IdempotencyFilter: Added @ConditionalOnBean(IdempotencyStore.class) so staging/prod won't crash without an IdempotencyStore implementation
 - Removed TODOs from ValidationMessages.properties (coding standards compliance)
 
 ### Round 6 (2026-02-12): DX polish
+
 - Simplified docker-compose.yml: removed app service (run locally via Maven/VS Code), hardcoded dev credentials (no .env required), pinned postgres:16-alpine and localstack:3
 - Updated launch.json with dev profile and database env vars (F5 just works)
 - Bumped JaCoCo coverage threshold from 50% to 80% (passes)
@@ -58,12 +72,14 @@ Removed 26 files (18 production, 8 test) of premature abstractions:
 - Added build output patterns to .gitignore
 
 ### Round 7 (2026-02-15): Checklist audit + config hardening
+
 - Added @Validated + @NotEmpty to CorsProperties (all 3 config records now validated)
 - Added rolling file appender to logback-spring.xml (dev profile, 7-day retention, 100MB cap)
 - Corrected 12 checklist items that were done in code but marked as incomplete
 - Updated checklist progress: 570/1964 (29.0%)
 
 ### Round 8 (2026-02-16): Simplification + testing + presentation docs
+
 - **Dead weight removed** (8 production files): AggregateRoot, MetricsConfig, HealthIndicatorConfig, ExternalServiceHealthIndicator + 4 tests
 - **Migrations squashed**: 6 Flyway migrations consolidated to 1 (V001__create_audit_log.sql)
 - **ValidationMessages.properties**: trimmed from 116 to 28 lines (removed speculative business messages)
@@ -71,6 +87,7 @@ Removed 26 files (18 production, 8 test) of premature abstractions:
 - **2 presentation docs**: docs/PITCH.md (elevator pitch for boss), docs/TECHNICAL-OVERVIEW.md (technical deep dive for team)
 
 ### Round 9 (2026-02-16): SDLC hardening + documentation refresh
+
 - **copilot-instructions.md**: Complete rewrite reflecting current 48-file state, correct conventions, established patterns (error handling, logging, Docker)
 - **AGENTS.md**: Updated with current state section, decision framework showing what's decided vs pending, correct file counts
 - **DEVELOPER_GUIDE.md**: Fixed stale test count (408->406), JaCoCo threshold (50%->80%), removed @Slf4j reference (no Lombok), added virtual threads section, fixed docs/adr/ references
@@ -82,7 +99,9 @@ Removed 26 files (18 production, 8 test) of premature abstractions:
 - **eKYC research**: docs/RESEARCH-facial-recognition-ekyc.md already existed (1021 lines, created in previous session)
 
 ### Round 16 (2026-02-13): Critical code review + test hardening
+
 Full codebase audit (50 production files). 12 issues found, all resolved:
+
 - **Bug fixed**: MockCustomerInformationServiceAdapter `substring(0,6)` crash on short ID numbers
 - **Immutability hardened**: AuthenticationContext compact constructor with `Set.copyOf()` for roles/permissions; factory methods no longer double-copy
 - **ErrorResponse hardened**: Compact constructor with `List.copyOf(fieldErrors)` null-safety
@@ -91,15 +110,18 @@ Full codebase audit (50 production files). 12 issues found, all resolved:
 - **E2E plumbing verified**: POST requests through full filter chain, CORS deny-all enforcement, OWASP headers on error paths, correlation ID propagation on all HTTP methods
 
 ### Round 17 (2026-02-13): Deep codebase audit + hardening sweep
+
 20-item improvement list across 4 tiers, all implemented. 505->519 tests (+14 net).
 
 **Tier 1: Correctness fixes:**
+
 - `DomainException` made sealed (`permits EntityNotFoundException`), null-guard on message parameter
 - `EntityNotFoundException` made final, null-guards on entityType/identifier via `Objects.requireNonNull`
 - `MockDocumentStorageAdapter.download()` throws `EntityNotFoundException` instead of returning `byte[0]`
 - `SecurityContextHolder` package-info corrected (was falsely claiming `InheritableThreadLocal`)
 
 **Tier 2: Code quality:**
+
 - `AuditLogger` uses `StructuredArguments.fields(event)` instead of individual field extraction
 - `IdempotencyFilter.shouldNotFilter()` uses `Set<String> SAFE_METHODS` instead of chained `equalsIgnoreCase`
 - `OpenApiConfig` server URL changed from hardcoded `localhost:8080` to `"/"` (relative, portable)
@@ -110,10 +132,12 @@ Full codebase audit (50 production files). 12 issues found, all resolved:
 - `AwsSecretsManagerAdapter.maskSecretName` changed to package-private for direct test coverage
 
 **Tier 4: Polish:**
+
 - Dead `spring.devtools.restart.enabled: false` removed from application-prod.yml
 - `DomainException` Javadoc updated (removed stale "pending" ADR-002 reference)
 
 **Test updates:**
+
 - `DomainExceptionTest` rewritten (tests through EntityNotFoundException, sealed class assertion)
 - `AuditLoggerTest` rewritten (Logback ListAppender, real level/message assertions)
 - `AwsSecretsManagerAdapterTest` rewritten (Clock-based TTL tests, maskSecretName tests, no Thread.sleep)
@@ -124,7 +148,9 @@ Full codebase audit (50 production files). 12 issues found, all resolved:
 - Multiple test assertions updated for changed message formats
 
 ### Round 18 (2026-02-13): Documentation refresh
+
 All three developer-facing docs were stale (referencing old package structure, wrong test/file counts, deleted features). Deleted and recreated from scratch:
+
 - **ARCHITECTURE.md**: Rewritten with correct package map (no top-level `api/` or `security/`), 8 mock adapters (was 7), 10 config classes (was 13), sealed DomainException, default-only Resilience4j configs, 519 test count, removed SNS/SQS references
 - **TECHNICAL-OVERVIEW.md**: Rewritten with correct file counts (63 prod/54 test), corrected AWS integration table (SNS/SQS removed), MockSecretsClientAdapter documented, PiiMaskingConverter (was PiiMaskingPatternLayout), phone validator format corrected (exactly 9 digits), removed EXECUTIVE_SUMMARY.md reference
 - **DEVELOPER_GUIDE.md**: Rewritten with correct project structure tree, sealed DomainException how-to (must update `permits` clause), 519 test count, accurate "Where to Put Things" table, removed stale doc references
@@ -132,9 +158,11 @@ All three developer-facing docs were stale (referencing old package structure, w
 **No code changes. No test count changes. Build still 519 tests, 0 failures, BUILD SUCCESS.**
 
 ### Round 19 (2026-02-14): Q5 closures + deep polish for elegance
+
 Two-pass session: closed remaining test gaps, removed dead code, then polished every file for Java 21 idioms, eliminated redundancy, and simplified patterns.
 
 **Dead code removed:**
+
 - `ResilienceConfig.java` + `ResilienceConfigTest.java` deleted (75 lines of dormant circuit breaker event consumer that nothing referenced)
 - `ApiResponse.of(int, T)` and `of(int, T, String)` speculative factory methods removed
 - `AwsSecretsManagerAdapter` 3-arg constructor removed (only 4-arg with Clock used)
@@ -145,6 +173,7 @@ Two-pass session: closed remaining test gaps, removed dead code, then polished e
 - Dead devtools/debug config removed from application-dev.yml
 
 **Java 21 idioms + elegance:**
+
 - `RequestMetricsFilter.statusOutcome()`: if-chain → enhanced switch expression
 - `SecurityContextHolder.set()`: 5-line if/else → `Objects.requireNonNullElse(context, ANONYMOUS)`
 - `IdempotencyFilter` constructor: 6-line null-check → `Objects.requireNonNull()` (2 params)
@@ -156,18 +185,22 @@ Two-pass session: closed remaining test gaps, removed dead code, then polished e
 - `MockDocumentStorageAdapter`: FQN → proper EntityNotFoundException import
 
 **Comments removed (earned their deletion):**
+
 - `// JPA requires a no-arg constructor` (BaseEntity)
 - `// Skip logging for health checks and metrics` (RequestResponseLoggingFilter)
 - `// Utility class` (SecurityContextHolder)
 
 **New files:**
+
 - `AwsPropertiesTest.java` (9 tests, Jakarta validation + record semantics)
 - `Makefile` (DX targets: build, test, format, check, security, run, up, down, clean, verify)
 
 **Maven simplification:**
+
 - `maven-compiler-plugin` trimmed: removed redundant `<source>/<target>` (maven.compiler.release handles it), removed `<compilerArgs>` (empty), removed `<annotationProcessorPaths>` (empty)
 
 **Test changes:**
+
 - `AuditLoggerTest` rewritten with structured content assertions
 - `DocumentStorageTest` expanded with unhappy-path tests
 - `IdempotencyFilterTest`: FQN → imported StandardCharsets; `IllegalArgumentException` → `NullPointerException` assertions (matches `Objects.requireNonNull`)
@@ -180,9 +213,11 @@ Two-pass session: closed remaining test gaps, removed dead code, then polished e
 **Net effect**: -1 production file (62), +0 test files (54), 519→682 tests, 0 failures, BUILD SUCCESS.
 
 ### Round 20 (2026-02-15): Documentation audit + scoring + DHA hardening
+
 Full documentation audit across all markdown files. Deep code review scored 225/250.
 
 **Documentation updates (9 files):**
+
 - README.md: Complete rewrite (test count 443→688, config 13→9, ports 7→8, fixed package structure, fixed broken doc links)
 - AGENTS.md: Updated test count, file counts, CI gates, removed SNS/SQS, added ErrorResponse/Makefile to inventory
 - copilot-instructions.md: Test count, ports, config, PiiMaskingPatternLayout→PiiMaskingConverter, package names corrected
@@ -193,26 +228,32 @@ Full documentation audit across all markdown files. Deep code review scored 225/
 - checklist.md: Complete rewrite with Day 1 Readiness section
 
 **Bug fix (from scoring review):**
+
 - `ApiExceptionHandler`: Added `IllegalArgumentException` handler (400 Bad Request). Port record constructors throw this on invalid data (e.g., confidence outside [0.0, 1.0]); previously fell through to generic 500 handler.
 
 **DHA mock hardening:**
+
 - `MockIdentityVerificationAdapter.verifyIdentity()`: Now simulates all 6 `VerificationStatus` outcomes via ID suffix:
   - "0000"→NOT_FOUND, "9999"→DECEASED, "8888"→PROVIDER_UNAVAILABLE, "7777"→TIMEOUT, "6666"→ERROR, null→ERROR, all others→VERIFIED
 - Previous: only covered 3 of 6 statuses (VERIFIED, NOT_FOUND, DECEASED)
 
 **Stale data fix:**
+
 - Makefile test count: 519→688
 
 **Test additions:**
+
 - `ApiExceptionHandlerTest`: +2 tests (IllegalArgument: returns 400, includes correlationId)
 - `MockIdentityVerificationAdapterTest`: +4 tests (PROVIDER_UNAVAILABLE, TIMEOUT, ERROR, null handling)
 
 **Net effect**: 0 file count change (62 prod, 54 test), 682→688 tests, 0 failures, BUILD SUCCESS.
 
 ### Round 22 (2026-02-15): Test cleanup + testing strategy
+
 Systematic removal of 86 filler tests across 21 files. 1 test file deleted entirely.
 
 **Filler patterns removed:**
+
 - 30 record accessor tests (assert `record.field()` returns constructor arg; guaranteed by Java spec)
 - 27 record equals/hashCode tests (compiler-generated; not application logic)
 - 8 getter/setter round-trip tests (test that setter then getter returns the value)
@@ -228,11 +269,13 @@ MockBiometricVerificationAdapterTest.java (entire file: all 4 tests were mock-re
 **Unused imports cleaned:** CustomerInformationServiceTest (re-added Instant, still needed by LambdaImplementationTest), IdentityVerificationTest (removed Instant), AuthenticationContextTest (removed Instant), AuditEventTest (removed Map)
 
 **New documentation:**
+
 - `docs/TESTING_STRATEGY.md`: Complete testing playbook covering unit, integration, E2E, contract, performance, and security testing layers. Includes tooling recommendations, tagging conventions, CI pipeline integration, and coverage policy.
 
 **Net effect**: -1 test file (54->53), 688->603 tests (-85), 0 failures, BUILD SUCCESS.
 
 **Additional Round 22 work (same session):**
+
 - **Bug fix (F1)**: JaCoCo coverage rules moved from execution-level to plugin-level `<configuration>` in pom.xml. `mvn jacoco:check` was previously passing trivially because the 80% threshold was only in the `jacoco-check` execution (bound to `verify` phase), not inherited when running the goal directly. CI pipeline now correctly enforces coverage.
 - **Security hardening (F6)**: WebSecurityConfig.corsConfigurationSource() now throws `IllegalStateException` if wildcard `*` origin is configured with `allowCredentials=true`. Prevents runtime bomb from Spring CORS.
 - **Test added**: WebSecurityConfigTest `corsWildcardOrigin_throwsIllegalState` test for the new CORS guard.
@@ -244,6 +287,7 @@ MockBiometricVerificationAdapterTest.java (entire file: all 4 tests were mock-re
 ### Round 23 (2026-02-13): Code review priority fixes + hardening
 
 **Resilience4j fully removed:**
+
 - Removed `resilience4j-spring-boot3` dependency and `resilience4j.version` property from pom.xml
 - Removed entire Resilience4j config section from application.yml (circuit breaker + retry defaults, ~25 lines)
 - Removed `circuitBreaker_defaultsExist` test from ProfileConfigurationTest
@@ -251,6 +295,7 @@ MockBiometricVerificationAdapterTest.java (entire file: all 4 tests were mock-re
 - Rationale: dormant config with zero annotations using it; add resilience library when real adapters exist
 
 **Security flipped to deny-by-default:**
+
 - `WebSecurityConfig`: Changed `anyRequest().permitAll()` to explicit actuator allowlist + `anyRequest().denyAll()`
 - Allowed endpoints: `/actuator/health`, `/actuator/health/**`, `/actuator/info`, `/actuator/prometheus`
 - Added custom `AccessDeniedHandler` and `AuthenticationEntryPoint` producing JSON matching `ErrorResponse` shape (timestamp, status, error, message, path, correlationId, fieldErrors)
@@ -259,15 +304,18 @@ MockBiometricVerificationAdapterTest.java (entire file: all 4 tests were mock-re
 - Updated `FilterChainEndToEndTest`: all error handling tests assert 403 (was 404), response shape verified
 
 **JaCoCo threshold raised:**
+
 - Changed from 80% to 90% line coverage (actual: 91% line, 96% instruction)
 - Updated across all documentation (copilot-instructions.md, AGENTS.md, checklist.md, DEVELOPER_GUIDE.md, TESTING_STRATEGY.md, TECHNICAL-OVERVIEW.md, ARCHITECTURE.md, CONTRIBUTING.md)
 
 **Assessed and documented (no changes needed):**
+
 - `AuditLogger` bridge to `audit_log` table: different audit concerns (application events vs data change tracking). Bridge requires business requirements.
 - `SecurityContextHolder` ThreadLocal + virtual threads: Javadoc already correctly documents the concern. `ScopedValue` (JEP 481) is still preview in Java 21.
 - `BaseEntity.setId()`: no such method exists (tests use reflection). Code review finding was incorrect.
 
 **Other fixes:**
+
 - Removed unused `import org.junit.jupiter.api.Nested` from SaIdNumberValidatorTest and SaPhoneNumberValidatorTest
 - VSCode settings.json: removed `java.project.sourcePaths: []` and `java.project.referencedLibraries: []` (conflicted with Maven classpath detection, caused modal errors)
 
@@ -278,6 +326,7 @@ MockBiometricVerificationAdapterTest.java (entire file: all 4 tests were mock-re
 Three-tier documentation rewrite to articulate the platform's value proposition for stakeholder review.
 
 **README.md**: Complete rewrite as an elevator pitch:
+
 - Leads with "Why Platform First", the strategic case for building infrastructure before features
 - "What the Platform Delivers" table mapping each concern to its solution and enforcement mechanism
 - "How Features Plug In" with 3 concrete code examples showing the plug-and-play pattern
@@ -285,6 +334,7 @@ Three-tier documentation rewrite to articulate the platform's value proposition 
 - Tone: confident, specific, no defensive framing
 
 **ARCHITECTURE.md**: Complete rewrite as a design document:
+
 - "Design Principles" section: Solve Once Enforce Always, Hexagonal Architecture, No Speculative Code
 - Layer diagram with dependency rules table (7 rules, all enforced by ArchUnit)
 - "Request Lifecycle" showing the full filter chain with what each layer does
@@ -294,6 +344,7 @@ Three-tier documentation rewrite to articulate the platform's value proposition 
 - Open decisions (4 ADRs) with what each is blocked on
 
 **TECHNICAL-OVERVIEW.md**: Targeted updates (not a full rewrite):
+
 - Added context line linking to README and Architecture docs
 - Fixed stale numbers: 682→464 tests, 49+13→50+12 files, 54→53 test files
 - Updated security section: "permissive (permit-all)" → deny-by-default with custom error handlers
@@ -303,6 +354,7 @@ Three-tier documentation rewrite to articulate the platform's value proposition 
 - Added Security and Domain stage rows to At a Glance table
 
 **Also updated** (from Round 23 Resilience4j/JaCoCo documentation sweep, carried into this round):
+
 - copilot-instructions.md, AGENTS.md, CONTRIBUTING.md, DEVELOPER_GUIDE.md, TESTING_STRATEGY.md, checklist.md: all references to 80% threshold → 90%, stale test counts corrected, Resilience4j references updated
 
 **Net effect**: 0 code changes, 0 test changes. Documentation only.
@@ -313,28 +365,33 @@ Three-tier documentation rewrite to articulate the platform's value proposition 
 4 code fixes + 10 exclusions in spotbugs-exclude.xml.
 
 *Code fixes (4):*
+
 - `RequestResponseLoggingFilter`: `StandardCharsets.UTF_8` (was platform-default encoding)
 - `IdempotencyFilter`: `Locale.ROOT` in `toUpperCase()` (was locale-dependent)
 - `MockVirusScannerAdapter`: `Locale.ROOT` in `toLowerCase()` (was locale-dependent)
 - `ApiExceptionHandler`: Null-safe `ex.getRequiredType()` extraction (was potential NPE)
 
 *Compact constructors (4 records): defensive copies that SpotBugs bytecode analysis can't see through:*
+
 - `NotificationService.Notification`: `Map.copyOf(templateVariables)` with null fallback
 - `CorsProperties`: `List.copyOf(allowedOrigins)` with null passthrough (preserves @NotNull validation)
 - `PagedResponse`: `List.copyOf(content)` with null fallback
 - `AuditEvent`: `Map.copyOf(metadata)` with null fallback
 
 *Exclusions (10): SpotBugs bytecode analysis false positives:*
+
 - 8 EI_EXPOSE_REP/REP2 for record compact constructors (SpotBugs can't see `List.copyOf()` / `Map.copyOf()` returns unmodifiable)
 - 2 EI_EXPOSE_REP2 for Spring DI singletons (AwsSecretsManagerAdapter, RequestMetricsFilter)
 
 **Task 3: Clock-testable AuditEvent/AuditLogger:**
+
 - `AuditEvent`: All 3 factory methods (`success`, `failure`, `denied`) now have `Clock` parameter overloads. Original methods delegate with `Clock.systemUTC()`.
 - `AuditLogger`: Added `Clock` field. Default constructor passes `Clock.systemUTC()`, test constructor accepts injected `Clock`. All methods propagate clock to `AuditEvent` factories.
 - `AuditEventTest`: New `ClockInjectionTests` nested class with 3 deterministic timestamp assertions.
 - `AuditLoggerTest`: Uses `Clock.fixed()`, exact timestamp verification instead of `contains("timestamp=")`.
 
 **PMD ruleset (pre-existing 54 violations, never caught because PMD only runs in verify phase):**
+
 - Created `pmd-ruleset.xml` with documented exclusions for 8 false-positive rules:
   - `GuardLogStatement` (SLF4J parameterized logging handles this)
   - `UnusedAssignment` (PMD bug with record compact constructors)
@@ -347,6 +404,7 @@ Three-tier documentation rewrite to articulate the platform's value proposition 
 - Updated pom.xml to reference custom ruleset
 
 **OWASP dependency-check:**
+
 - Upgraded from v11.1.1 to v12.1.0 (v11 had NVD processing bug causing H2 database corruption)
 - NVD API key configured: scan takes ~2 min with key vs ~15-20 min without
 - Scan completed successfully: found CVEs in Spring Boot 3.4.2 managed dependencies:
@@ -362,9 +420,11 @@ SpotBugs: 14→0 warnings. PMD: 54→0 violations.
 Upgraded Spring Boot to resolve critical Tomcat and Netty CVEs found by OWASP dependency-check in Round 27.
 
 **pom.xml change:**
+
 - `spring-boot-starter-parent` version: 3.4.2 → 3.4.13
 
 **CVEs resolved (all were >= CVSS 7.0):**
+
 - CVE-2025-24813 (Tomcat 10.1.34, CVSS 9.8)
 - CVE-2025-31651 (Tomcat 10.1.34, CVSS 9.8)
 - CVE-2025-55754 (Tomcat 10.1.34, CVSS 9.6)
@@ -373,11 +433,13 @@ Upgraded Spring Boot to resolve critical Tomcat and Netty CVEs found by OWASP de
 - Plus ~10 additional lower-severity Tomcat and Netty CVEs
 
 **Updated managed dependency versions (via Spring Boot BOM):**
+
 - Tomcat: 10.1.34 → 10.1.50
 - Netty: 4.1.117 → updated version
 - httpclient5: → 5.4.4, httpcore5: → 5.3.4
 
 **OWASP scan results (post-upgrade):**
+
 - 0 findings >= CVSS 7.0 (build passes with `failBuildOnCVSS: 7`)
 - 5 low-severity findings remain (all below threshold):
   - CVE-2025-48924: commons-lang3-3.17.0
@@ -386,9 +448,10 @@ Upgraded Spring Boot to resolve critical Tomcat and Netty CVEs found by OWASP de
   - CVE-2025-26791: swagger-ui DOMPurify (2 occurrences)
 
 **Formatter changes (cosmetic only, import reordering):**
-- AuditLogger.java: imports reordered (java.* → org.* → com.* → net.*)
-- AuditEventTest.java: imports reordered (java.* → static → org.*)
-- AuditLoggerTest.java: imports reordered (java.* → static → org.* → com.* → ch.*)
+
+- AuditLogger.java: imports reordered (`java.*` → `org.*` → `com.*` → `net.*`)
+- AuditEventTest.java: imports reordered (`java.*` → static → `org.*`)
+- AuditLoggerTest.java: imports reordered (`java.*` → static → `org.*` → `com.*` → `ch.*`)
 
 **Net effect**: 0 new files, 466 tests (was 467), 0 failures, 1 skipped, BUILD SUCCESS.
 Test count note: 1 test less discovered than Round 27 (466 vs 467); same 465 executed. Likely Testcontainers/Docker detection variance.
@@ -398,6 +461,7 @@ Test count note: 1 test less discovered than Round 27 (466 vs 467); same 465 exe
 Full-repo AI footprint scan and removal. Zero em-dashes (U+2014) remain in the codebase.
 
 **AI footprint removal (production Java, 33 replacements across 20+ files):**
+
 - 4 identical "Compact constructor -- defensive copy prevents external mutation of X" comments rewritten with varied, concise phrasing
 - 8 mock adapter Javadocs rewritten (all had identical "Mock implementation of {@link X} for local development" template)
 - 4 "(visible for testing)" / "(for test isolation)" comments removed from mock adapters
@@ -408,10 +472,12 @@ Full-repo AI footprint scan and removal. Zero em-dashes (U+2014) remain in the c
 - Em-dashes replaced with commas, colons, semicolons, or periods throughout
 
 **AI footprint removal (test Java, 4 replacements):**
+
 - 3 em-dashes in AwsSecretsManagerAdapterTest
 - ProfileConfigurationTest class Javadoc trimmed from 3 paragraphs to 1
 
 **AI footprint removal (markdown, ~100 replacements across 14 files):**
+
 - README.md: 16 em-dashes, Spring Boot version 3.4.2 -> 3.4.13, smart quote fixed
 - ARCHITECTURE.md: ~28 em-dashes + "**Bold** --" definition list pattern varied
 - TECHNICAL-OVERVIEW.md: 13 em-dashes
@@ -424,6 +490,7 @@ Full-repo AI footprint scan and removal. Zero em-dashes (U+2014) remain in the c
 - copilot-instructions.md: 1 em-dash
 
 **AI footprint removal (config/scripts, ~25 replacements):**
+
 - docker-compose.yml: 4 em-dashes
 - pom.xml: 2 em-dashes
 - application-staging.yml, application-prod.yml: 1 each
@@ -444,12 +511,14 @@ Full-repo AI footprint scan and removal. Zero em-dashes (U+2014) remain in the c
 Reviewed all 4 Day 1 documents against feedback. Triaged 21 suggested changes; implemented 17, discarded 4.
 
 **Discarded (with rationale):**
+
 - "Create QUICK_REFERENCE.md" -- already exists (126 lines, created Round 29)
 - "Replace Health Check with Echo Service" -- current tutorial already uses RegisterCustomer with outbound ports, which is a better hexagonal demonstration than an echo endpoint
 - "Fix ArchUnit violation example" -- the cited `import Component; // FAILS BUILD` line does not exist in the document; current ArchUnit table is correct
 - "Add config property howto" -- already exists in Section 5 with a full record + YAML example
 
 **EXECUTIVE_OVERVIEW.md (6 changes):**
+
 - Added "Why Now?" timeline comparison (traditional 10-week vs platform-first 4-week)
 - Added Platform File Inventory table (11-row breakdown of all 62 production files)
 - Extended electrical outlet metaphor with ArchUnit enforcement angle
@@ -458,12 +527,14 @@ Reviewed all 4 Day 1 documents against feedback. Triaged 21 suggested changes; i
 - Fixed "466 passing tests" to "466 tests (1 skipped, 0 failures)" to match mental model
 
 **TECHNICAL_WALKTHROUGH.md (4 changes):**
+
 - Fixed test count from "466 tests" to "466 tests (1 skipped, 0 failures)"
 - Replaced 3-line test runner commands with 6 specific commands (class, method, package, ArchUnit, coverage)
 - Added OWASP security headers to local dev smoke test curl output
 - Added 7-row metrics inventory table to Observability section
 
 **DAY1_REQUIREMENTS_QUESTIONS.md (5 changes):**
+
 - Added "Priority Questions for Day 1" section (7 must-answer items) at the top
 - Rewrote question 4.2 (Rekognition) with plain-English POPIA explanation instead of AWS region codes
 - Rewrote question 3.6 with FICA compliance framing and "default to full audit trail" guidance
@@ -471,6 +542,7 @@ Reviewed all 4 Day 1 documents against feedback. Triaged 21 suggested changes; i
 - Split Section 7: moved 7.4/7.5/7.6 to new "Week 1 Logistics" section to reduce Day 1 overload
 
 **KICKOFF_PRESENTATION.md (7 changes):**
+
 - Added "Why This Approach?" slide (slide 2) with risk framing
 - Fixed "Passing tests: 466" to "Tests: 466 (1 skipped, 0 failures)"
 - Replaced skeleton code slide with before/after comparison (without-platform vs with-platform)
@@ -482,6 +554,7 @@ Reviewed all 4 Day 1 documents against feedback. Triaged 21 suggested changes; i
 **Net effect**: 0 new files, 0 deleted files, 4 documents improved. No Java changes.
 
 ### Round 31 (2026-02-16): AI context sync + git push
+
 - Updated AGENTS.md: test count 464 -> 466 (0 failures, 1 skipped)
 - Updated .github/copilot-instructions.md: Spring Boot 3.4.2 -> 3.4.13, test count 464 -> 466 (0 failures, 1 skipped)
 - Confirmed 6 previously-reported Java file errors were phantom VS Code Language Server diagnostics (Maven compile clean, VS Code restart cleared them)
@@ -489,8 +562,138 @@ Reviewed all 4 Day 1 documents against feedback. Triaged 21 suggested changes; i
 
 **Net effect**: 0 new Java files, 0 deleted files, 2 AI context docs updated. Build unchanged.
 
+### Round 35 (2026-02-09): SA ID validation, code review, dependency upgrades, test gaps, doc overhaul
+
+Six-part session: enhanced SA ID validation, renamed/de-staled all docs, third-pass code review, CVE/dependency audit, test gap analysis, mental model sync.
+
+**SA ID number validation enhanced:**
+
+- `SaIdNumberValidator`: Added `hasValidDate()` (month 01-12, day valid for month including Feb 29 allowed), `hasValidCitizenship()` (position 10 must be 0 or 1), renamed `isValidLuhn` to `hasValidLuhn`
+- Validation chain: `THIRTEEN_DIGITS.matches(id) && hasValidDate(id) && hasValidCitizenship(id) && hasValidLuhn(id)`
+- `SaIdNumberValidatorTest`: Rewritten from 11 flat tests to 26 tests in 7 @Nested groups (NullAndBlank, Format, DateValidation, Citizenship, Luhn, Whitespace, ErrorMessage)
+- `SaIdNumber`: Javadoc updated to describe full validation
+
+**CorsProperties NPE fix:**
+
+- `CorsProperties`: Compact constructor now uses `allowedOrigins != null ? List.copyOf(allowedOrigins) : List.of()` (hibernate-validator NPEs on null collections in records)
+- `CorsPropertiesTest`: Null list test now verifies normalization to empty list instead of expecting validation failure
+
+**Doc renames (hyphens to underscores, 7 files):**
+
+- `TECHNICAL-OVERVIEW.md` -> `TECHNICAL_OVERVIEW.md`
+- `RESEARCH-facial-recognition-ekyc.md` -> `RESEARCH_FACIAL_RECOGNITION_EKYC.md`
+- 5 ADR files: `ADR-00X-*.md` -> `ADR_00X_*.md`
+- Cross-references updated in 7 files (README.md, DEVELOPER_GUIDE.md, ARCHITECTURE.md, checklist.md, adr/README.md, QUICK_REFERENCE.md, mental_model.md)
+
+**Doc staleness fixes (28 replacements across 9 files):**
+
+- Test counts updated across all docs
+- Spring Boot 3.4.2 -> 3.4.13 references corrected
+- JaCoCo 80% -> 90% references corrected
+- @SaIdNumber descriptions expanded to include date/citizenship validation
+- Resilience4j suggestion references removed
+- File count breakdowns corrected
+
+**Third-pass code review (16 findings, 8 implemented):**
+
+- `AwsConfig`: Added `@Bean(destroyMethod = "close")` to `secretsManagerClient()` to prevent HTTP connection pool leak
+- `RequestResponseLoggingFilter`: Added `instanceof ContentCachingResponseWrapper` check + ownership tracking to prevent double-wrap
+- `WebSecurityConfig`: Replaced hardcoded `"correlationId"` with `CorrelationIdFilter.CORRELATION_ID_MDC_KEY`
+- `MockNotificationServiceAdapter`: `getSentMessages()` returns `List.copyOf()` snapshot
+- `PagedResponse`: `size <= 0` now throws (was `size < 0`), message "size must be positive"
+- `MockDocumentStorageAdapter`: Upload stores `data.clone()`, download returns `data.clone()` (defensive byte[] copies)
+- `SecretsClient`: Error message includes secret name: `"Required secret not available: " + secretName`
+- Skipped 7 findings (speculative/business-dependent/intentional), reverted 1 (corsConfigurationSource private broke tests)
+
+**Dependency upgrades (3 safe bumps after GitHub release page research):**
+
+- Testcontainers: 1.20.6 -> 1.21.4 (Docker Engine compat fix; 2.x exists but breaking)
+- AWS SDK: 2.25.70 -> 2.41.25 (16 minor backward-compatible bumps)
+- logstash-logback-encoder: 8.0 -> 8.1 (logback breaking change fix; 9.0 requires Jackson 3)
+- SpringDoc stays at 2.6.0 (2.8.x incompatible with Boot 3.4.x enforcer)
+- ArchUnit stays at 1.4.1 (already latest)
+
+**Test gap analysis:**
+
+- Cross-referenced 62 production files with test files
+- Found `MockBiometricVerificationAdapter` had NO test file (was deleted in Round 22 filler cleanup)
+- Created `MockBiometricVerificationAdapterTest`: 8 tests in 3 @Nested groups (VerifyFaceMatch: 4 tests, DetectLiveness: 2 tests, DetectFaces: 2 tests)
+
+**Net effect**: 62 production files, 54 test files (+1 MockBiometricVerificationAdapterTest), 466 -> 493 tests (+27), 0 failures, 1 skipped, BUILD SUCCESS.
+
+### Round 36 (2026-02-18): Fourth-pass code review — 12 correctness & security fixes
+
+**Trigger**: Deep review of all 50 production Java files. 25 findings, 12 implemented, 13 deferred/invalid.
+
+**Files changed (production):**
+
+| File | Change |
+|------|--------|
+| `SaIdNumberValidator` | Replaced `DAYS_IN_MONTH[]` with `LocalDate.of()` (rejects Feb 30, Apr 31, non-leap Feb 29). Added century pivot: YY ≤ 24 → 20xx, YY > 24 → 19xx |
+| `AwsSecretsManagerAdapter` | `CachedSecret` record: field changed from `Optional<String>` to nullable `String`; added `optionalValue()` accessor. `Optional` must not be serialised as a record field |
+| `IdempotencyFilter` | (1) Added 422 response when same idempotency key is reused with a different request body. (2) Guarded `copyBodyToResponse()` in finally with `!response.isCommitted()` to prevent double-commit masking original exceptions |
+| `RequestMetricsFilter` | Clamp `status == 0` to `500` in finally block — Tomcat returns 0 before first write on unhandled exceptions, polluting Prometheus `"0"` tag |
+| `WebSecurityConfig` | (1) `writeErrorResponse()`: UUID fallback for `correlationId` when MDC is null (pre-`CorrelationIdFilter` security rejections previously got empty string). (2) CSP: added `form-action 'none'` directive |
+| `ApiExceptionHandler` | `handleIllegalArgument`: logs full message internally, returns generic `"Request contains an invalid value"` to client (prevents information disclosure) |
+| `BaseEntity` | `@Column` on `id` field: added `columnDefinition = "uuid"` — PostgreSQL will use native `uuid` type instead of `varchar(36)` for better index efficiency |
+| `MockSecretsClientAdapter` | Replaced hardcoded `"dev-password"` with `"${DB_PASSWORD:-see-docker-compose}"` placeholder |
+| `MockNotificationServiceAdapter` | Replaced `Collections.synchronizedList(ArrayList)` + manual `synchronized` block with `CopyOnWriteArrayList` |
+| `SaPhoneNumberValidator` | Tightened pattern from `^(\\+27\|0)[0-9]{9}$` to `^(\\+27\|0)[1-9][0-9]{8}$` — explicitly rejects `00x` numbers (international dialling prefix, not valid SA numbers) |
+
+**Test files updated:**
+
+- `SaIdNumberValidatorTest`: removed stale `isValid_feb29_passes` (wrong comment); added `isValid_feb29LeapYear_passes`, `isValid_feb29NonLeapYear_fails`, `isValid_feb29Year2000LeapYear_passes`, `isValid_jun31_fails`
+- `SaPhoneNumberValidatorTest`: added `isValid_internationalDiallingPrefix00x_fails`, `isValid_localFormatFirstSubscriberDigitZero_fails`
+- `MockSecretsClientAdapterTest`: updated expected pre-loaded value to match new placeholder
+- `AwsSecretsManagerAdapterTest`: updated `CachedSecret` constructor call (no longer takes `Optional`)
+- `IdempotencyFilterTest`: added `doFilter_sameKeyDifferentBody_returns422`
+- `ApiExceptionHandlerTest`: updated `handleIllegalArgument_returns400` to assert generic safe message
+
+**Deferred / invalid findings (documented):**
+- Cache eviction race in `AwsSecretsManagerAdapter` — benign over-eviction on expiry; acceptable
+- `SecurityContextHolder` no post-request clear — pending ADR-005 (authentication strategy unknown)
+- `DomainException` catch-all → 400 — pending ADR-003 (domain model unknown)
+- Spring `ConditionalOnBean` ordering concern — reviewed; `super.getMappingForMethod()` preserved; finding invalid
+- `AuditLogger` async context — no async in scope yet; Javadoc warning deferred
+
+**Net effect**: 62 production files (unchanged), 54 test files (unchanged), 493 → **499 tests** (+6), 0 failures, 1 skipped, BUILD SUCCESS.
+### Round 37 (2026-02-18): Fifth-pass code review — 12 correctness and security fixes
+
+Deep review of all 50 production Java files. 30 findings evaluated, 12 implemented, 18 deferred/skipped.
+
+**Production files changed (11):**
+
+| File | Change |
+|------|--------|
+| `SaIdNumberValidator` | `.strip()` replaces `replaceAll("\\s", "")` (embedded spaces now fail 13-digit check); dynamic century pivot `LocalDate.now().getYear() % 100` replaces hardcoded `<= 24` |
+| `AuthenticationContext` | `isAuthenticated()` uses `return this != ANONYMOUS` (reference equality vs structural equality) |
+| `PiiMaskingConverter` | `SA_ID_PATTERN`: boundaries changed from `\\b` to `(?<!\\d)...(?!\\d)` -- prevents false-positive masking when a 13-digit SA ID prefix is embedded in a longer digit string |
+| `ApiExceptionHandler` | `resolveCorrelationId()`: removed `MDC.put(...)` side effect (the method was silently updating MDC as a side effect of reading it) |
+| `WebSecurityConfig` | `writeErrorResponse()`: added `response.getWriter().flush()` to prevent content buffering |
+| `IdempotencyFilter` | Removed `if (!response.isCommitted())` guard from finally block -- always copies buffered body, relies on `ContentCachingResponseWrapper` to prevent double-write |
+| `AwsSecretsManagerAdapter` | Stale cache fallback: returns null only when cached value was null at storage time; returns cached non-null value even if entry was written during refresh |
+| `MockDocumentStorageAdapter` | `delete()` throws `EntityNotFoundException` on missing key; `generatePresignedUrl()` logs `warn` on missing key |
+| `MockSecretsClientAdapter` | Placeholder renamed `"MOCK-NOT-FOR-PRODUCTION"`; logs `warn` on startup |
+
+**New production file (1):**
+
+`SecurityContextClearFilter` (`infrastructure/web/`): `@Order(LOWEST_PRECEDENCE)`, clears `SecurityContextHolder` in `finally` after every request, preventing ThreadLocal context leakage across virtual thread reuse.
+
+**Test files changed (4):**
+
+- `MockDocumentStorageAdapterTest`: added `delete_unknownKey_throwsEntityNotFoundException`, updated `generatePresignedUrl_returnsUrl`, added `generatePresignedUrl_missingKey_returnsUrlWithWarning`
+- `MockSecretsClientAdapterTest`: updated expected value to `"MOCK-NOT-FOR-PRODUCTION"`
+- `SaIdNumberValidatorTest`: added `isValid_yearWithDynamicPivot_passes`; replaced 2 whitespace tests with 3 new ones (leading/trailing strip passes, embedded spaces fail, invalid Luhn with leading spaces fails correctly)
+- `PiiMaskingConverterTest`: replaced `maskPii_14DigitNumber_noFalsePositiveMasking` test with two tests: `maskPii_saIdAfterUnderscore_masks` (demonstrates `(?<!\\d)` improvement over `\\b` for non-digit word-boundary prefixes) and `maskPii_14DigitAllDigits_noSaIdMasking` (demonstrates `(?!\\d)` prevents match when 14th char is a digit)
+
+**New test file (1):**
+
+`SecurityContextClearFilterTest` (`infrastructure/web/`): 4 tests: clears after success, clears after exception, passes request through, clears context set mid-request.
+
+**Net effect**: 63 production files (+1 SecurityContextClearFilter), 55 test files (+1 SecurityContextClearFilterTest), 499 -> **509 tests** (+10), 0 failures, 1 skipped, BUILD SUCCESS.
 ## Package Structure
-```
+
+```text
 com.capitec.onboarding
 ├── application/
 │   └── port/
@@ -513,27 +716,31 @@ com.capitec.onboarding
 
 ## File Inventory
 
-### Web Layer (infrastructure/web/) -- 9 files
+### Web Layer (infrastructure/web/) -- 10 files
+
 | Class | Purpose |
-|-------|---------|
+| ------- | --------- |
 | ApiVersion | Annotation for URL-based API versioning (/api/v{n}/) |
 | ApiVersionRequestMappingHandler | Processes @ApiVersion on controllers |
-| ApiResponse<T> | Standard response envelope |
-| PagedResponse<T> | Pagination wrapper |
+| `ApiResponse<T>` | Standard response envelope |
+| `PagedResponse<T>` | Pagination wrapper |
 | ErrorResponse | Standard error response record (used by handler + filters) |
 | CorrelationIdFilter | Propagates correlation ID via MDC and response header |
 | IdempotencyFilter | Enforces idempotency for mutating operations |
 | RequestMetricsFilter | Records HTTP request duration as Micrometer metrics |
 | RequestResponseLoggingFilter | Logs HTTP request/response at DEBUG level |
+| SecurityContextClearFilter | Clears SecurityContextHolder ThreadLocal after every request (LOWEST_PRECEDENCE) |
 
 ### Exception Handler (infrastructure/web/exception/) -- 1 file
+
 | Class | Purpose |
-|-------|---------|
+| ------- | --------- |
 | ApiExceptionHandler | Maps 11 exception types to ErrorResponse payloads |
 
 ### Outbound Ports (application/port/out/) -- 7 interfaces + SecretsClient
+
 | Port | Mock Adapter | Purpose |
-|------|-------------|---------|
+| ------ | ------------- | --------- |
 | BiometricVerification | MockBiometricVerificationAdapter | Face/liveness check |
 | CustomerInformationService | MockCustomerInformationServiceAdapter | CIF lookup |
 | DocumentStorage | MockDocumentStorageAdapter | S3 abstraction |
@@ -544,38 +751,45 @@ com.capitec.onboarding
 | SecretsClient | MockSecretsClientAdapter + AwsSecretsManagerAdapter | Secrets management |
 
 ### Domain Model (domain/model/) -- 2 + package-info
+
 | Class | Purpose |
-|-------|---------|
+| ------- | --------- |
 | BaseEntity | UUID PK, @Version, audit fields |
 | SoftDeletable | Interface for soft delete pattern |
 
 ### Domain Exceptions (domain/exception/) -- 2
+
 | Exception | Error Code | HTTP Status |
-|-----------|-----------|-------------|
+| ----------- | ----------- | ------------- |
 | DomainException | (sealed base class) | 400 (catch-all) |
 | EntityNotFoundException | ENTITY_NOT_FOUND | 404 |
 
 ### Security (infrastructure/security/) -- 2
+
 | Class | Purpose |
-|-------|---------|
+| ------- | --------- |
 | AuthenticationContext | Immutable record: userId, roles, permissions |
 | SecurityContextHolder | ThreadLocal holder, defaults to ANONYMOUS |
 
 ### Config (infrastructure/config/) -- 9 files + package-info
+
 AwsConfig, AwsProperties, CorsProperties, HttpClientConfig, HttpClientProperties, JpaAuditingConfig, OpenApiConfig, WebMvcConfig, WebSecurityConfig
 
 ### Logging (infrastructure/logging/) -- 3
+
 AuditEvent, AuditLogger, PiiMaskingConverter
 
 ### Validators (infrastructure/validation/) -- 2 custom + package-info
+
 | Validator | What It Checks |
-|-----------|---------------|
-| @SaIdNumber | 13 digits + Luhn checksum |
+| ----------- | --------------- |
+| @SaIdNumber | 13 digits + date validation (month 01-12, day valid per month) + citizenship (0 or 1) + Luhn checksum |
 | @SaPhoneNumber | SA phone format (+27/0 prefix) |
 
 ### Adapters (infrastructure/adapter/) -- 10 files
+
 | Adapter | Package | Purpose |
-|---------|---------|---------|
+| --------- | --------- | --------- |
 | AwsSecretsManagerAdapter | adapter/aws/ | Real AWS Secrets Manager client (conditional, Clock-injected) |
 | MockBiometricVerificationAdapter | adapter/mock/ | Dev-profile mock |
 | MockCustomerInformationServiceAdapter | adapter/mock/ | Dev-profile mock |
@@ -587,15 +801,19 @@ AuditEvent, AuditLogger, PiiMaskingConverter
 | MockVirusScannerAdapter | adapter/mock/ | Dev-profile mock |
 
 ### ArchUnit Rules -- 18 tests
+
 Layer dependencies, Spring isolation, naming conventions, annotation enforcement, cyclic deps, package structure.
 
 ### Test-Only Files
+
 TestEntity.java -- concrete entity for BaseEntity/SoftDeletable tests.
 
 ## Database Migrations -- 1
+
 V001__create_audit_log.sql (audit_log table with UUID PK, JSONB data, check constraints, indexes)
 
 ## Key Configuration
+
 - Resilience: no library included yet; add circuit breakers/retry when outbound adapters have real implementations
 - HTTP client: connect=5s, read=10s
 - Virtual threads enabled
@@ -611,6 +829,7 @@ V001__create_audit_log.sql (audit_log table with UUID PK, JSONB data, check cons
 - launch.json: F5 starts app with dev profile + database credentials
 
 ## What Does NOT Exist
+
 - No domain entities, REST endpoints, application services
 - No JPA repositories, database schema beyond audit_log
 - No real AWS adapters (mock-only, conditional guards)
@@ -619,19 +838,22 @@ V001__create_audit_log.sql (audit_log table with UUID PK, JSONB data, check cons
 - Spring Security chain is deny-by-default (only actuator endpoints allowed, pending ADR-005 for authentication)
 
 ## Known Issues
+
 - ArchUnit restController_onlyInWeb, repository_onlyInInfrastructure, service_onlyInApplicationOrInfrastructure, controllers_doNotDependOnRepositories use allowEmptyShould(true) -- remove when first controller/repo/service added
 - FlywayMigrationTest requires Docker (skips gracefully via @Testcontainers(disabledWithoutDocker=true))
 - docs/security/, docs/compliance/, docs/operations/, docs/api/ directories do not exist
-- AWS Rekognition Face Liveness not available in af-south-1 (Cape Town) -- POPIA data residency concern (see docs/RESEARCH-facial-recognition-ekyc.md)
-- SpringDoc 2.8.x incompatible with Boot 3.4.2 -- pulls Spring 6.3.x transitive deps, fails requireUpperBoundDeps enforcer rule. Pinned at 2.6.0 until Boot 3.5+
+- AWS Rekognition Face Liveness not available in af-south-1 (Cape Town) -- POPIA data residency concern (see docs/RESEARCH_FACIAL_RECOGNITION_EKYC.md)
+- SpringDoc 2.8.x incompatible with Boot 3.4.x -- pulls Spring 6.3.x transitive deps, fails requireUpperBoundDeps enforcer rule. Pinned at 2.6.0 until Boot 3.5+
 - `mvn spotless:apply` can corrupt import blocks (duplicates imports 7x). Use `-Dspotless.check.skip=true` when running tests, or verify imports manually after applying
 - `permissionsPolicy()` in WebSecurityConfig is deprecated since Spring Security 6.4 (cosmetic warning, no functional impact)
 - SpotBugs reports 0 warnings (14 resolved: 4 code fixes + 10 exclusions in spotbugs-exclude.xml)
 - PMD reports 0 violations (custom pmd-ruleset.xml with 8 documented exclusions for false positives)
+- SecurityContextHolder ThreadLocal leakage between virtual thread reuse: RESOLVED in Round 37 via SecurityContextClearFilter (@Order(LOWEST_PRECEDENCE))
 
 ## Git History
+
 | Commit | Description |
-|--------|-------------|
+| -------- | ------------- |
 | f98124c | Prior session work |
 | 3626ebf | Prior session work |
 | 8cf2707 | Prior session work |
@@ -651,16 +873,18 @@ V001__create_audit_log.sql (audit_log table with UUID PK, JSONB data, check cons
 | 5168b27 | SDLC hardening, CI Gate 5, copilot-instructions rewrite, AGENTS.md update |
 
 ### Round 10 (2026-02-16): SME code review + elegance pass
+
 - **ApiExceptionHandler refactored**: Extracted `respond()` helper methods, eliminated ~80 lines of duplication. 11 handlers now each call `respond(status, error, message, request)`.
 - **IdempotencyFilter error format fixed**: Added `writeJsonError()` helper producing consistent JSON with `status`, `error`, and `correlationId` fields (was raw `{"message":"..."}` strings).
 - **OpenApiConfig simplified**: Removed hardcoded staging/prod server URLs (speculative, no deployment exists).
-- **.gitignore hardened** (both root and module): Added Python (.venv, __pycache__), Node.js (node_modules), Gradle, Terraform, Secrets (*.pem, *.key, *.p12, *.jks), Docker, JVM crash logs.
+- **.gitignore hardened** (both root and module): Added Python (.venv, \_\_pycache\_\_), Node.js (node_modules), Gradle, Terraform, Secrets (`*.pem`, `*.key`, `*.p12`, `*.jks`), Docker, JVM crash logs.
 - **ProfileConfigurationTest added**: 40 new tests validating all 5 YAML configs (base, dev, staging, prod, test) + cross-environment invariants (pool sizes scale, no secrets in upper envs, SQL logging disabled in staging/prod). Uses YamlPropertiesFactoryBean for speed (no Spring context).
 - **build_output.txt deleted**: Stale artifact.
 - **Documentation refreshed**: Updated test counts (406->446), file counts (48->51 prod, 48->50 test), JaCoCo threshold, CI gate count across README.md, ARCHITECTURE.md, DEVELOPER_GUIDE.md, EXECUTIVE_SUMMARY.md, PITCH.md, TECHNICAL-OVERVIEW.md, AGENTS.md, copilot-instructions.md. README.md rewritten (removed 6 broken doc links). ARCHITECTURE.md rewritten (removed 15+ phantom class references).
 - **Step Functions readiness confirmed**: All 8 port interfaces are pure Java (zero Spring imports). Each maps cleanly to a Step Functions task. No architectural blockers for Lambda deployment.
 
 ### Round 11 (2026-02-12): Fat-trimming, 84/100 → 95/100 target
+
 - **Dead code removed**: Deleted SnsClientConfig, SqsClientConfig + their tests (6 files). No code used them.
 - **Unused dependencies removed from pom.xml**: spring-cloud-aws-starter-sqs, spring-cloud-aws-dependencies BOM, software.amazon.awssdk:sns, software.amazon.awssdk:sqs, rest-assured, awaitility. Dropped spring-cloud-aws.version property.
 - **Security layer consolidated**: Merged SecurityHeadersConfig (raw Filter + CorsFilter beans) into WebSecurityConfig via Spring Security's `.headers()` DSL (contentTypeOptions, frameOptions, xssProtection, httpStrictTransportSecurity, contentSecurityPolicy, cacheControl, permissionsPolicy, referrerPolicy) and `.cors()` DSL. Deleted SecurityHeadersConfig + test (3 files). HSTS uses `AnyRequestMatcher.INSTANCE` for TLS-terminating load balancers.
@@ -672,7 +896,9 @@ V001__create_audit_log.sql (audit_log table with UUID PK, JSONB data, check cons
 - **Net effect**: -6 production files (51→48), -2 test files (50→48), all 554 tests pass, 0 failures.
 
 ### Round 12 (2026-02-12): Fresh-eyes review (187/250) + hardening
+
 Scored 187/250 across 9 categories. Implemented 11 fixes:
+
 - **CORS config gap (CRITICAL)**: All 4 YAML profiles had ZERO `cors:` section -- Spring was silently defaulting to localhost origins in every environment. Added profile-specific `cors.allowed-origins` to application.yml, application-dev.yml, application-staging.yml, application-prod.yml.
 - **CI smoke test bug (CRITICAL)**: Container Gate used H2 driver (test-scoped, absent from fat JAR) -- would ClassNotFoundException in CI. Replaced with PostgreSQL 16 container smoke test in quality-gates.yml.
 - **IdempotencyFilter JSON injection (CRITICAL)**: `writeJsonError()` concatenated raw strings into JSON -- special characters in messages could produce malformed JSON. Added `escapeJsonString()` helper (handles `"`, `\`, `\n`, `\r`, `\t`, control chars).
@@ -684,15 +910,18 @@ Scored 187/250 across 9 categories. Implemented 11 fixes:
 - **Net effect**: 0 file count change, 434 tests (mvn), 0 failures, BUILD SUCCESS.
 
 ### Round 13 (2026-02-12): Critical code review + dependency upgrade + scalability
+
 Prior session created RequestMetricsFilter, AuditEvent, AuditLogger, FilterChainEndToEndTest. This session fixed failing tests and did full code review.
 
 **Test fixes:**
+
 - OpenApiConfigTest assertion updated to match shortened description.
 - FilterChainEndToEndTest rewritten from MockMvc to TestRestTemplate (RANDOM_PORT). Added management endpoint config to test application.yml. Removed flaky prometheus test (covered by unit test).
 - ApiExceptionHandler: Added `NoResourceFoundException` handler (404 instead of 500 for unknown URLs).
 - Static resource serving disabled (`spring.web.resources.add-mappings: false`). Banking API should never serve static files.
 
 **Code review (bug fixes + AI footprint removal):**
+
 - **UUID regex bug (CRITICAL)**: `RequestMetricsFilter.normalizeUri()` only matched lowercase hex `[0-9a-f]`. Uppercase UUIDs (valid per RFC 4122) would not normalize, causing metric cardinality explosion. Fixed to `[0-9a-fA-F]`.
 - **Performance**: `normalizeUri()` called `String.replaceAll()` (recompiles regex each time). Pre-compiled both patterns as `static final Pattern` fields.
 - **FQN imports fixed**: `IdempotencyFilter` used `java.util.regex.Pattern` FQN; `ResilienceConfig` used FQN for `EntryRemovedEvent`/`EntryReplacedEvent`. All now properly imported.
@@ -701,11 +930,13 @@ Prior session created RequestMetricsFilter, AuditEvent, AuditLogger, FilterChain
 - **AI footprint pass**: Tightened Javadoc across 10+ files. Removed verbose `@param`/`@return` restating the obvious, AI-style explanatory prose ("This ensures end-to-end traceability: inbound request → MDC → outbound call → downstream service logs"), redundant implementation details.
 
 **Dependency upgrade:**
+
 - Testcontainers 1.19.7 → 1.20.6 (JUnit 5 improvements, bug fixes).
 - ArchUnit 1.3.0 → 1.4.1 (Java 21 improvements).
 - SpringDoc 2.6.0 stays (2.8.x pulls in Spring 6.3.x transitive deps, incompatible with Boot 3.4.2 enforcer rules).
 
 **Scalability (1M-10M signups/month):**
+
 - Enabled HTTP response compression (JSON/XML, min 1KB): 60-80% bandwidth reduction.
 - Production HikariCP `connection-timeout` reduced from 30s to 5s: fail fast under load.
 - Added `leak-detection-threshold: 60s` to production HikariCP.
@@ -713,13 +944,16 @@ Prior session created RequestMetricsFilter, AuditEvent, AuditLogger, FilterChain
 **Net effect**: 53 production files, 52 test files, 465 tests, 0 failures, BUILD SUCCESS.
 
 ### Round 14 (2026-02-12): Project structure cleanup + DDD alignment + request/response hardening
+
 Scored 170/250 across 9 categories. 4-part request: root cleanup, DDD restructure, response hardening, critical review.
 
 **Root cleanup:**
+
 - Deleted 16 stale test output .txt files from workspace root (diag-test, e2e-test, fix-test, etc.)
 - Moved `checklist.md` from root to `docs/checklist.md`
 
 **Package restructure (DDD alignment):**
+
 - `api/` package (4 files) → `infrastructure/web/`: ApiResponse, ApiVersion, ApiVersionRequestMappingHandler, PagedResponse. These are infrastructure concerns, not a standalone architectural layer.
 - `security/` package (2 files) → `infrastructure/security/`: AuthenticationContext, SecurityContextHolder. Security utilities belong in infrastructure.
 - `infrastructure/security/AwsSecretsManagerAdapter` → `infrastructure/adapter/aws/AwsSecretsManagerAdapter`. Follows adapter pattern consistently.
@@ -728,6 +962,7 @@ Scored 170/250 across 9 categories. 4-part request: root cleanup, DDD restructur
 - Updated imports in 8+ files (WebMvcConfig, AwsConfig, JpaAuditingConfig, AuditLogger + their tests)
 
 **Request/response hardening:**
+
 - Extracted `ErrorResponse` record from nested class inside `ApiExceptionHandler` to standalone `infrastructure/web/ErrorResponse.java`. Now reusable by filters.
 - `IdempotencyFilter.writeJsonError()` updated to produce full ErrorResponse-compatible JSON shape: timestamp, status, error (mapped via `statusText()`), message, path, correlationId, fieldErrors. Previously produced minimal JSON.
 - Added `NoHandlerFoundException` handler to `ApiExceptionHandler` (was only handling `NoResourceFoundException`; Spring Boot 3.4.2 throws `NoHandlerFoundException` for unmapped URLs)
@@ -740,27 +975,33 @@ Scored 170/250 across 9 categories. 4-part request: root cleanup, DDD restructur
 ### Round 15 (2026-02-13): Quality hardening, 170/250 → 200+/250 target
 
 **Documentation cleanup (-189KB):**
+
 - Deleted `docs/checklist.md` (155KB), `docs/EXECUTIVE_SUMMARY.md` (4.5KB), `docs/PITCH.md` (4.7KB), `docs/AUDIT_REPORT.md` (24.2KB). These were business/planning docs, stale references, or AI artifacts inflating the doc:code ratio to 3:1.
 - Deleted 5 AI session artifacts from `scripts/`: fix-encoding.ps1, fix-encoding.py, fix-encoding2.ps1, update-progress.ps1, update-progress.sh. Kept commit-msg and pre-commit git hooks.
 
 **Security hardening:**
+
 - **CORS deny-by-default**: Removed localhost origins from base `application.yml`. CorsProperties changed from `@NotEmpty @DefaultValue({localhost...})` to `@NotNull @DefaultValue({})`. Each profile explicitly sets its allowed origins (dev=localhost, staging/prod=capitecbank.co.za). Empty list = deny all cross-origin requests.
 - **Actuator isolation**: Added `management.server.port: 9090` to staging and production profiles. Actuator endpoints (health, metrics, prometheus) are no longer accessible via the public application port in deployed environments.
 - **Request body limits**: Added `server.tomcat.max-http-form-content-size: 2MB`, `server.tomcat.max-swallow-size: 2MB`, `spring.servlet.multipart.max-file-size: 10MB`, `spring.servlet.multipart.max-request-size: 25MB` to base config.
 - **OWASP dependency-check**: Added `dependency-check-maven` plugin (v11.1.1) in `security-check` Maven profile. Run via `mvn verify -Psecurity-check`. Fails build on CVSS >= 7. Suppression file at `owasp-suppressions.xml`.
 
 **Resilience4j simplification:**
+
 - Removed 40+ lines of speculative named configs (unreliable-provider circuit breaker, retry; timelimiter, bulkhead, ratelimiter sections). Kept only `default` circuit breaker + `default` retry as templates. Config activates via `@CircuitBreaker`/`@Retry` annotations on adapter methods.
 
 **Code quality:**
+
 - **Correlation ID deduplication**: `ApiExceptionHandler.resolveCorrelationId()` now references `CorrelationIdFilter.CORRELATION_ID_MDC_KEY` instead of declaring its own duplicate constant.
 - **8 new package-info.java files**: config, logging, web, web/exception, adapter/aws, security, domain/exception, application/port/in. All leaf packages now have Javadoc describing their purpose.
 - **Inbound port package restored**: `application/port/in/` with package-info.java explaining it awaits Day 1 use-case definitions. Hexagonal structure is now complete (port/in + port/out).
 
 **Test update:**
+
 - `CorsPropertiesTest`: Updated "rejects empty list" test to "accepts empty list (deny-all default)" reflecting the new secure-by-default CORS policy.
 
 **Net effect**: 62 production files (+8 package-info.java), 52 test files, 468 tests, 0 failures, BUILD SUCCESS.
 
 ## Zero-Cost Guarantee
+
 All AWS configs use @ConditionalOnProperty(name = "aws.region") -- set only in dev profile (pointing to LocalStack). Mock adapters (@Profile("dev")) handle all external calls. No Terraform, no real AWS.

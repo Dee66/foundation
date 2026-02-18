@@ -17,9 +17,6 @@ import java.time.Instant;
  *
  * // Created response
  * return ResponseEntity.status(201).body(ApiResponse.created(entity));
- *
- * // No content
- * return ResponseEntity.ok(ApiResponse.noContent());
  * }</pre>
  *
  * @param <T> type of the response data
@@ -49,10 +46,5 @@ public record ApiResponse<T>(Instant timestamp, int status, T data, String messa
   /** 201 Created. */
   public static <T> ApiResponse<T> created(T data) {
     return new ApiResponse<>(Instant.now(), 201, data, null);
-  }
-
-  /** 204 No Content. */
-  public static ApiResponse<?> noContent() {
-    return new ApiResponse<>(Instant.now(), 204, null, null);
   }
 }

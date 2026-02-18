@@ -3,6 +3,7 @@ package com.capitec.onboarding.infrastructure.config;
 import com.capitec.onboarding.application.port.out.SecretsClient;
 import com.capitec.onboarding.infrastructure.adapter.aws.AwsSecretsManagerAdapter;
 import java.net.URI;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -25,7 +26,7 @@ public class AwsConfig {
    * @param awsProperties AWS configuration (region + optional endpoint override)
    * @return configured {@link SecretsManagerClient}
    */
-  @Bean
+  @Bean(destroyMethod = "close")
   SecretsManagerClient secretsManagerClient(final AwsProperties awsProperties) {
     var builder = SecretsManagerClient.builder().region(Region.of(awsProperties.region()));
 
@@ -43,6 +44,7 @@ public class AwsConfig {
    * @return {@link SecretsClient} port implementation
    */
   @Bean
+  @ConditionalOnMissingBean(SecretsClient.class)
   SecretsClient secretsClient(final SecretsManagerClient secretsManagerClient) {
     return new AwsSecretsManagerAdapter(secretsManagerClient);
   }
