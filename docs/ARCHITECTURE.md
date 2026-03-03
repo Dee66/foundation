@@ -277,7 +277,7 @@ These decisions are documented as Architecture Decision Records and remain open 
 | ADR-001 | Single-module vs multi-module Maven | Domain complexity, depends on requirements |
 | ADR-003 | Anemic vs rich domain model | Business rule complexity |
 | ADR-004 | REST-only vs event-driven architecture | Async use case identification |
-| ADR-005 | Authentication (JWT / IDP / hybrid) | Acmebank identity provider landscape |
+| ADR-005 | Authentication (JWT / IDP / hybrid) | AcmeBank identity provider landscape |
 
 ADR-002 (error handling) is the only decided ADR: sealed exception hierarchy with `ApiExceptionHandler`. The decision is documented with trade-offs and rationale.
 

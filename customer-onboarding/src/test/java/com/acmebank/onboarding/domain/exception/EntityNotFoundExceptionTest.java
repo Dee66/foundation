@@ -67,5 +67,4 @@ class EntityNotFoundExceptionTest {
       assertThat(ex).isInstanceOf(RuntimeException.class);
     }
   }
-
 }

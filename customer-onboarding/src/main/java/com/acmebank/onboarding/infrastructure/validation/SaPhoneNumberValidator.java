@@ -23,8 +23,7 @@ import java.util.regex.Pattern;
 public class SaPhoneNumberValidator implements ConstraintValidator<SaPhoneNumber, String> {
 
   // First subscriber digit must be 1-9: rejects 00x numbers (international prefix, not valid SA).
-  private static final Pattern PHONE_NUMBER_PATTERN =
-      Pattern.compile("^(\\+27|0)[1-9][0-9]{8}$");
+  private static final Pattern PHONE_NUMBER_PATTERN = Pattern.compile("^(\\+27|0)[1-9][0-9]{8}$");
 
   @Override
   public boolean isValid(String value, ConstraintValidatorContext context) {

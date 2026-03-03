@@ -41,8 +41,7 @@ public interface NotificationService {
       String body) {
     /** Copies templateVariables to prevent caller modification. */
     public Notification {
-      templateVariables =
-          templateVariables != null ? Map.copyOf(templateVariables) : Map.of();
+      templateVariables = templateVariables != null ? Map.copyOf(templateVariables) : Map.of();
     }
 
     /** Simple notification with pre-rendered body (no template). */

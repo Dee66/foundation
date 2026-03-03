@@ -1,8 +1,8 @@
 package com.acmebank.onboarding.application.port.out;
 
-import java.time.Instant;
-
 import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -55,6 +55,5 @@ class IdempotencyStoreTest {
         assertThat(record.createdAt()).isBeforeOrEqualTo(after);
       }
     }
-
   }
 }

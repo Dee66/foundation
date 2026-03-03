@@ -1,9 +1,13 @@
 package com.acmebank.onboarding.infrastructure.web.exception;
 
+import com.acmebank.onboarding.domain.exception.DomainException;
+import com.acmebank.onboarding.domain.exception.EntityNotFoundException;
+import com.acmebank.onboarding.infrastructure.web.CorrelationIdFilter;
+import com.acmebank.onboarding.infrastructure.web.ErrorResponse;
+import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -21,13 +25,6 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
-
-import com.acmebank.onboarding.domain.exception.DomainException;
-import com.acmebank.onboarding.domain.exception.EntityNotFoundException;
-import com.acmebank.onboarding.infrastructure.web.CorrelationIdFilter;
-import com.acmebank.onboarding.infrastructure.web.ErrorResponse;
-
-import jakarta.validation.ConstraintViolationException;
 
 /**
  * Translates exceptions into standardized ErrorResponse payloads.
@@ -165,9 +162,11 @@ public class ApiExceptionHandler {
   public ResponseEntity<ErrorResponse> handleIllegalArgument(
       IllegalArgumentException ex, WebRequest request) {
 
-    // Log the internal message (may contain implementation detail) but return a safe generic string.
+    // Log the internal message (may contain implementation detail) but return a safe generic
+    // string.
     log.warn("Illegal argument on {}: {}", extractPath(request), ex.getMessage());
-    return respond(HttpStatus.BAD_REQUEST, "Invalid Argument", "Request contains an invalid value", request);
+    return respond(
+        HttpStatus.BAD_REQUEST, "Invalid Argument", "Request contains an invalid value", request);
   }
 
   @ExceptionHandler(DomainException.class)

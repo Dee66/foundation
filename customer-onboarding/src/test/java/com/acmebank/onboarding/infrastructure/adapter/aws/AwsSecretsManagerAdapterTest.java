@@ -230,7 +230,10 @@ class AwsSecretsManagerAdapterTest {
     void loadBootstrapSecrets_preLoadsConfiguredSecrets() {
       AwsSecretsManagerAdapter bootstrapAdapter =
           new AwsSecretsManagerAdapter(
-              secretsManagerClient, Duration.ofMinutes(10), List.of(SECRET_NAME), Clock.systemUTC());
+              secretsManagerClient,
+              Duration.ofMinutes(10),
+              List.of(SECRET_NAME),
+              Clock.systemUTC());
 
       when(secretsManagerClient.getSecretValue(any(GetSecretValueRequest.class)))
           .thenReturn(GetSecretValueResponse.builder().secretString(SECRET_VALUE).build());

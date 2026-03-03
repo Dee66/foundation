@@ -40,13 +40,13 @@ class OpenApiConfigTest {
     @Test
     @DisplayName("sets concise description")
     void customerOnboardingOpenApi_hasDescription() {
-      assertThat(openApi.getInfo().getDescription()).isNotBlank().contains("Acmebank");
+      assertThat(openApi.getInfo().getDescription()).isNotBlank().contains("AcmeBank");
     }
 
     @Test
     @DisplayName("sets contact information")
     void customerOnboardingOpenApi_setsContact() {
-      assertThat(openApi.getInfo().getContact().getName()).isEqualTo("Acmebank Engineering");
+      assertThat(openApi.getInfo().getContact().getName()).isEqualTo("AcmeBank Engineering");
       assertThat(openApi.getInfo().getContact().getEmail()).isNotBlank();
     }
 

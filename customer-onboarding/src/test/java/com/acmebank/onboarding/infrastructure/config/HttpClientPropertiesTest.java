@@ -58,5 +58,4 @@ class HttpClientPropertiesTest {
       assertThat(violations).hasSize(2);
     }
   }
-
 }

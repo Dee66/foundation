@@ -115,5 +115,4 @@ class HttpClientConfigTest {
       assertThat(response).isSameAs(expectedResponse);
     }
   }
-
 }

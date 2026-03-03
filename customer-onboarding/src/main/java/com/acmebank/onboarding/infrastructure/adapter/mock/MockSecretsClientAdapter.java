@@ -10,8 +10,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * In-memory {@link SecretsClient} for the dev profile. Pre-loads one default secret
- * ({@code db-credentials}). No real AWS calls.
+ * In-memory {@link SecretsClient} for the dev profile. Pre-loads one default secret ({@code
+ * db-credentials}). No real AWS calls.
  */
 @Component
 @Profile("dev")
@@ -24,9 +24,8 @@ public class MockSecretsClientAdapter implements SecretsClient {
   /**
    * Pre-loads default development secrets.
    *
-   * <p>The placeholder value is intentionally invalid — it must never be used in production.
-   * Real credentials are provided by AWS Secrets Manager when the {@code aws.region} property is
-   * set.
+   * <p>The placeholder value is intentionally invalid — it must never be used in production. Real
+   * credentials are provided by AWS Secrets Manager when the {@code aws.region} property is set.
    */
   public MockSecretsClientAdapter() {
     store.put("dev/customer-onboarding/db-password", "MOCK-NOT-FOR-PRODUCTION");

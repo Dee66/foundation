@@ -135,5 +135,4 @@ class AuthenticationContextTest {
       assertThat(ctx.hasPermission("document:upload")).isFalse();
     }
   }
-
 }

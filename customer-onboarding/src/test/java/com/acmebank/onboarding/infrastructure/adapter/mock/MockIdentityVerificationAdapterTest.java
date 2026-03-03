@@ -2,7 +2,6 @@ package com.acmebank.onboarding.infrastructure.adapter.mock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.acmebank.onboarding.application.port.out.IdentityVerification.HealthStatus;
 import com.acmebank.onboarding.application.port.out.IdentityVerification.VerificationResult;
 import com.acmebank.onboarding.application.port.out.IdentityVerification.VerificationStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -100,5 +99,4 @@ class MockIdentityVerificationAdapterTest {
     assertThat(result.verified()).isTrue();
     assertThat(result.status()).isEqualTo(VerificationStatus.VERIFIED);
   }
-
 }

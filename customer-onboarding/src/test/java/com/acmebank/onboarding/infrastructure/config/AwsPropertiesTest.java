@@ -83,5 +83,4 @@ class AwsPropertiesTest {
       assertThat(violations).isEmpty();
     }
   }
-
 }

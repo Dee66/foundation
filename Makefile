@@ -1,5 +1,5 @@
 # ============================================================================
-# Makefile: Acmebank Customer Onboarding
+# Makefile: AcmeBank Customer Onboarding
 # ============================================================================
 # Common commands for development. Run `make help` for available targets.
 # ============================================================================

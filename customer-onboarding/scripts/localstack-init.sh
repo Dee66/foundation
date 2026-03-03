@@ -1,6 +1,6 @@
 #!/bin/bash
 # ===========================================================================
-# Localstack Initialization Script: Acmebank Customer Onboarding
+# Localstack Initialization Script: AcmeBank Customer Onboarding
 # ===========================================================================
 # Runs when Localstack becomes ready (via /etc/localstack/init/ready.d/).
 # Creates AWS resources for local development.

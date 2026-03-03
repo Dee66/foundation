@@ -3,7 +3,7 @@
 **Date:** 2026-02-12  
 **Audience:** Development team, architects, product owner  
 **Status:** Research only; no implementation decisions until ADR review  
-**Sources:** AWS documentation, POPIA Act, FIC (Financial Intelligence Centre), Acmebank public website, ISO standards references, AWS sample repositories
+**Sources:** AWS documentation, POPIA Act, FIC (Financial Intelligence Centre), AcmeBank public website, ISO standards references, AWS sample repositories
 
 ---
 
@@ -27,7 +27,7 @@
 
 ## 1. Executive Summary
 
-Modern banking onboarding combines **document verification** (ID document OCR), **biometric verification** (facial comparison), and **liveness detection** (anti-spoofing) into a single digital flow called **eKYC** (electronic Know Your Customer). For a South African bank like Acmebank, this must comply with **FICA** (Financial Intelligence Centre Act) for identity verification and **POPIA** (Protection of Personal Information Act) for biometric data handling.
+Modern banking onboarding combines **document verification** (ID document OCR), **biometric verification** (facial comparison), and **liveness detection** (anti-spoofing) into a single digital flow called **eKYC** (electronic Know Your Customer). For a South African bank like AcmeBank, this must comply with **FICA** (Financial Intelligence Centre Act) for identity verification and **POPIA** (Protection of Personal Information Act) for biometric data handling.
 
 ### Key Findings
 
@@ -428,7 +428,7 @@ AWS Rekognition Face Liveness detects:
 
 2. **React Native for mobile:** shared React knowledge, code reuse potential
 3. **Amplify React sample app exists:** [rekognition-identity-verification](https://github.com/aws-samples/rekognition-identity-verification) uses React frontend
-4. **Acmebank's existing app** is mobile-first; React Native gives native performance
+4. **AcmeBank's existing app** is mobile-first; React Native gives native performance
 
 ### 6.3 Mobile Framework Comparison
 
@@ -548,7 +548,7 @@ This means:
 | --- | ------------ | --------------- |
 | 1 | Obtain explicit consent before capturing biometric data | Consent screen with clear explanation, checkbox, timestamp |
 | 2 | Explain purpose of biometric collection | "To verify your identity for account opening" |
-| 3 | Explain who will process the data | "Acmebank Bank and our identity verification service provider (AWS)" |
+| 3 | Explain who will process the data | "AcmeBank Bank and our identity verification service provider (AWS)" |
 | 4 | Allow withdrawal of consent | Provide mechanism to cancel and delete data |
 | 5 | Store biometric data in South Africa or adequate jurisdiction | Use AWS af-south-1 (Cape Town) region |
 | 6 | Encrypt biometric data at rest | S3 server-side encryption (AES-256 or KMS) |
@@ -796,7 +796,7 @@ Before biometric capture, present:
 │  • Delete your photos after verification                  │
 │                                                           │
 │  Your biometric data will be:                             │
-│  • Processed by Acmebank Bank                              │
+│  • Processed by AcmeBank Bank                              │
 │  • Processed by Amazon Web Services (our technology       │
 │    provider) in [region]                                  │
 │  • Encrypted during transfer and processing               │
@@ -924,7 +924,7 @@ This maps cleanly to:
 | 6 | What is the liveness confidence threshold? (90%? configurable?) | Business decision | User friction vs security |
 | 7 | How many retries before fallback to branch? | Business decision | UX |
 | 8 | Should we store face embeddings for duplicate detection? | POPIA + FICA | Fraud prevention vs privacy |
-| 9 | Do we need React frontend, or will Acmebank use their existing mobile app? | Product decision | Build vs integrate |
+| 9 | Do we need React frontend, or will AcmeBank use their existing mobile app? | Product decision | Build vs integrate |
 | 10 | What is the data retention period for audit images? | Legal + FICA | Storage cost + compliance |
 
 ### Recommendation
@@ -932,7 +932,7 @@ This maps cleanly to:
 Before implementing any biometric functionality:
 
 1. **ADR-006: Biometric Data Residency:** Resolve the af-south-1 gap for Face Liveness
-2. **ADR-007: Frontend Technology:** React (Amplify) vs custom integration vs existing Acmebank app
+2. **ADR-007: Frontend Technology:** React (Amplify) vs custom integration vs existing AcmeBank app
 3. **ADR-008: DHA Verification Provider:** XDS vs Experian vs TransUnion
 4. Get **product owner sign-off** on thresholds and retry policies
 5. Conduct **Data Protection Impact Assessment** (POPIA requirement before processing special personal information)
@@ -1036,4 +1036,4 @@ These are managed by the AWS BOM (`software.amazon.awssdk:bom`) which should alr
 6. [POPIA Summary (Michalsons)](https://www.michalsons.com/focus-areas/privacy-and-data-protection/protection-of-personal-information-act-popia), plain language summary
 7. [Financial Intelligence Centre](https://www.fic.gov.za/), FICA regulatory body
 8. [ISO/IEC 30107-3](https://www.iso.org/standard/67381.html), biometric presentation attack detection
-9. [Acmebank Bank](https://www.acmebankbank.co.za/), current digital banking offerings
+9. [AcmeBank Bank](https://www.acmebankbank.co.za/), current digital banking offerings

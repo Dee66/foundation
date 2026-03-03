@@ -1,15 +1,12 @@
 package com.acmebank.onboarding.infrastructure.logging;
 
+import com.acmebank.onboarding.infrastructure.security.SecurityContextHolder;
 import java.time.Clock;
-
+import net.logstash.logback.argument.StructuredArguments;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
-
-import com.acmebank.onboarding.infrastructure.security.SecurityContextHolder;
-
-import net.logstash.logback.argument.StructuredArguments;
 
 /**
  * Writes structured audit entries to the {@code AUDIT} logger.
@@ -32,7 +29,9 @@ public class AuditLogger {
     this(Clock.systemUTC());
   }
 
-  /** @param clock clock for timestamp resolution */
+  /**
+   * @param clock clock for timestamp resolution
+   */
   public AuditLogger(Clock clock) {
     this.clock = clock;
   }
@@ -53,8 +52,7 @@ public class AuditLogger {
     String correlationId = MDC.get("correlationId");
 
     AuditEvent event =
-        AuditEvent.failure(
-            correlationId, userId, action, resourceType, resourceId, reason, clock);
+        AuditEvent.failure(correlationId, userId, action, resourceType, resourceId, reason, clock);
     audit.warn("Audit event", StructuredArguments.fields(event));
   }
 

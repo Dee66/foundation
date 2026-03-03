@@ -1,10 +1,5 @@
 package com.acmebank.onboarding.infrastructure.config;
 
-import java.util.List;
-
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
@@ -12,6 +7,9 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
+import java.util.List;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 /**
  * OpenAPI 3.0 metadata, security scheme placeholder, and server definitions.
@@ -30,9 +28,9 @@ public class OpenApiConfig {
   private Info apiInfo() {
     return new Info()
         .title("Customer Onboarding API")
-        .description("Acmebank Bank customer onboarding service.")
+        .description("AcmeBank Bank customer onboarding service.")
         .version("0.1.0-SNAPSHOT")
-        .contact(new Contact().name("Acmebank Engineering").email("engineering@acmebankbank.co.za"))
+        .contact(new Contact().name("AcmeBank Engineering").email("engineering@acmebankbank.co.za"))
         .license(new License().name("Proprietary").url("https://www.acmebankbank.co.za"));
   }
 

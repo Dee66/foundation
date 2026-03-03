@@ -1,14 +1,12 @@
 package com.acmebank.onboarding.infrastructure.adapter.mock;
 
+import com.acmebank.onboarding.application.port.out.NotificationService;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
-
-import com.acmebank.onboarding.application.port.out.NotificationService;
 
 /**
  * Dev-profile stub for {@link NotificationService}. Logs email/SMS to console instead of sending.

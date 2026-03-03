@@ -7,7 +7,7 @@
 
 ## The Business Problem
 
-Acmebank needs to onboard new customers digitally. That means identity verification against the Department of Home Affairs, biometric liveness detection, document capture and virus scanning, notification delivery, and a complete audit trail -- all under FICA obligations and POPIA data residency rules.
+AcmeBank needs to onboard new customers digitally. That means identity verification against the Department of Home Affairs, biometric liveness detection, document capture and virus scanning, notification delivery, and a complete audit trail -- all under FICA obligations and POPIA data residency rules.
 
 Building this as a team of four developers introduces a common failure pattern: the team starts writing registration logic on day one, ships a prototype in three weeks, then spends the next six months retrofitting security headers, fixing PII leaks in production logs, standardising error responses across 30 endpoints, and explaining to auditors why there is no correlation between a customer complaint and the server logs from that day.
 

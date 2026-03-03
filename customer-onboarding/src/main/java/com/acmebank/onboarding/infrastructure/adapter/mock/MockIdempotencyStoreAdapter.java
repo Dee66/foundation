@@ -1,16 +1,14 @@
 package com.acmebank.onboarding.infrastructure.adapter.mock;
 
+import com.acmebank.onboarding.application.port.out.IdempotencyStore;
+import com.acmebank.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
-
-import com.acmebank.onboarding.application.port.out.IdempotencyStore;
-import com.acmebank.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
 
 /**
  * In-memory {@link IdempotencyStore} for the dev profile. Uses a ConcurrentHashMap; not suitable

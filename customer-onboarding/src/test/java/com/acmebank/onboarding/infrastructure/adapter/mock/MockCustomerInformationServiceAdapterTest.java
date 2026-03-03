@@ -3,7 +3,6 @@ package com.acmebank.onboarding.infrastructure.adapter.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.acmebank.onboarding.application.port.out.CustomerInformationService.CustomerReference;
-import com.acmebank.onboarding.application.port.out.CustomerInformationService.HealthStatus;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -44,5 +43,4 @@ class MockCustomerInformationServiceAdapterTest {
 
     assertThat(result).isEmpty();
   }
-
 }

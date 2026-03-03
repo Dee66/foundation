@@ -1,10 +1,8 @@
 package com.acmebank.onboarding.infrastructure.web;
 
-import java.util.List;
-
-import org.springframework.data.domain.Page;
-
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.util.List;
+import org.springframework.data.domain.Page;
 
 /**
  * Generic paginated response wrapper for list endpoints.
@@ -96,14 +94,7 @@ public record PagedResponse<T>(
     int totalPages = size > 0 ? (int) Math.ceil((double) totalElements / size) : 0;
     boolean isFirst = page == 0;
     boolean isLast = page >= totalPages - 1;
-    return new PagedResponse<>(
-        content,
-        page,
-        size,
-        totalElements,
-        totalPages,
-        isFirst,
-        isLast);
+    return new PagedResponse<>(content, page, size, totalElements, totalPages, isFirst, isLast);
   }
 
   /** Empty page with the given page size. */

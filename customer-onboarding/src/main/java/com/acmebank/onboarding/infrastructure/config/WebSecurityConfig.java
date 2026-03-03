@@ -152,19 +152,13 @@ public class WebSecurityConfig {
     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 
     String correlationId =
-        MDC.get(com.acmebank.onboarding.infrastructure.web.CorrelationIdFilter.CORRELATION_ID_MDC_KEY);
+        MDC.get(
+            com.acmebank.onboarding.infrastructure.web.CorrelationIdFilter.CORRELATION_ID_MDC_KEY);
     if (correlationId == null) {
       correlationId = java.util.UUID.randomUUID().toString();
     }
     ErrorResponse errorResponse =
-        new ErrorResponse(
-            Instant.now(),
-            status,
-            error,
-            message,
-            path,
-            correlationId,
-            List.of());
+        new ErrorResponse(Instant.now(), status, error, message, path, correlationId, List.of());
 
     // writeValueAsString + explicit flush guarantees bytes are committed before the container
     // closes the response after the security filter chain exits.

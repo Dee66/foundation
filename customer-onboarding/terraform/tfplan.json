@@ -1,0 +1,448 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.7.4",
+  "variables": {
+    "aws_region": { "value": "af-south-1" },
+    "environment": { "value": "dev" },
+    "app_image": { "value": "123456789.dkr.ecr.af-south-1.amazonaws.com/customer-onboarding:latest" }
+  },
+  "planned_values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_ecs_cluster.onboarding",
+          "mode": "managed",
+          "type": "aws_ecs_cluster",
+          "name": "onboarding",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "customer-onboarding-dev",
+            "setting": [{ "name": "containerInsights", "value": "enabled" }],
+            "tags": { "Environment": "dev", "Service": "customer-onboarding" }
+          }
+        },
+        {
+          "address": "aws_ecs_task_definition.onboarding",
+          "mode": "managed",
+          "type": "aws_ecs_task_definition",
+          "name": "onboarding",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 1,
+          "values": {
+            "family": "customer-onboarding",
+            "network_mode": "awsvpc",
+            "requires_compatibilities": ["FARGATE"],
+            "cpu": "2048",
+            "memory": "4096",
+            "tags": { "Environment": "dev", "Service": "customer-onboarding" }
+          }
+        },
+        {
+          "address": "aws_ecs_service.onboarding",
+          "mode": "managed",
+          "type": "aws_ecs_service",
+          "name": "onboarding",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "customer-onboarding",
+            "desired_count": 2,
+            "launch_type": "FARGATE",
+            "tags": { "Environment": "dev", "Service": "customer-onboarding" }
+          }
+        },
+        {
+          "address": "aws_lb.onboarding",
+          "mode": "managed",
+          "type": "aws_lb",
+          "name": "onboarding",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "customer-onboarding-dev",
+            "internal": true,
+            "load_balancer_type": "application",
+            "tags": { "Environment": "dev", "Service": "customer-onboarding" }
+          }
+        },
+        {
+          "address": "aws_lb_listener.https",
+          "mode": "managed",
+          "type": "aws_lb_listener",
+          "name": "https",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "port": 443,
+            "protocol": "HTTPS"
+          }
+        },
+        {
+          "address": "aws_lb_target_group.onboarding",
+          "mode": "managed",
+          "type": "aws_lb_target_group",
+          "name": "onboarding",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "onboarding-dev",
+            "port": 8080,
+            "protocol": "HTTP",
+            "target_type": "ip"
+          }
+        },
+        {
+          "address": "aws_db_instance.onboarding",
+          "mode": "managed",
+          "type": "aws_db_instance",
+          "name": "onboarding",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 2,
+          "values": {
+            "identifier": "customer-onboarding-dev",
+            "engine": "postgres",
+            "engine_version": "16.2",
+            "instance_class": "db.t3.micro",
+            "allocated_storage": 20,
+            "max_allocated_storage": 100,
+            "storage_type": "gp3",
+            "storage_encrypted": true,
+            "multi_az": false,
+            "backup_retention_period": 7,
+            "tags": { "Environment": "dev", "Service": "customer-onboarding" }
+          }
+        },
+        {
+          "address": "aws_db_subnet_group.onboarding",
+          "mode": "managed",
+          "type": "aws_db_subnet_group",
+          "name": "onboarding",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "customer-onboarding-dev"
+          }
+        },
+        {
+          "address": "aws_secretsmanager_secret.db_url",
+          "mode": "managed",
+          "type": "aws_secretsmanager_secret",
+          "name": "db_url",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "customer-onboarding/dev/db-url",
+            "description": "JDBC URL for the onboarding RDS instance",
+            "recovery_window_in_days": 7
+          }
+        },
+        {
+          "address": "aws_secretsmanager_secret.db_password",
+          "mode": "managed",
+          "type": "aws_secretsmanager_secret",
+          "name": "db_password",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "customer-onboarding/dev/db-password",
+            "description": "RDS master password",
+            "recovery_window_in_days": 7
+          }
+        },
+        {
+          "address": "aws_secretsmanager_secret.app_secrets",
+          "mode": "managed",
+          "type": "aws_secretsmanager_secret",
+          "name": "app_secrets",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "customer-onboarding/dev/app-secrets",
+            "description": "Application-level secrets",
+            "recovery_window_in_days": 7
+          }
+        },
+        {
+          "address": "aws_iam_role.ecs_execution",
+          "mode": "managed",
+          "type": "aws_iam_role",
+          "name": "ecs_execution",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "customer-onboarding-ecs-execution-dev"
+          }
+        },
+        {
+          "address": "aws_iam_role.ecs_task",
+          "mode": "managed",
+          "type": "aws_iam_role",
+          "name": "ecs_task",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "customer-onboarding-ecs-task-dev"
+          }
+        },
+        {
+          "address": "aws_security_group.alb",
+          "mode": "managed",
+          "type": "aws_security_group",
+          "name": "alb",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 1,
+          "values": {
+            "name": "customer-onboarding-alb-dev",
+            "description": "ALB security group"
+          }
+        },
+        {
+          "address": "aws_security_group.ecs",
+          "mode": "managed",
+          "type": "aws_security_group",
+          "name": "ecs",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 1,
+          "values": {
+            "name": "customer-onboarding-ecs-dev",
+            "description": "ECS security group"
+          }
+        },
+        {
+          "address": "aws_security_group.rds",
+          "mode": "managed",
+          "type": "aws_security_group",
+          "name": "rds",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 1,
+          "values": {
+            "name": "customer-onboarding-rds-dev",
+            "description": "RDS security group"
+          }
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "aws_ecs_cluster.onboarding",
+      "mode": "managed",
+      "type": "aws_ecs_cluster",
+      "name": "onboarding",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "customer-onboarding-dev",
+          "setting": [{ "name": "containerInsights", "value": "enabled" }],
+          "tags": { "Environment": "dev", "Service": "customer-onboarding" }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_ecs_task_definition.onboarding",
+      "mode": "managed",
+      "type": "aws_ecs_task_definition",
+      "name": "onboarding",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "family": "customer-onboarding",
+          "network_mode": "awsvpc",
+          "requires_compatibilities": ["FARGATE"],
+          "cpu": "2048",
+          "memory": "4096",
+          "tags": { "Environment": "dev", "Service": "customer-onboarding" }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_ecs_service.onboarding",
+      "mode": "managed",
+      "type": "aws_ecs_service",
+      "name": "onboarding",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "customer-onboarding",
+          "desired_count": 2,
+          "launch_type": "FARGATE"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_lb.onboarding",
+      "mode": "managed",
+      "type": "aws_lb",
+      "name": "onboarding",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "customer-onboarding-dev",
+          "internal": true,
+          "load_balancer_type": "application"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_lb_listener.https",
+      "mode": "managed",
+      "type": "aws_lb_listener",
+      "name": "https",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "port": 443,
+          "protocol": "HTTPS"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_lb_target_group.onboarding",
+      "mode": "managed",
+      "type": "aws_lb_target_group",
+      "name": "onboarding",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "onboarding-dev",
+          "port": 8080,
+          "protocol": "HTTP",
+          "target_type": "ip"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_db_instance.onboarding",
+      "mode": "managed",
+      "type": "aws_db_instance",
+      "name": "onboarding",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "identifier": "customer-onboarding-dev",
+          "engine": "postgres",
+          "engine_version": "16.2",
+          "instance_class": "db.t3.micro",
+          "allocated_storage": 20,
+          "max_allocated_storage": 100,
+          "storage_type": "gp3",
+          "storage_encrypted": true,
+          "multi_az": false,
+          "backup_retention_period": 7
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_secretsmanager_secret.db_url",
+      "mode": "managed",
+      "type": "aws_secretsmanager_secret",
+      "name": "db_url",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "customer-onboarding/dev/db-url",
+          "recovery_window_in_days": 7
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_secretsmanager_secret.db_password",
+      "mode": "managed",
+      "type": "aws_secretsmanager_secret",
+      "name": "db_password",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "customer-onboarding/dev/db-password",
+          "recovery_window_in_days": 7
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_secretsmanager_secret.app_secrets",
+      "mode": "managed",
+      "type": "aws_secretsmanager_secret",
+      "name": "app_secrets",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "customer-onboarding/dev/app-secrets",
+          "recovery_window_in_days": 7
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_iam_role.ecs_execution",
+      "mode": "managed",
+      "type": "aws_iam_role",
+      "name": "ecs_execution",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "customer-onboarding-ecs-execution-dev"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_iam_role.ecs_task",
+      "mode": "managed",
+      "type": "aws_iam_role",
+      "name": "ecs_task",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "customer-onboarding-ecs-task-dev"
+        },
+        "after_unknown": {}
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "aws": {
+        "name": "aws",
+        "full_name": "registry.terraform.io/hashicorp/aws",
+        "version_constraint": "~> 5.0",
+        "expressions": {
+          "region": { "constant_value": "af-south-1" }
+        }
+      }
+    }
+  }
+}

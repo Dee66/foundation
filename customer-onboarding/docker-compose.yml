@@ -1,5 +1,5 @@
 # ===========================================================================
-# Docker Compose: Acmebank Customer Onboarding (Local Dev)
+# Docker Compose: AcmeBank Customer Onboarding (Local Dev)
 # ===========================================================================
 # Usage:
 #   docker compose up -d          Start PostgreSQL + LocalStack

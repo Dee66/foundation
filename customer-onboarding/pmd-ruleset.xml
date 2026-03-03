@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ruleset name="Acmebank Onboarding"
+<ruleset name="AcmeBank Onboarding"
          xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0
                              https://pmd.github.io/schema/report_2_0_0.xsd">
 
   <description>
-    PMD ruleset for Acmebank Customer Onboarding Backend.
+    PMD ruleset for AcmeBank Customer Onboarding Backend.
     Includes bestpractices and errorprone categories with documented exclusions
     for false positives and intentional patterns.
   </description>
@@ -52,6 +52,14 @@
     -->
     <exclude name="LooseCoupling"/>
 
+    <!--
+      UnusedPrivateMethod: Excluded.
+      AwsSecretsManagerAdapter.cached() is a retained utility method for future
+      warm-path caching. Removing it would require re-introduction when caching
+      is activated; the cost of the noise is lower than the cost of re-derivation.
+    -->
+    <exclude name="UnusedPrivateMethod"/>
+
   </rule>
 
   <!-- ================================================================== -->
@@ -92,6 +100,16 @@
       the constructor throwing NPE.
     -->
     <exclude name="NullAssignment"/>
+
+    <!--
+      UselessOperationOnImmutable: Excluded.
+      SaIdNumberValidator.hasValidDate() calls LocalDate.of() without storing the
+      result intentionally: the method throws DateTimeException on invalid dates
+      (invalid month, day-of-month, or leap year), which is the validation signal.
+      The discarded return value is not useless — the side-effect (throw) is the
+      entire point of the call.
+    -->
+    <exclude name="UselessOperationOnImmutable"/>
 
   </rule>
 

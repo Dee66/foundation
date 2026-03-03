@@ -1,11 +1,11 @@
 # =============================================================================
-# Gitleaks Configuration: Acmebank Customer Onboarding
+# Gitleaks Configuration: AcmeBank Customer Onboarding
 # =============================================================================
 # Custom rules and allowlists for secret detection.
 # See: https://github.com/gitleaks/gitleaks#configuration
 # =============================================================================
 
-title = "Acmebank Customer Onboarding - Gitleaks Config"
+title = "AcmeBank Customer Onboarding - Gitleaks Config"
 
 # Extend the default gitleaks rules
 [extend]

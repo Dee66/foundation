@@ -42,6 +42,5 @@ class VirusScannerTest {
         assertThat(result.scannerName()).isEqualTo("GuardDuty");
       }
     }
-
   }
 }

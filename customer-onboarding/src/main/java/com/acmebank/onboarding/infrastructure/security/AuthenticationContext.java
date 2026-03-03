@@ -4,8 +4,8 @@ import java.time.Instant;
 import java.util.Set;
 
 /**
- * Authentication context passed through the request lifecycle. Token-populated after ADR-005;
- * until then, {@link SecurityContextHolder} provides {@link #ANONYMOUS}.
+ * Authentication context passed through the request lifecycle. Token-populated after ADR-005; until
+ * then, {@link SecurityContextHolder} provides {@link #ANONYMOUS}.
  *
  * @param userId unique user identifier (from IDP or JWT sub claim)
  * @param displayName human-readable name (for logging, NOT for authz decisions)
@@ -52,9 +52,9 @@ public record AuthenticationContext(
   /**
    * Returns {@code true} if this context represents an authenticated user.
    *
-   * <p>Uses reference equality against the {@link #ANONYMOUS} constant — safe because
-   * {@code ANONYMOUS} is the single shared constant instance and records are value-based.
-   * This avoids a magic-string comparison that could silently drift from {@code ANONYMOUS.userId}.
+   * <p>Uses reference equality against the {@link #ANONYMOUS} constant — safe because {@code
+   * ANONYMOUS} is the single shared constant instance and records are value-based. This avoids a
+   * magic-string comparison that could silently drift from {@code ANONYMOUS.userId}.
    */
   public boolean isAuthenticated() {
     return this != ANONYMOUS;

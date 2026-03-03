@@ -1,6 +1,6 @@
-﻿# Mental Model: Acmebank Customer Onboarding Backend
+﻿# Mental Model: AcmeBank Customer Onboarding Backend
 
-**Last verified against codebase:** 2026-02-18 (Round 37)
+**Last verified against codebase:** 2026-03-03 (Round 38 — full source scan)
 
 ## What This Is
 
@@ -693,25 +693,30 @@ Deep review of all 50 production Java files. 30 findings evaluated, 12 implement
 **Net effect**: 63 production files (+1 SecurityContextClearFilter), 55 test files (+1 SecurityContextClearFilterTest), 499 -> **509 tests** (+10), 0 failures, 1 skipped, BUILD SUCCESS.
 ## Package Structure
 
+Production source root: `com.acmebank.onboarding` (filesystem: `src/main/java/com/acmebank/onboarding/`)
+
 ```text
 com.acmebank.onboarding
 ├── application/
 │   └── port/
-│       ├── in/                   # Inbound port interfaces (empty, awaiting requirements)
-│       └── out/                  # 7 outbound port interfaces + SecretsClient
+│       ├── in/                   # Inbound port interfaces (empty -- awaiting Day 1 requirements)
+│       └── out/                  # 7 outbound port interfaces + SecretsClient (8 total)
 ├── domain/
-│   ├── exception/                # DomainException + EntityNotFoundException
-│   └── model/                    # BaseEntity, SoftDeletable
+│   ├── exception/                # DomainException (sealed abstract) + EntityNotFoundException (final)
+│   └── model/                    # BaseEntity (@MappedSuperclass, UUID PK) + SoftDeletable (interface)
 └── infrastructure/
     ├── adapter/
-    │   ├── aws/                  # AwsSecretsManagerAdapter (real, conditional)
-    │   └── mock/                 # 7 dev-profile mock adapters
-    ├── config/                   # 10 Spring config classes
-    ├── logging/                  # AuditEvent, AuditLogger, PiiMaskingConverter
-    ├── security/                 # AuthenticationContext, SecurityContextHolder
-    ├── validation/               # 2 SA-specific validators (@SaIdNumber, @SaPhoneNumber)
-    └── web/                      # Filters, ApiResponse, PagedResponse, ApiVersion, ErrorResponse
-        └── exception/            # ApiExceptionHandler
+    │   ├── aws/                  # AwsSecretsManagerAdapter (@ConditionalOnProperty("aws.region"))
+    │   └── mock/                 # 8 @Profile("dev") mock adapters (one per port)
+    ├── config/                   # 9 @Configuration classes (AwsConfig, CorsProperties, HttpClientConfig,
+    │                             #   HttpClientProperties, JpaAuditingConfig, OpenApiConfig,
+    │                             #   WebMvcConfig, WebSecurityConfig + AwsProperties)
+    ├── logging/                  # AuditEvent (record), AuditLogger (@Component), PiiMaskingConverter
+    ├── security/                 # AuthenticationContext (record), SecurityContextHolder (ThreadLocal util)
+    ├── validation/               # @SaIdNumber, SaIdNumberValidator, @SaPhoneNumber, SaPhoneNumberValidator
+    └── web/                      # 6 filters + ApiResponse, PagedResponse, ApiVersion,
+        │                         #   ApiVersionRequestMappingHandler, ErrorResponse
+        └── exception/            # ApiExceptionHandler (@RestControllerAdvice -- 12 exception handlers)
 ```
 
 ## File Inventory
@@ -1005,3 +1010,611 @@ Scored 170/250 across 9 categories. 4-part request: root cleanup, DDD restructur
 ## Zero-Cost Guarantee
 
 All AWS configs use @ConditionalOnProperty(name = "aws.region") -- set only in dev profile (pointing to LocalStack). Mock adapters (@Profile("dev")) handle all external calls. No Terraform, no real AWS.
+
+---
+
+## Architecture Deep Dive (Round 38 Source Scan)
+
+### How a Request Flows Through the System
+
+Every HTTP request traverses this exact filter chain in order:
+
+```
+Client
+  │
+  ▼
+[Tomcat] -- virtual thread; 2MB form limit, 25MB multipart limit
+  │
+  ▼  ORDER: HIGHEST_PRECEDENCE (-2147483648)
+[CorrelationIdFilter]
+  Accepts "X-Correlation-ID" header if matches ^[a-zA-Z0-9\-_.]{1,64}$
+  Otherwise generates UUID
+  Puts in MDC as "correlationId"
+  Echoes back in response header "X-Correlation-ID"
+  MDC.remove() in finally
+  │
+  ▼  ORDER: HIGHEST_PRECEDENCE + 2
+[RequestMetricsFilter]  (skips /actuator/ paths)
+  Records start time
+  Wraps response in ContentCachingResponseWrapper
+  After chain: records Micrometer timer "http.server.requests"
+  Tags: method, uri (UUID→{id} normalized), status, outcome
+  Clamps status=0 to 500 (Tomcat quirk on unhandled exception)
+  │
+  ▼  ORDER: HIGHEST_PRECEDENCE + 5  (only if IdempotencyStore bean exists)
+[IdempotencyFilter]  (skips GET, DELETE, HEAD, OPTIONS)
+  Reads "Idempotency-Key" header
+  If absent: pass through
+  If invalid format: 400
+  If key seen + body hash mismatch: 422
+  If key seen + cached response ready + hash matches: replay cached response
+  If key seen + still in-progress: 409
+  If new key: store as "inProgress", wrap request/response, run chain,
+              SHA-256 request body, cache response
+  Error responses are full ErrorResponse JSON (serialized via ObjectMapper)
+  │
+  ▼  ORDER: HIGHEST_PRECEDENCE + 10  (DEBUG mode only, zero overhead if disabled)
+[RequestResponseLoggingFilter]  (skips /actuator/health, /actuator/prometheus, /actuator/metrics)
+  Wraps request/response in ContentCachingWrapper (reuses existing wrapper)
+  Logs: method, URI, status, duration, body (truncated at 2048 chars)
+  Applies PiiMaskingConverter.maskPii() on bodies before logging
+  Binary payloads logged as "[binary: N bytes]"
+  │
+  ▼
+[Spring Security FilterChain]
+  STATELESS (no sessions, no CSRF)
+  Authorization:
+    /actuator/health, /actuator/health/**, /actuator/info, /actuator/prometheus → permitAll
+    /v3/api-docs/**, /swagger-ui/** → permitAll
+    Everything else → denyAll
+  CORS from CorsProperties (deny-all by default; wildcards with allowCredentials throw IllegalStateException)
+  OWASP headers: X-Content-Type-Options, X-Frame-Options:DENY, XSS-Protection:0,
+                 HSTS 1yr+subdomains, CSP (default-src 'self'; form-action 'none'; frame-ancestors 'none'),
+                 Permissions-Policy (camera=(), microphone=(), geolocation=()),
+                 Referrer-Policy: strict-origin-when-cross-origin
+  On 401/403: writes ErrorResponse JSON with correlationId (UUID fallback if MDC empty)
+  │
+  ▼
+[DispatcherServlet]
+  Routes to @RestControllerAdvice (ApiExceptionHandler) on exception
+  Currently no @RestController beans exist -- all routes return 403 (denyAll)
+  │
+  ▼  ORDER: LOWEST_PRECEDENCE (+2147483647)
+[SecurityContextClearFilter]
+  Calls SecurityContextHolder.clear() in finally
+  Prevents ThreadLocal leakage across virtual thread reuse
+```
+
+---
+
+### Outbound Port Reference
+
+All 8 ports are pure Java interfaces (zero Spring annotations -- Lambda/Step Functions compatible).
+
+#### `BiometricVerification` (face matching, liveness, face detection)
+
+```java
+VerificationResult verifyFaceMatch(byte[] selfie, byte[] idPhoto)
+  // -> VerificationResult(boolean matched, double confidence, String reason)
+
+LivenessResult detectLiveness(byte[] selfie)
+  // -> LivenessResult(boolean isLive, double confidence)
+
+FaceDetectionResult detectFaces(byte[] image)
+  // -> FaceDetectionResult(int facesDetected, String details)
+  //    NOTE: facesDetected >= 0, confidence in [0.0, 1.0] validated in compact constructors
+```
+
+#### `CustomerInformationService` (CIF lookup -- duplicate customer detection)
+
+```java
+Optional<CustomerReference> findByIdNumber(String idNumber)
+  // -> CustomerReference(String cifNumber, boolean existingCustomer)
+
+HealthStatus checkHealth()
+  // -> HealthStatus(boolean available, Instant lastChecked)
+```
+
+#### `DocumentStorage` (S3 abstraction)
+
+```java
+String upload(byte[] data, String contentType, Map<String, String> metadata)
+  // -> storage key (e.g. S3 object key)
+
+byte[] download(String storageKey)
+  // throws EntityNotFoundException if key not found
+
+void delete(String storageKey)
+  // throws EntityNotFoundException if key not found
+
+String generatePresignedUrl(String storageKey, Duration expiry)
+  // warns on missing key (mock); real adapter would throw
+```
+
+#### `IdempotencyStore` (request deduplication)
+
+```java
+boolean tryStore(IdempotencyRecord record)
+  // atomic insert; returns false if key already exists
+
+Optional<IdempotencyRecord> find(String key)
+
+void updateResponse(String key, int responseStatus, String responseBody, String requestHash)
+
+int deleteExpired(Instant olderThan)
+  // returns count deleted (used for housekeeping)
+
+// record IdempotencyRecord(key, endpoint, method, requestHash, responseStatus, responseBody, createdAt)
+// IdempotencyRecord.inProgress(key, endpoint, method, requestHash) -- static factory
+```
+
+#### `IdentityVerification` (South African DHA / national population register)
+
+```java
+VerificationResult verifyIdentity(String idNumber)
+  // -> VerificationResult(boolean verified, VerificationStatus status, String referenceNumber)
+
+HealthStatus checkProviderHealth()
+  // -> HealthStatus(boolean available, String providerName, Instant lastChecked)
+
+// enum VerificationStatus: VERIFIED, NOT_FOUND, DECEASED, PROVIDER_UNAVAILABLE, TIMEOUT, ERROR
+```
+
+#### `NotificationService` (template-based email + SMS)
+
+```java
+void sendEmail(Notification notification)
+void sendSms(Notification notification)
+
+// record Notification(recipient, subject, templateName, Map<String,String> templateVariables, body)
+// Notification.simple(recipient, subject, body)
+// Notification.fromTemplate(recipient, subject, templateName, variables)
+// templateVariables defensive-copied in compact constructor
+```
+
+#### `SecretsClient` (AWS Secrets Manager / vault)
+
+```java
+Optional<String> getSecret(String secretName)
+default String getSecretOrThrow(String secretName)  // throws IllegalStateException if absent
+default boolean secretExists(String secretName)
+// Key naming convention: {environment}/{service}/{secret-name}
+```
+
+#### `VirusScanner` (ClamAV / GuardDuty abstraction)
+
+```java
+ScanResult scan(byte[] data, String filename, String contentType)
+// -> ScanResult(boolean clean, String threatName, String scannerName)
+// ScanResult.clean(scannerName), ScanResult.infected(threatName, scannerName)
+```
+
+---
+
+### Mock Adapter Scenarios (dev profile)
+
+| Adapter | Trigger | Outcome |
+|---------|---------|---------|
+| `MockBiometricVerificationAdapter` | any input | matched=true, confidence=0.95, isLive=true, facesDetected=1 |
+| `MockCustomerInformationServiceAdapter` | ID ends `1111` | existing customer `CIF-MOCK-{prefix6}` |
+| `MockCustomerInformationServiceAdapter` | anything else | `Optional.empty()` (new customer) |
+| `MockDocumentStorageAdapter` | any upload | stores byte clone; returns `"mock-key-{UUID}"` |
+| `MockDocumentStorageAdapter` | download/delete missing key | throws `EntityNotFoundException` |
+| `MockIdempotencyStoreAdapter` | any | in-memory ConcurrentHashMap; test helpers: `size()`, `clear()` |
+| `MockIdentityVerificationAdapter` | ID last 4 = `0000` | `NOT_FOUND` |
+| `MockIdentityVerificationAdapter` | ID last 4 = `9999` | `DECEASED` |
+| `MockIdentityVerificationAdapter` | ID last 4 = `8888` | `PROVIDER_UNAVAILABLE` |
+| `MockIdentityVerificationAdapter` | ID last 4 = `7777` | `TIMEOUT` |
+| `MockIdentityVerificationAdapter` | ID last 4 = `6666` | `ERROR` |
+| `MockIdentityVerificationAdapter` | ID last 4 = `null` | `ERROR` |
+| `MockIdentityVerificationAdapter` | anything else | `VERIFIED` |
+| `MockNotificationServiceAdapter` | any | console log; `CopyOnWriteArrayList`; `getSentMessages()`, `clear()` |
+| `MockSecretsClientAdapter` | startup | pre-loads `dev/customer-onboarding/db-password = "MOCK-NOT-FOR-PRODUCTION"` + emits WARN |
+| `MockVirusScannerAdapter` | filename contains `"eicar"` (case-insensitive) | `infected("EICAR-Test-File")` |
+| `MockVirusScannerAdapter` | anything else | `clean(scannerName)` |
+
+---
+
+### Exception Handler Reference
+
+`ApiExceptionHandler` maps 12 exception types to `ErrorResponse` payloads. Never exposes stack traces.
+
+| Exception Type | HTTP Status | Notes |
+|----------------|-------------|-------|
+| `ConstraintViolationException` | 400 | Includes `fieldErrors` list |
+| `MethodArgumentNotValidException` | 400 | Includes `fieldErrors` list |
+| `HttpMessageNotReadableException` | 400 | Malformed request body |
+| `HttpRequestMethodNotSupportedException` | 405 | Wrong HTTP verb |
+| `MissingServletRequestParameterException` | 400 | Missing required param |
+| `MethodArgumentTypeMismatchException` | 400 | Type conversion failure |
+| `IllegalArgumentException` | 400 | Safe generic message to client; real message only logged |
+| `DomainException` | 400 | `error` field = `errorCode` from exception |
+| `EntityNotFoundException` | 404 | Subclass of DomainException; caught first |
+| `AccessDeniedException` | 403 | Spring Security access denied |
+| `AuthenticationException` | 401 | Spring Security auth failure |
+| `NoResourceFoundException` / `NoHandlerFoundException` | 404 | Unknown URL |
+| `Exception` (catchall) | 500 | Generic "Internal server error" |
+
+Response envelope for all errors:
+```json
+{
+  "timestamp": "2026-03-03T10:00:00Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Validation failed",
+  "path": "/api/v1/customers",
+  "correlationId": "abc-123",
+  "fieldErrors": [
+    { "field": "idNumber", "message": "Invalid SA ID number" }
+  ]
+}
+```
+
+---
+
+### Domain Model
+
+#### `DomainException` (sealed abstract class)
+
+```java
+public abstract sealed class DomainException extends RuntimeException permits EntityNotFoundException {
+  private final String errorCode;  // non-null; set in compact constructor with Objects.requireNonNull
+  public String getErrorCode() { ... }
+}
+```
+
+#### `EntityNotFoundException` (final, extends DomainException)
+
+```java
+public final class EntityNotFoundException extends DomainException {
+  private final String entityType;   // e.g. "Customer"
+  private final String identifier;  // e.g. "ID-12345"
+  // ERROR_CODE = "ENTITY_NOT_FOUND"
+  // message = "{entityType} not found: {identifier}"
+}
+```
+
+#### `BaseEntity` (abstract @MappedSuperclass)
+
+```java
+@Id @GeneratedValue(strategy = UUID)           // native PostgreSQL uuid type
+@Version Long version;                          // optimistic locking
+@CreatedDate Instant createdAt;
+@LastModifiedDate Instant updatedAt;
+@CreatedBy String createdBy;                   // from SecurityContextHolder -> JpaAuditingConfig
+@LastModifiedBy String updatedBy;
+// equals: same class + same non-null id (JPA-safe)
+// hashCode: constant per-class (safe across lifecycle states)
+```
+
+#### `SoftDeletable` (interface)
+
+```java
+Instant getDeletedAt() / void setDeletedAt(Instant)
+String getDeletedBy() / void setDeletedBy(String)
+default boolean isDeleted()  // getDeletedAt() != null
+// Hibernate 6.3+ @SQLRestriction("deleted_at IS NULL") to exclude from queries
+```
+
+---
+
+### `AuthenticationContext` Record
+
+Carries identity through the request. `ANONYMOUS` singleton until ADR-005 is resolved.
+
+```java
+record AuthenticationContext(
+  String userId,           // "anonymous" for ANONYMOUS singleton
+  String displayName,
+  Set<String> roles,       // Set.copyOf() -- immutable
+  Set<String> permissions, // Set.copyOf() -- immutable
+  Instant authenticatedAt
+) {
+  static final ANONYMOUS;  // singleton; epoch timestamp; empty roles/permissions
+  static authenticated(userId, displayName, roles)
+  static fullyAuthenticated(userId, displayName, roles, permissions)
+  boolean hasRole(String role)
+  boolean hasPermission(String permission)
+  boolean isAuthenticated()  // reference equality: this != ANONYMOUS
+}
+```
+
+---
+
+### Request/Response Envelopes
+
+#### `ApiResponse<T>` (success envelope)
+
+```java
+record ApiResponse<T>(Instant timestamp, int status, T data, String message) {
+  // compact constructor validates status in [100, 599]
+  // @JsonInclude(NON_NULL) -- omits null message
+  static ok(T data)              // 200
+  static ok(T data, String msg)  // 200
+  static created(T data)         // 201
+}
+```
+
+#### `PagedResponse<T>` (list endpoint envelope)
+
+```java
+record PagedResponse<T>(List<T> content, int page, int size, long totalElements,
+                        int totalPages, boolean first, boolean last) {
+  // size <= 0 throws; content defensive copy
+  static <T> PagedResponse<T> from(Page<T> springPage)
+}
+```
+
+#### `ErrorResponse` (error envelope -- shared by handler + filters)
+
+```java
+record ErrorResponse(Instant timestamp, int status, String error, String message,
+                     String path, String correlationId, List<FieldError> fieldErrors) {
+  record FieldError(String field, String message) {}
+  // fieldErrors: null → empty list defensive copy
+}
+```
+
+---
+
+### API Versioning (`@ApiVersion`)
+
+```java
+@ApiVersion(1)  // prepends /api/v1 to all @RequestMapping paths on the controller
+@RestController
+class CustomerController {
+  @GetMapping("/{id}")   // → resolves to GET /api/v1/{id}
+  ...
+}
+```
+
+`ApiVersionRequestMappingHandler` extends Spring's `RequestMappingHandlerMapping`; registered via `WebMvcConfig`. Combines the version prefix with the existing mapping at startup.
+
+---
+
+### Validation
+
+#### `@SaIdNumber` -- South African ID Number
+
+Full validation chain (first failure short-circuits):
+1. **13 consecutive digits** -- `^[0-9]{13}$` (embedded spaces fail here after `.strip()`)
+2. **Valid birth date** -- `YYMMDD` at positions 0-5; century pivot: `YY <= current 2-digit year → 20xx`, else `19xx`; date validated strictly via `LocalDate.of()` (rejects Feb 30, Apr 31, non-leap Feb 29)
+3. **Citizenship** -- digit at index 10 must be `0` (citizen) or `1` (permanent resident)
+4. **Luhn mod-10 checksum** -- standard Luhn over all 13 digits
+
+Null/blank inputs pass (combine with `@NotBlank` to enforce presence).
+
+#### `@SaPhoneNumber` -- South African Phone Number
+
+Pattern: `^(\+27|0)[1-9][0-9]{8}$`
+- `+27` or `0` prefix
+- First subscriber digit `1-9` (rejects `00x` international dialling prefix)
+- Exactly 8 more digits
+- Total: 10 digits in local format, 11 in international (+27) format
+- Format-only; area code validity not checked
+
+---
+
+### PII Masking (Logback -- `PiiMaskingConverter`)
+
+Applied as a custom Logback conversion word `%mask( )`. Also callable directly via `PiiMaskingConverter.maskPii(text)` (used by `RequestResponseLoggingFilter`).
+
+| Data Type | Input Example | Masked Output |
+|-----------|--------------|---------------|
+| SA ID (13 digits, non-digit boundary) | `8001015009087` | `800101*******` |
+| Email | `john.doe@example.com` | `j***@example.com` |
+| SA phone `+27` | `+27821234567` | `+2782*****67` |
+| SA phone `0` | `0821234567` | `082*****67` |
+
+Boundary pattern uses `(?<!\d)..(?!\d)` for SA IDs (not `\b`) -- prevents false positives when a 13-digit sequence appears inside a longer digit string.
+
+---
+
+### Structured Audit Logging (`AuditLogger` + `audit_log` table)
+
+The application has two audit mechanisms that currently operate independently.
+
+**Application-layer audit** (in-process):
+```java
+// AuditLogger auto-reads userId from SecurityContextHolder + correlationId from MDC
+auditLogger.log("CREATE_CUSTOMER", "Customer", customerId);        // INFO
+auditLogger.log("UPDATE_FAILED", "Customer", customerId, reason);  // WARN
+auditLogger.denied("DELETE_CUSTOMER", "Customer");                 // WARN
+// Output via logstash-logback-encoder to AUDIT logger (named "AUDIT")
+// AuditEvent fields: timestamp, correlationId, userId, action, outcome, resourceType, resourceId, metadata
+```
+
+**Database audit table** (`audit_log`):
+```sql
+-- V001__create_audit_log.sql
+id          UUID PRIMARY KEY DEFAULT gen_random_uuid()
+table_name  VARCHAR(255) NOT NULL
+record_id   VARCHAR(255) NOT NULL
+action      VARCHAR(20)  CHECK (action IN ('INSERT','UPDATE','DELETE','SOFT_DELETE'))
+changes     JSONB        -- {"field": {"before": "old", "after": "new"}}
+user_id     VARCHAR(255) NOT NULL
+ip_address  VARCHAR(45)
+created_at  TIMESTAMPTZ  DEFAULT NOW()
+-- Indexes: (table_name, record_id), (user_id), (created_at), (action)
+-- Purpose: FICA/POPIA compliance data change trail
+```
+
+The bridge connecting `AuditLogger` to the `audit_log` table is intentionally **not implemented yet** -- it awaits business requirements to determine what events map to `INSERT/UPDATE/DELETE` records versus application log events.
+
+---
+
+### AWS Secrets Manager Adapter
+
+Production-only, activated by `aws.region` property being set.
+
+```
+getSecret(name)
+  ├── Check ConcurrentHashMap cache (up to 256 entries)
+  │     cached + not expired → return cached value
+  │     cached + expired → attempt refresh; on error return stale non-null value
+  ├── On cache miss: call SecretsManagerClient.getSecretValue()
+  │     Success: store in cache (trimmed to 256 via oldest-eviction)
+  │     Failure: log warn, return Optional.empty()
+  └── maskSecretName(name): strips all but last path segment for log safety
+```
+
+Cache TTL: 10 minutes (configurable). `CachedSecret` record stores `String value` (nullable) + `Instant fetchedAt`. `AwsConfig` defines `@Bean(destroyMethod="close")` to close the HTTP connection pool on shutdown.
+
+---
+
+### HTTP Client (Outbound)
+
+`HttpClientConfig` provides a shared `RestClient.Builder` bean for all outbound service calls.
+
+- JDK 21 HttpClient with connect=5s, read=10s timeouts
+- Request interceptor propagates `X-Correlation-ID` from MDC to every outbound call
+- User-Agent: `acmebank-onboarding/0.1`
+- Configured via `HttpClientProperties` (`http.client.connect-timeout-ms`, `http.client.read-timeout-ms`)
+
+---
+
+### ArchUnit Architecture Rules (18 tests)
+
+All rules run against `com.acmebank.onboarding` production classes only (tests excluded).
+
+**Layer Dependency Rules (3):**
+1. `domain` does not depend on `application` -- domain independence
+2. `domain` does not depend on `infrastructure` -- domain independence
+3. `application` does not depend on `infrastructure` -- application talks through ports
+
+**Spring Isolation Rules (2):**
+4. `domain` has no Spring stereotype/web/beans/context annotations
+5. `application.port` interfaces have no Spring `@Component`/`@Service` annotations
+
+**Naming Convention Rules (3):**
+6. Classes ending `*Config` reside in `..config..` package
+7. Classes ending `*Filter` reside in `..web..` or `..security..` package
+8. Classes ending `*Adapter` reside in `..infrastructure..` package
+
+**Annotation Enforcement Rules (5):**
+9. `@RestController` only in `..infrastructure.web..` (`allowEmptyShould(true)` -- no controllers yet)
+10. `@Configuration` only in `..infrastructure.config..`
+11. `@Component` in infrastructure must NOT be in `..config..` package
+12. `@Repository` only in `..infrastructure..` (`allowEmptyShould(true)` -- no repos yet)
+13. `@Service` only in `..application..` or `..infrastructure..` (`allowEmptyShould(true)` -- no services yet)
+
+**Structural Rules (3):**
+14. All classes in known packages only (`domain..`, `application..`, `infrastructure..`)
+15. Controllers do not depend on repositories (`allowEmptyShould(true)`)
+16. No cyclic dependencies between top-level packages
+
+**Remaining 2 rules:** Layer-specific import restrictions (infrastructure does not depend on domain layer in wrong direction).
+
+`allowEmptyShould(true)` on rules 9, 12, 13, 15 -- remove these flags when first controller/repo/service is added.
+
+---
+
+### Configuration Profiles Reference
+
+| Setting | base | dev | staging | prod |
+|---------|------|-----|---------|------|
+| Server port | 8080 | 8080 | 8080 | 8080 |
+| Actuator port | 8080 | 8080 | **9090** | **9090** |
+| DB URL | `${DATABASE_URL:...localhost/onboarding}` | `localhost:5432/onboarding_dev` | env var | env var |
+| HikariCP max | default | 10 | 50 | 100 |
+| HikariCP min idle | default | 2 | 5 | 10 |
+| Connection timeout | default | default | default | **5s (fail-fast)** |
+| Leak detection | - | 30s | - | 60s |
+| show-sql | false | **true** | false | false |
+| CORS origins | `[]` (deny all) | localhost:3000, 4200, 5173 | `https://staging.onboarding.acmebankbank.co.za` | `https://onboarding.acmebankbank.co.za` |
+| AWS region | - | `af-south-1` (LocalStack) | env var | `af-south-1` |
+| AWS endpoint | - | `http://localhost:4566` | - | - |
+| Log level | INFO | DEBUG | INFO | WARN |
+| Error details exposed | yes | yes | **no** | **no** |
+| Virtual threads | enabled | enabled | enabled | enabled |
+| JPA DDL | validate | validate | validate | validate |
+
+---
+
+### OpenAPI / Swagger
+
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI spec: `http://localhost:8080/v3/api-docs`
+- Title: "AcmeBank Customer Onboarding API"
+- Version: `0.1.0-SNAPSHOT`
+- Security scheme: `bearerAuth` (Bearer JWT -- placeholder, pending ADR-005)
+- Server URL: `/` (relative, profile-independent)
+- Pinned at SpringDoc 2.6.0 (2.8.x pulls Spring 6.3.x conflicting transitive deps)
+
+---
+
+### How to Add a Feature (Hexagonal Pattern)
+
+Adding a "Register Customer" use-case as an example:
+
+**1. Define inbound port** (`application/port/in/RegisterCustomer.java`):
+```java
+public interface RegisterCustomer {
+  CustomerRegistrationResult execute(RegisterCustomerCommand command);
+}
+```
+
+**2. Define command/result objects** (plain Java records, no Spring):
+```java
+public record RegisterCustomerCommand(@SaIdNumber String idNumber, @SaPhoneNumber String phoneNumber) {}
+public record CustomerRegistrationResult(String customerId, String status) {}
+```
+
+**3. Implement application service** (`application/service/RegisterCustomerService.java`):
+```java
+@Service  // allowed in ..application.. per ArchUnit rule
+class RegisterCustomerService implements RegisterCustomer {
+  private final IdentityVerification identityVerification;
+  private final NotificationService notificationService;
+  private final AuditLogger auditLogger;
+  // constructor injection
+  public CustomerRegistrationResult execute(RegisterCustomerCommand cmd) { ... }
+}
+```
+
+**4. Create REST controller** (`infrastructure/web/CustomerController.java`):
+```java
+@ApiVersion(1)  // → /api/v1/customers
+@RestController
+@RequestMapping("/customers")  // must be in ..infrastructure.web.. per ArchUnit
+class CustomerController {
+  private final RegisterCustomer registerCustomer;
+  @PostMapping
+  ApiResponse<CustomerRegistrationResult> register(@Valid @RequestBody RegisterCustomerCommand cmd) {
+    return ApiResponse.created(registerCustomer.execute(cmd));
+  }
+}
+```
+
+**5. Update WebSecurityConfig** to permit the new endpoint (currently `denyAll`).
+
+**6. Remove `allowEmptyShould(true)` from ArchUnit rules** as classes gain annotations.
+
+The platform supplies automatically: correlation ID on all requests/responses, request metrics in Prometheus, idempotency enforcement (if `Idempotency-Key` header sent), PII-masked request/response logging, OWASP security headers, standardized error responses, JPA auditing (createdAt/createdBy/updatedAt/updatedBy), Jackson serialization, Bean Validation, OpenAPI documentation.
+
+---
+
+### Key Design Decisions Still Open (Pending ADRs)
+
+| Decision | ADR | Blocked On |
+|----------|-----|-----------|
+| Authentication strategy (JWT? OAuth2? API key?) | ADR-005 | Day 1 requirements |
+| Domain model structure (what entities/aggregates?) | ADR-003 | Day 1 requirements |
+| Async vs synchronous workflows | ADR-004 | Business workflow requirements |
+| Module boundaries (monolith vs services) | ADR-001 | Team size + deployment constraints |
+
+Until ADR-005 resolves auth: `SecurityContextHolder.get()` returns `ANONYMOUS`; `JpaAuditingConfig` writes `"anonymous"` for `createdBy`/`updatedBy`; `AuditLogger` logs `userId="anonymous"`.
+
+---
+
+### Quick Facts for Interview
+
+- **What it is**: Infrastructure-first scaffolding for a South African banking customer onboarding system; no business logic yet
+- **Architecture**: Hexagonal (ports and adapters), enforced at build time by ArchUnit
+- **Stack**: Java 21 + Spring Boot 3.4.13 + PostgreSQL + AWS (Secrets Manager) + virtual threads
+- **Package**: `com.acmebank.onboarding` (AcmeBank fictional bank)
+- **Tests**: 509 total (508 pass, 1 skipped -- FlywayMigrationTest needs Docker), 90% line coverage enforced
+- **Security posture**: deny-by-default (`denyAll`), 8 OWASP headers, CORS deny-all by default
+- **Dev experience**: `docker compose up -d` + F5 in VS Code; no AWS account needed (LocalStack + mock adapters)
+- **Production readiness**: SpotBugs 0 warnings, PMD 0 violations, OWASP 0 CVEs >= CVSS 7.0, JaCoCo 90%+ coverage
+- **SA-specific**: `@SaIdNumber` (Luhn + date + citizenship), `@SaPhoneNumber`, POPIA data residency in `af-south-1`, DHA identity verification port, mock with all 6 DHA response scenarios

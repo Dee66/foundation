@@ -70,8 +70,8 @@ public record AuditEvent(
       String resourceType,
       String resourceId,
       String reason) {
-    return failure(correlationId, userId, action, resourceType, resourceId, reason,
-        Clock.systemUTC());
+    return failure(
+        correlationId, userId, action, resourceType, resourceId, reason, Clock.systemUTC());
   }
 
   /** Creates a failure audit event using the supplied clock for timestamp resolution. */

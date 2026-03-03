@@ -89,8 +89,8 @@ class SecurityContextClearFilterTest {
       jakarta.servlet.FilterChain setContextChain =
           (req, res) ->
               SecurityContextHolder.set(
-                  AuthenticationContext.authenticated("mid-request-user", "User",
-                      java.util.Set.of()));
+                  AuthenticationContext.authenticated(
+                      "mid-request-user", "User", java.util.Set.of()));
 
       filter.doFilterInternal(request, response, setContextChain);
 

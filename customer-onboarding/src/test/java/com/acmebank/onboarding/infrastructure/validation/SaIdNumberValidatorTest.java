@@ -1,18 +1,17 @@
 package com.acmebank.onboarding.infrastructure.validation;
 
-import java.util.Set;
-
 import static org.assertj.core.api.Assertions.assertThat;
+
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.Validation;
-import jakarta.validation.Validator;
 
 @DisplayName("SaIdNumberValidator")
 class SaIdNumberValidatorTest {
@@ -163,11 +162,12 @@ class SaIdNumberValidatorTest {
     }
 
     @ParameterizedTest(name = "citizenship digit {0} is invalid")
-    @ValueSource(strings = {
-        "8001015009287", // citizenship = 2
-        "8001015009587", // citizenship = 5
-        "8001015009987"  // citizenship = 9
-    })
+    @ValueSource(
+        strings = {
+          "8001015009287", // citizenship = 2
+          "8001015009587", // citizenship = 5
+          "8001015009987" // citizenship = 9
+        })
     void isValid_invalidCitizenshipDigit_fails(String id) {
       assertViolation(id);
     }

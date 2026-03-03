@@ -1,5 +1,5 @@
 # ===========================================================================
-# Multi-Stage Dockerfile: Acmebank Customer Onboarding Backend
+# Multi-Stage Dockerfile: AcmeBank Customer Onboarding Backend
 # ===========================================================================
 # Stage 1 (build):   Maven build using JDK 21
 # Stage 2 (jre):     Custom minimal JRE via jlink (~80MB vs ~190MB)

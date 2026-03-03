@@ -68,8 +68,7 @@ class MockBiometricVerificationAdapterTest {
     @Test
     @DisplayName("returns live with 95% confidence")
     void detectLiveness_normalInput_returnsLive() {
-      BiometricVerification.LivenessResult result =
-          adapter.detectLiveness("selfie".getBytes());
+      BiometricVerification.LivenessResult result = adapter.detectLiveness("selfie".getBytes());
 
       assertThat(result.isLive()).isTrue();
       assertThat(result.confidence()).isEqualTo(0.95);
@@ -92,8 +91,7 @@ class MockBiometricVerificationAdapterTest {
     @Test
     @DisplayName("returns single face detected")
     void detectFaces_normalInput_returnsSingleFace() {
-      BiometricVerification.FaceDetectionResult result =
-          adapter.detectFaces("image".getBytes());
+      BiometricVerification.FaceDetectionResult result = adapter.detectFaces("image".getBytes());
 
       assertThat(result.facesDetected()).isEqualTo(1);
       assertThat(result.details()).contains("Mock");

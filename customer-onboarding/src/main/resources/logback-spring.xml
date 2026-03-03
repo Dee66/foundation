@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Logback Configuration - Acmebank Customer Onboarding
+  Logback Configuration - AcmeBank Customer Onboarding
   
   - Dev profile: Console output (human-readable, coloured)
   - Staging/Prod profiles: JSON output (logstash-logback-encoder for log aggregation)

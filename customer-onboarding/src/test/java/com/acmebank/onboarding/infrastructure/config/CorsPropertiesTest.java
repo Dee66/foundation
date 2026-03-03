@@ -1,14 +1,13 @@
 package com.acmebank.onboarding.infrastructure.config;
 
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
 
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 
 /** Tests for {@link CorsProperties} record construction, defaults, and Jakarta validation. */
 @DisplayName("CorsProperties")
@@ -63,5 +62,4 @@ class CorsPropertiesTest {
       assertThat(VALIDATOR.validate(props)).isEmpty();
     }
   }
-
 }

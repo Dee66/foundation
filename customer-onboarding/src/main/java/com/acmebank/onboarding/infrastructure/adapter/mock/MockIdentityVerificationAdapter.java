@@ -1,13 +1,11 @@
 package com.acmebank.onboarding.infrastructure.adapter.mock;
 
+import com.acmebank.onboarding.application.port.out.IdentityVerification;
 import java.time.Instant;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
-
-import com.acmebank.onboarding.application.port.out.IdentityVerification;
 
 /**
  * Dev-profile stub for {@link IdentityVerification}. Returns status based on ID number suffix:
@@ -32,8 +30,7 @@ public class MockIdentityVerificationAdapter implements IdentityVerification {
     log.info("MOCK: verifyIdentity - idNumber={}...{}", maskedPrefix(idNumber), lastFour(idNumber));
 
     if (idNumber == null) {
-      return new VerificationResult(
-          false, VerificationStatus.ERROR, "MOCK-ERR-null");
+      return new VerificationResult(false, VerificationStatus.ERROR, "MOCK-ERR-null");
     }
 
     if (idNumber.endsWith("0000")) {

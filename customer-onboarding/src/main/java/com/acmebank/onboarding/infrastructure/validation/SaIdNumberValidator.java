@@ -1,11 +1,10 @@
 package com.acmebank.onboarding.infrastructure.validation;
 
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.regex.Pattern;
-
-import jakarta.validation.ConstraintValidator;
-import jakarta.validation.ConstraintValidatorContext;
 
 /**
  * Validates South African ID number format per Department of Home Affairs specification.
@@ -14,9 +13,9 @@ import jakarta.validation.ConstraintValidatorContext;
  *
  * <ul>
  *   <li>{@code YYMMDD} - date of birth; validated as a real calendar date using a dynamic century
- *       pivot: YY &le; current 2-digit year → 20xx, YY > current 2-digit year → 19xx. The pivot
- *       is evaluated at validation time so IDs for people born in the current year are always
- *       resolved correctly without code changes.
+ *       pivot: YY &le; current 2-digit year → 20xx, YY > current 2-digit year → 19xx. The pivot is
+ *       evaluated at validation time so IDs for people born in the current year are always resolved
+ *       correctly without code changes.
  *   <li>{@code GSSS} - gender/sequence (0000-4999 female, 5000-9999 male)
  *   <li>{@code C} - citizenship (0 = SA citizen, 1 = permanent resident)
  *   <li>{@code A} - formerly race, now 8 or 9
@@ -50,10 +49,10 @@ public class SaIdNumberValidator implements ConstraintValidator<SaIdNumber, Stri
    * <p>Uses {@link LocalDate#of} for strict validation: Feb 29 is only accepted if the resolved
    * year is a leap year; Apr 31, Jun 31, etc. are always rejected.
    *
-   * <p>Century pivot is dynamic: evaluated against the current year at validation time, so a
-   * person born in any year up to and including the current year is resolved to the 2000s;
-   * earlier two-digit years are resolved to the 1900s. Example at runtime in 2026: YY 00-26 →
-   * 2000-2026, YY 27-99 → 1927-1999.
+   * <p>Century pivot is dynamic: evaluated against the current year at validation time, so a person
+   * born in any year up to and including the current year is resolved to the 2000s; earlier
+   * two-digit years are resolved to the 1900s. Example at runtime in 2026: YY 00-26 → 2000-2026, YY
+   * 27-99 → 1927-1999.
    */
   private static boolean hasValidDate(String id) {
     int yy = Integer.parseInt(id.substring(0, 2));

@@ -1,5 +1,12 @@
 package com.acmebank.onboarding.infrastructure.web;
 
+import com.acmebank.onboarding.application.port.out.IdempotencyStore;
+import com.acmebank.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -11,7 +18,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -23,15 +29,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingRequestWrapper;
 import org.springframework.web.util.ContentCachingResponseWrapper;
-
-import com.acmebank.onboarding.application.port.out.IdempotencyStore;
-import com.acmebank.onboarding.application.port.out.IdempotencyStore.IdempotencyRecord;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Enforces request idempotency for mutating operations (POST, PUT, PATCH).
@@ -103,7 +100,8 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 
       if (record.responseStatus() != null && record.responseBody() != null) {
         // Verify the replay request has the same body as the original.
-        // A different body with the same idempotency key is a client error (RFC 7231 best practice).
+        // A different body with the same idempotency key is a client error (RFC 7231 best
+        // practice).
         // Use wrapRequest() so an already-wrapped request's cached bytes are reused — creating a
         // second ContentCachingRequestWrapper would consume the stream a second time.
         ContentCachingRequestWrapper replayCheck = wrapRequest(request);

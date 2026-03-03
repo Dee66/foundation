@@ -93,6 +93,5 @@ class NotificationServiceTest {
         assertThat(notification.templateVariables()).doesNotContainKey("extra");
       }
     }
-
   }
 }

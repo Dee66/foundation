@@ -1,4 +1,4 @@
-# Scaffolding Checklist -- Acmebank Customer Onboarding
+# Scaffolding Checklist -- AcmeBank Customer Onboarding
 
 **Purpose**: Track what's built, what's safe to do now, and what must wait for requirements.
 **Last updated**: 2026-02-13 (Round 19)
