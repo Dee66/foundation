@@ -5,6 +5,7 @@ package com.acmebank.onboarding.application.port.out;
  *
  * <p>The mock adapter always returns clean during development.
  */
+@FunctionalInterface
 public interface VirusScanner {
 
   /**

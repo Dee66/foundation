@@ -20,8 +20,8 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.compiler.release>21</maven.compiler.release>
-    <java.version>21</java.version>
+    <maven.compiler.release>25</maven.compiler.release>
+    <java.version>25</java.version>
     <testcontainers.version>1.21.4</testcontainers.version>
     <aws.sdk.version>2.41.25</aws.sdk.version>
     <springdoc.version>2.6.0</springdoc.version>
@@ -170,8 +170,8 @@
             <configuration>
               <rules>
                 <requireJavaVersion>
-                  <version>[21,)</version>
-                  <message>Build requires Java 21+. Found Java ${java.version}. Please install JDK 21 or later and set JAVA_HOME.</message>
+                  <version>[25,)</version>
+                  <message>Build requires Java 25+. Found Java ${java.version}. Please install JDK 25 or later and set JAVA_HOME.</message>
                 </requireJavaVersion>
                 <requireMavenVersion>
                   <version>[3.8,)</version>
@@ -195,7 +195,7 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
         <configuration>
-          <release>21</release>
+          <release>25</release>
           <compilerArgs>
             <arg>-parameters</arg>
           </compilerArgs>
@@ -228,7 +228,7 @@
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
-        <version>0.8.12</version>
+        <version>0.8.13</version>
         <configuration>
           <excludes>
             <!-- Exclude generated classes from coverage -->
@@ -313,7 +313,37 @@
       <plugin>
         <groupId>com.github.spotbugs</groupId>
         <artifactId>spotbugs-maven-plugin</artifactId>
-        <version>4.8.3.1</version>
+        <version>4.9.3.0</version>
+        <!-- Force ASM 9.8 to support Java 25 class file version 69.
+             SpotBugs 4.9.3 ships with ASM 9.7 (supports up to Java 24/v68);
+             ASM 9.8 adds Java 25 support. Remove once SpotBugs ships with ASM 9.8+. -->
+        <dependencies>
+          <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm</artifactId>
+            <version>9.8</version>
+          </dependency>
+          <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-commons</artifactId>
+            <version>9.8</version>
+          </dependency>
+          <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-tree</artifactId>
+            <version>9.8</version>
+          </dependency>
+          <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-analysis</artifactId>
+            <version>9.8</version>
+          </dependency>
+          <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-util</artifactId>
+            <version>9.8</version>
+          </dependency>
+        </dependencies>
         <configuration>
           <effort>Max</effort>
           <threshold>Low</threshold>
@@ -384,17 +414,17 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-pmd-plugin</artifactId>
-        <version>3.25.0</version>
+        <version>3.28.0</version>
         <dependencies>
           <dependency>
             <groupId>net.sourceforge.pmd</groupId>
             <artifactId>pmd-core</artifactId>
-            <version>7.8.0</version>
+            <version>7.13.0</version>
           </dependency>
           <dependency>
             <groupId>net.sourceforge.pmd</groupId>
             <artifactId>pmd-java</artifactId>
-            <version>7.8.0</version>
+            <version>7.13.0</version>
           </dependency>
         </dependencies>
         <configuration>

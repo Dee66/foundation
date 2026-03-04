@@ -8,6 +8,7 @@ import java.util.Optional;
  * <p>Key naming convention: {@code {environment}/{service}/{secret-name}}, e.g. {@code
  * prod/customer-onboarding/db-password}.
  */
+@FunctionalInterface
 public interface SecretsClient {
 
   /**
