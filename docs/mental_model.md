@@ -1,6 +1,6 @@
 ﻿# Mental Model: AcmeBank Customer Onboarding Backend
 
-**Last verified against codebase:** 2026-03-03 (Round 38 — full source scan)
+**Last verified against codebase:** 2026-03-16 (Round 39 -- full source scan)
 
 ## What This Is
 
@@ -9,12 +9,12 @@ Pre-specification scaffolding for a banking customer onboarding system. Infrastr
 ## Build Status
 
 - **509 tests (mvn test), 0 failures, 1 skipped** -- `mvn test -Dspotless.check.skip=true` passes clean (BUILD SUCCESS)
-- **63 production source files** (51 Java + 12 package-info.java), 55 test source files
-- Java 21 (Temurin 21.0.10), Maven 3.9.12, Spring Boot 3.4.13
+- **65 production source files** (53 Java + 12 package-info.java), 55 test source files
+- Java 25 (OpenJDK 25.0.2), Maven 3.8.7, Spring Boot 3.4.13
 - Testcontainers 1.21.4, AWS SDK 2.41.25, logstash-logback-encoder 8.1
 - Tomcat 10.1.50 (managed by Spring Boot BOM), Netty updated (managed by Spring Boot BOM)
-- Spotless 3.2.1 + google-java-format 1.34.1 (working with JDK 21)
-- Static analysis: SpotBugs 0 warnings (14 code fixes + 10 exclusions), PMD 0 violations (custom ruleset)
+- Spotless 3.2.1 + google-java-format 1.34.1 (working with JDK 25)
+- Static analysis: SpotBugs 4.9.3.0 0 warnings (ASM 9.8 override for Java 25 class file v69; 4 code fixes + 10 exclusions), PMD 7.13.0 0 violations (custom pmd-ruleset.xml), JaCoCo 0.8.13 (90% line coverage)
 - OWASP dependency-check: 0 findings >= CVSS 7.0 (all critical Tomcat/Netty CVEs resolved)
 - 1 skipped test: FlywayMigrationTest (requires Docker for Testcontainers)
 
@@ -691,6 +691,33 @@ Deep review of all 50 production Java files. 30 findings evaluated, 12 implement
 `SecurityContextClearFilterTest` (`infrastructure/web/`): 4 tests: clears after success, clears after exception, passes request through, clears context set mid-request.
 
 **Net effect**: 63 production files (+1 SecurityContextClearFilter), 55 test files (+1 SecurityContextClearFilterTest), 499 -> **509 tests** (+10), 0 failures, 1 skipped, BUILD SUCCESS.
+
+### Round 38-39 (2026-03-16): Mental model source-of-truth sync
+
+Full source scan of every file in the repository. mental_model.md updated to match codebase reality.
+
+**Stale data corrected:**
+
+- Java version: "Java 21 (Temurin 21.0.10)" corrected to "Java 25 (OpenJDK 25.0.2)". pom.xml has `maven.compiler.release=25`, `java.version=25`, enforcer requires `[25,)`. SpotBugs uses ASM 9.8 override for Java 25 class file version 69.
+- Maven version: "3.9.12" corrected to "3.8.7" (installed); enforcer requires `[3.8,)`
+- Production file count: "63 (51 Java + 12 package-info)" corrected to "65 (53 Java + 12 package-info)"
+- SpotBugs description corrected from "14 code fixes" to "4 code fixes + 10 exclusions" with ASM 9.8 note
+- PMD exclusion count: "8 documented exclusions" corrected to "10 documented exclusions"
+- Build Status now lists SpotBugs 4.9.3.0, PMD 7.13.0, JaCoCo 0.8.13 versions
+- Exception handler count in Web Layer table and Reference section: "11"/"12" corrected to "13" (13 handler methods covering 14 exception types)
+- Web layer Package Structure tree: "6 filters" corrected to "5 filters"
+- Adapter file count in inventory: "10 files" corrected to "9 files" (1 real + 8 mock)
+
+**Missing domain files documented:**
+
+- `RiskLevel` enum (domain/model/): LOW, MEDIUM, HIGH, DECLINED with `isApproved()` method
+- `IdentificationType` enum (domain/valueobject/): SA_ID, PASSPORT, DRIVERS_LICENSE
+- Package Structure tree updated with `domain/valueobject/` package
+- Domain Model section expanded from "2 + package-info" to "4 + package-info files"
+- Architecture Deep Dive Domain Model section updated with both new types
+
+**Net effect**: 0 code changes, 0 test changes. mental_model.md documentation sync only. 65 production files, 55 test files, 509 tests, 0 failures, 1 skipped, BUILD SUCCESS.
+
 ## Package Structure
 
 Production source root: `com.acmebank.onboarding` (filesystem: `src/main/java/com/acmebank/onboarding/`)
@@ -703,7 +730,8 @@ com.acmebank.onboarding
 │       └── out/                  # 7 outbound port interfaces + SecretsClient (8 total)
 ├── domain/
 │   ├── exception/                # DomainException (sealed abstract) + EntityNotFoundException (final)
-│   └── model/                    # BaseEntity (@MappedSuperclass, UUID PK) + SoftDeletable (interface)
+│   ├── model/                    # BaseEntity, SoftDeletable, RiskLevel enum
+│   └── valueobject/              # IdentificationType enum
 └── infrastructure/
     ├── adapter/
     │   ├── aws/                  # AwsSecretsManagerAdapter (@ConditionalOnProperty("aws.region"))
@@ -714,9 +742,9 @@ com.acmebank.onboarding
     ├── logging/                  # AuditEvent (record), AuditLogger (@Component), PiiMaskingConverter
     ├── security/                 # AuthenticationContext (record), SecurityContextHolder (ThreadLocal util)
     ├── validation/               # @SaIdNumber, SaIdNumberValidator, @SaPhoneNumber, SaPhoneNumberValidator
-    └── web/                      # 6 filters + ApiResponse, PagedResponse, ApiVersion,
+    └── web/                      # 5 filters + ApiResponse, PagedResponse, ApiVersion,
         │                         #   ApiVersionRequestMappingHandler, ErrorResponse
-        └── exception/            # ApiExceptionHandler (@RestControllerAdvice -- 12 exception handlers)
+        └── exception/            # ApiExceptionHandler (@RestControllerAdvice -- 13 exception handlers)
 ```
 
 ## File Inventory
@@ -740,7 +768,7 @@ com.acmebank.onboarding
 
 | Class | Purpose |
 | ------- | --------- |
-| ApiExceptionHandler | Maps 11 exception types to ErrorResponse payloads |
+| ApiExceptionHandler | Maps 13 exception types to ErrorResponse payloads |
 
 ### Outbound Ports (application/port/out/) -- 7 interfaces + SecretsClient
 
@@ -755,12 +783,14 @@ com.acmebank.onboarding
 | VirusScanner | MockVirusScannerAdapter | File scanning |
 | SecretsClient | MockSecretsClientAdapter + AwsSecretsManagerAdapter | Secrets management |
 
-### Domain Model (domain/model/) -- 2 + package-info
+### Domain Model (domain/) -- 4 + package-info files
 
-| Class | Purpose |
-| ------- | --------- |
-| BaseEntity | UUID PK, @Version, audit fields |
-| SoftDeletable | Interface for soft delete pattern |
+| Class | Package | Purpose |
+| ------- | --------- | --------- |
+| BaseEntity | domain/model/ | UUID PK, @Version, audit fields |
+| SoftDeletable | domain/model/ | Interface for soft delete pattern |
+| RiskLevel | domain/model/ | Enum: LOW, MEDIUM, HIGH, DECLINED; `isApproved()` returns `this != DECLINED` |
+| IdentificationType | domain/valueobject/ | Enum: SA_ID, PASSPORT, DRIVERS_LICENSE |
 
 ### Domain Exceptions (domain/exception/) -- 2
 
@@ -784,14 +814,14 @@ AwsConfig, AwsProperties, CorsProperties, HttpClientConfig, HttpClientProperties
 
 AuditEvent, AuditLogger, PiiMaskingConverter
 
-### Validators (infrastructure/validation/) -- 2 custom + package-info
+### Validators (infrastructure/validation/) -- 4 files + package-info (2 annotations + 2 validators)
 
 | Validator | What It Checks |
 | ----------- | --------------- |
 | @SaIdNumber | 13 digits + date validation (month 01-12, day valid per month) + citizenship (0 or 1) + Luhn checksum |
 | @SaPhoneNumber | SA phone format (+27/0 prefix) |
 
-### Adapters (infrastructure/adapter/) -- 10 files
+### Adapters (infrastructure/adapter/) -- 9 files + package-info files
 
 | Adapter | Package | Purpose |
 | --------- | --------- | --------- |
@@ -851,8 +881,8 @@ V001__create_audit_log.sql (audit_log table with UUID PK, JSONB data, check cons
 - SpringDoc 2.8.x incompatible with Boot 3.4.x -- pulls Spring 6.3.x transitive deps, fails requireUpperBoundDeps enforcer rule. Pinned at 2.6.0 until Boot 3.5+
 - `mvn spotless:apply` can corrupt import blocks (duplicates imports 7x). Use `-Dspotless.check.skip=true` when running tests, or verify imports manually after applying
 - `permissionsPolicy()` in WebSecurityConfig is deprecated since Spring Security 6.4 (cosmetic warning, no functional impact)
-- SpotBugs reports 0 warnings (14 resolved: 4 code fixes + 10 exclusions in spotbugs-exclude.xml)
-- PMD reports 0 violations (custom pmd-ruleset.xml with 8 documented exclusions for false positives)
+- SpotBugs reports 0 warnings (4 code fixes + 10 exclusions in spotbugs-exclude.xml; ASM 9.8 override for Java 25 class file v69)
+- PMD reports 0 violations (custom pmd-ruleset.xml with 10 documented exclusions for false positives)
 - SecurityContextHolder ThreadLocal leakage between virtual thread reuse: RESOLVED in Round 37 via SecurityContextClearFilter (@Order(LOWEST_PRECEDENCE))
 
 ## Git History
@@ -1013,7 +1043,7 @@ All AWS configs use @ConditionalOnProperty(name = "aws.region") -- set only in d
 
 ---
 
-## Architecture Deep Dive (Round 38 Source Scan)
+## Architecture Deep Dive (Round 39 Source Scan)
 
 ### How a Request Flows Through the System
 
@@ -1217,7 +1247,7 @@ ScanResult scan(byte[] data, String filename, String contentType)
 
 ### Exception Handler Reference
 
-`ApiExceptionHandler` maps 12 exception types to `ErrorResponse` payloads. Never exposes stack traces.
+`ApiExceptionHandler` maps 13 exception types to `ErrorResponse` payloads. Never exposes stack traces.
 
 | Exception Type | HTTP Status | Notes |
 |----------------|-------------|-------|
@@ -1294,6 +1324,23 @@ Instant getDeletedAt() / void setDeletedAt(Instant)
 String getDeletedBy() / void setDeletedBy(String)
 default boolean isDeleted()  // getDeletedAt() != null
 // Hibernate 6.3+ @SQLRestriction("deleted_at IS NULL") to exclude from queries
+```
+
+#### `RiskLevel` (enum, domain/model/)
+
+```java
+public enum RiskLevel {
+  LOW, MEDIUM, HIGH, DECLINED;
+  public boolean isApproved() { return this != DECLINED; }
+}
+```
+
+#### `IdentificationType` (enum, domain/valueobject/)
+
+```java
+public enum IdentificationType {
+  SA_ID, PASSPORT, DRIVERS_LICENSE
+}
 ```
 
 ---
@@ -1466,7 +1513,7 @@ Cache TTL: 10 minutes (configurable). `CachedSecret` record stores `String value
 
 `HttpClientConfig` provides a shared `RestClient.Builder` bean for all outbound service calls.
 
-- JDK 21 HttpClient with connect=5s, read=10s timeouts
+- JDK HttpClient with connect=5s, read=10s timeouts
 - Request interceptor propagates `X-Correlation-ID` from MDC to every outbound call
 - User-Agent: `acmebank-onboarding/0.1`
 - Configured via `HttpClientProperties` (`http.client.connect-timeout-ms`, `http.client.read-timeout-ms`)
@@ -1518,8 +1565,8 @@ All rules run against `com.acmebank.onboarding` production classes only (tests e
 | DB URL | `${DATABASE_URL:...localhost/onboarding}` | `localhost:5432/onboarding_dev` | env var | env var |
 | HikariCP max | default | 10 | 50 | 100 |
 | HikariCP min idle | default | 2 | 5 | 10 |
-| Connection timeout | default | default | default | **5s (fail-fast)** |
-| Leak detection | - | 30s | - | 60s |
+| Connection timeout | default | 30s | 30s | **5s (fail-fast)** |
+| Leak detection | - | 30s | 60s | 60s |
 | show-sql | false | **true** | false | false |
 | CORS origins | `[]` (deny all) | localhost:3000, 4200, 5173 | `https://staging.onboarding.acmebankbank.co.za` | `https://onboarding.acmebankbank.co.za` |
 | AWS region | - | `af-south-1` (LocalStack) | env var | `af-south-1` |
@@ -1611,8 +1658,9 @@ Until ADR-005 resolves auth: `SecurityContextHolder.get()` returns `ANONYMOUS`; 
 
 - **What it is**: Infrastructure-first scaffolding for a South African banking customer onboarding system; no business logic yet
 - **Architecture**: Hexagonal (ports and adapters), enforced at build time by ArchUnit
-- **Stack**: Java 21 + Spring Boot 3.4.13 + PostgreSQL + AWS (Secrets Manager) + virtual threads
+- **Stack**: Java 25 + Spring Boot 3.4.13 + PostgreSQL + AWS (Secrets Manager) + virtual threads
 - **Package**: `com.acmebank.onboarding` (AcmeBank fictional bank)
+- **File count**: 65 production (53 Java + 12 package-info), 55 test files
 - **Tests**: 509 total (508 pass, 1 skipped -- FlywayMigrationTest needs Docker), 90% line coverage enforced
 - **Security posture**: deny-by-default (`denyAll`), 8 OWASP headers, CORS deny-all by default
 - **Dev experience**: `docker compose up -d` + F5 in VS Code; no AWS account needed (LocalStack + mock adapters)
