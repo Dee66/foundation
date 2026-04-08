@@ -23,7 +23,7 @@
     <maven.compiler.release>25</maven.compiler.release>
     <java.version>25</java.version>
     <testcontainers.version>1.21.4</testcontainers.version>
-    <aws.sdk.version>2.41.25</aws.sdk.version>
+    <aws.sdk.version>2.42.8</aws.sdk.version>
     <springdoc.version>2.6.0</springdoc.version>
   </properties>
 
